@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Judges at the City Gate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;0,700;1,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/city-gate.base.css">
+  <link rel="stylesheet" href="css/city-gate.css">
+</head>
+<body>
+<!-- ===== Embeddable fragment: copy everything inside #city-gate into your game ===== -->
+<div class="cg-root" id="city-gate">
+  <div class="page-grid">
+
+    <header class="courtyard-header">
+      <div class="header-top-row">
+        <div>
+          <p class="kicker">Magistrate's Bench · Ancient Israelite Jurisprudence</p>
+          <h1 class="title">Judges at the City <em>Gate</em></h1>
+          <p class="subtitle">
+            Sit in counsel among the elders of Israel. Weigh testimony, intent, restitution and sacral jurisdiction under the Mosaic Law.
+            Righteous rulings bring covenant blessing; flawed ones bring bloodguilt, oppression and a nation's decline.
+          </p>
+        </div>
+        <nav class="nav-strip" aria-label="Primary sections">
+          <button type="button" class="nav-pill" data-cg="tab" data-view="bench" aria-selected="true">⚖ Courtroom Bench <span class="nav-count" data-cg="nav-progress">0/0</span></button>
+          <button type="button" class="nav-pill" data-cg="tab" data-view="codex" aria-selected="false">📜 Mosaic Codex <span class="nav-count" data-cg="nav-codex">0</span></button>
+          <button type="button" class="nav-pill" data-cg="tab" data-view="record" aria-selected="false">🏛 Judicial Record</button>
+        </nav>
+      </div>
+      <div class="cg-difficulty">
+        <label class="input-label" for="cg-difficulty-select">Difficulty (applies from the next petition)</label>
+        <select class="select-input" id="cg-difficulty-select" data-cg="difficulty"></select>
+        <p class="cg-difficulty-note" data-cg="difficulty-note"></p>
+      </div>
+    </header>
+
+    <div class="ornament-rule" aria-hidden="true"></div>
+
+    <section class="arch-grid" aria-label="Court metrics">
+      <div class="arch-card"><span class="arch-label">Court Day</span><span class="arch-value" data-cg="m-day">—</span><span class="arch-caption" data-cg="m-day-cap"></span></div>
+      <div class="arch-card is-featured"><span class="arch-label">Covenant Standing</span><span class="arch-value" data-cg="m-standing">65</span><span class="arch-caption" data-cg="m-standing-cap"></span></div>
+      <div class="arch-card"><span class="arch-label">Righteous Run</span><span class="arch-value" data-cg="m-streak">0</span><span class="arch-caption" data-cg="m-streak-cap"></span></div>
+      <div class="arch-card"><span class="arch-label">Rank</span><span class="arch-value cg-rank-value" data-cg="m-rank">—</span><span class="arch-caption" data-cg="m-rank-cap"></span></div>
+    </section>
+
+    <!-- ============ BENCH ============ -->
+    <main class="courtroom-grid" data-cg="view" data-view="bench">
+      <section class="panel-card card-wrapper" aria-live="polite">
+        <div data-cg="start-screen">
+          <h2 class="case-title">The Gate Awaits</h2>
+          <p class="petition-text" data-cg="start-text"></p>
+          <div class="action-row"><button type="button" class="btn-primary" data-cg="begin"></button></div>
+          <div data-cg="last-session"></div>
+        </div>
+
+        <div data-cg="case-stage" class="is-hidden">
+          <div class="case-meta-row">
+            <span class="badge-emerald" data-cg="case-cat"></span>
+            <span class="badge-brass" data-cg="case-tier"></span>
+            <span class="badge-brass cg-timer-chip is-hidden" data-cg="timer-chip"></span>
+          </div>
+          <div class="cg-timer-bar is-hidden" data-cg="timer-bar"><div class="cg-timer-fill" data-cg="timer-fill"></div></div>
+          <h2 class="case-title" data-cg="case-title"></h2>
+          <p class="witness-line" data-cg="case-witness"></p>
+          <div class="petition-box"><p class="petition-text" data-cg="case-petition"></p></div>
+          <p class="section-subhead" data-cg="case-evidence"></p>
+          <div class="cg-pressure is-hidden" data-cg="pressure"></div>
+
+          <div class="hint-toggle-row cg-tools" data-cg="tools">
+            <button type="button" class="btn-secondary" data-cg="btn-hint"></button>
+            <button type="button" class="btn-secondary" data-cg="btn-scroll"></button>
+            <button type="button" class="btn-secondary" data-cg="btn-witness"></button>
+            <button type="button" class="btn-secondary" data-cg="btn-codex">Open the Codex</button>
+          </div>
+          <div class="hint-panel is-hidden" data-cg="hint-panel"></div>
+
+          <div class="cg-wager" data-cg="wager-box">
+            <span class="input-label">How sure are you? (wager)</span>
+            <div class="cg-wager-row" data-cg="wager-row"></div>
+          </div>
+
+          <div class="options-list" data-cg="options" role="radiogroup" aria-label="Rulings"></div>
+
+          <div class="cg-appeal is-hidden" data-cg="appeal">
+            <h3 class="feedback-heading">The elders shake their heads…</h3>
+            <p>That ruling will not stand. You hold an <strong>Appeal to the Elders</strong>: re-judge the case at half credit and keep your streak, or accept the penalty.</p>
+            <div class="action-row">
+              <button type="button" class="btn-primary" data-cg="appeal-yes">Use the Appeal</button>
+              <button type="button" class="btn-secondary" data-cg="appeal-no">Accept the Penalty</button>
+            </div>
+          </div>
+
+          <div class="action-row" data-cg="submit-row">
+            <button type="button" class="btn-primary" data-cg="submit" disabled>Deliver Judgement</button>
+            <span class="inline-status" data-cg="submit-status"></span>
+          </div>
+
+          <div class="feedback-panel is-hidden" data-cg="feedback"></div>
+          <div class="action-row is-hidden" data-cg="next-row">
+            <button type="button" class="btn-primary" data-cg="next"></button>
+            <button type="button" class="btn-secondary" data-cg="inspect">Inspect Related Law</button>
+          </div>
+        </div>
+
+        <div data-cg="summary" class="is-hidden"></div>
+      </section>
+
+      <aside class="sidebar-stack">
+        <section class="panel-card">
+          <h3 class="section-subhead">Today's Docket</h3>
+          <div class="docket-grid" data-cg="docket"></div>
+        </section>
+        <section class="panel-card">
+          <h3 class="section-subhead">Powers of the Bench</h3>
+          <div class="cg-powers" data-cg="powers"></div>
+        </section>
+        <section class="panel-card">
+          <h3 class="section-subhead">The Nation</h3>
+          <div class="meter-track"><div class="meter-fill" data-cg="standing-fill" style="width:65%"></div></div>
+          <p class="cg-band-label" data-cg="band-label"></p>
+          <p class="communal-outcome" data-cg="band-text"></p>
+        </section>
+        <section class="panel-card">
+          <h3 class="section-subhead">Chronicle</h3>
+          <ul class="chronicle-list" data-cg="chronicle"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <!-- ============ CODEX ============ -->
+    <section class="panel-card is-hidden" data-cg="view" data-view="codex">
+      <h2 class="case-title">Mosaic Codex</h2>
+      <p class="subtitle" data-cg="codex-focus-note"></p>
+      <div class="filter-row">
+        <div class="input-group"><label class="input-label" for="cg-codex-search">Search</label><input class="text-input" id="cg-codex-search" data-cg="codex-search" type="search" placeholder="offence, penalty or verse"></div>
+        <div class="input-group"><label class="input-label" for="cg-codex-cat">Domain</label><select class="select-input" id="cg-codex-cat" data-cg="codex-category"></select></div>
+        <div class="input-group"><label class="input-label" for="cg-codex-jur">Jurisdiction</label><select class="select-input" id="cg-codex-jur" data-cg="codex-jurisdiction"></select></div>
+        <button type="button" class="btn-secondary is-hidden" data-cg="codex-clear">Show all entries</button>
+      </div>
+      <div class="codex-grid" data-cg="codex-grid"></div>
+      <h3 class="section-subhead cg-spaced">Torah versus the Ancient Near East</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Dimension</th><th>Ancient Near East</th><th>Mosaic Law</th></tr></thead>
+        <tbody data-cg="ane-body"></tbody>
+      </table></div>
+      <h3 class="section-subhead cg-spaced">On Karet</h3>
+      <p class="rationale-text">Karet ("cut off from one's people") is the sanction of Heaven for certain sacral offences. Scholars debate whether it means communal expulsion (Hobson 2010) or divine, premature excision (Milgrom, the Talmud, Maimonides). Both agree that human tribunals do not execute for Karet alone; where an offence is overt and witnessed the court may act, and Karet stands behind it.</p>
+    </section>
+
+    <!-- ============ RECORD ============ -->
+    <section class="is-hidden" data-cg="view" data-view="record">
+      <div class="summary-grid">
+        <div class="panel-card"><h3 class="section-subhead">Your Tenure</h3><div data-cg="rec-stats"></div></div>
+        <div class="panel-card"><h3 class="section-subhead">Mastery by Domain</h3><div data-cg="rec-domains"></div></div>
+      </div>
+      <div class="panel-card cg-spaced"><h3 class="section-subhead">Records</h3><div data-cg="rec-records"></div></div>
+      <div class="panel-card cg-spaced"><h3 class="section-subhead">Legacy</h3><div data-cg="rec-epilogue"></div></div>
+      <div class="panel-card cg-spaced"><h3 class="section-subhead">Recent Rulings</h3><div class="table-wrap" data-cg="rec-log"></div>
+        <div class="action-row"><button type="button" class="btn-secondary" data-cg="export">Export Rulings (CSV)</button><button type="button" class="btn-secondary" data-cg="reset">Begin a New Term</button></div>
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      <p data-cg="variant-footer"></p>
+      <p>Statutes drawn from Genesis–Deuteronomy; comparisons with Hammurabi and neighbouring Ancient Near Eastern codes. Scholarly views on Karet from Hobson (2010), Milgrom and the rabbinic tradition.</p>
+    </footer>
+  </div>
+</div>
+<!-- ===== end fragment ===== -->
+
+<script src="data/bundle.js"></script>
+<script src="js/rng.js"></script>
+<script src="js/generator.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/boot.js"></script>
+<script>
+  // Standalone use: the module starts its own session when the player presses the button.
+  // In your game call  gate.startSession({ round: n })  at the end of each round instead.
+  CityGate.boot(document.getElementById('city-gate'), {
+    dataBase: 'data/',
+    onSessionComplete: function (result) { console.log('City Gate session complete', result); }
+  }).then(function (gate) { window.cityGate = gate; window.__gate = gate; });
+</script>
+</body>
+</html>

@@ -95,6 +95,8 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 .overlay.open{display:flex}
 .sheet{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:linear-gradient(180deg,#2b1d12,#1d130c);border:1px solid #e8b84a66;border-radius:14px;padding:22px 24px;box-shadow:0 20px 60px #000a;text-align:center}
 .sheet.wide{width:min(980px,100%)}
+.gate-sheet{width:min(1100px,100%);max-height:calc(100dvh - 30px)}
+#cityGateRoot{max-height:calc(100dvh - 190px);overflow:auto;margin-top:10px}
 #rolesOverlay .sheet{max-width:980px}
 .sheet h1,.sheet h2{font-family:Cinzel,serif;color:var(--gold);margin:0 0 6px;letter-spacing:.05em}
 .sheet h1{font-size:clamp(28px,6vw,44px);text-shadow:0 0 30px #e8b84a33}
@@ -476,6 +478,13 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 .camp-tribe-traits{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:10.5px;color:#cbb894;margin-top:4px}
 .camp-tribe-traits span{white-space:nowrap}
 .camp-tribe-traits b{font-family:Cinzel,serif;font-size:11px;color:#e8dcc4}
+.camp-all-tribes{display:grid;gap:8px;text-align:left;max-height:min(56vh,540px);overflow-y:auto;padding-right:4px}
+.camp-tribe-card.sel{border-color:#f2cc6b;background:rgba(242,204,107,.07);box-shadow:0 0 0 1px rgba(242,204,107,.35)}
+.camp-block h4{font-family:Cinzel,serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#cbb894;margin:2px 0 5px;text-align:left}
+.camp-card-cols{margin-top:8px;gap:8px}
+.camp-stores-strip{margin:0 0 8px}
+.camp-stores-strip span{font-size:10.5px;padding:4px 7px}
+.camp-stores-strip b{font-size:11.5px}
 @media (max-width:760px){
   .camp-tribe-grid{grid-template-columns:1fr}
   .camp-layout{flex-direction:column}
@@ -1116,6 +1125,16 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   </div>
 </div>
 
+<!-- Court day: judgements at the city gate, heard at the month's end -->
+<div class="overlay" id="gateOverlay">
+  <div class="sheet gate-sheet">
+    <div class="kicker">End of the month · the elders gather</div>
+    <h2>Court at the City Gate</h2>
+    <div id="cityGateRoot"></div>
+    <button class="primary" id="gateClose">Return to the camp</button>
+  </div>
+</div>
+
 <!-- Monthly report -->
 <div class="overlay" id="reportOverlay">
   <div class="sheet wide">
@@ -1180,18 +1199,9 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <div class="camp-layout">
       <aside class="muster-rail" id="campTribeRail" aria-label="The twelve tribes"></aside>
       <section class="camp-main">
-        <div class="camp-columns">
-          <div class="camp-block">
-            <h3>People</h3>
-            <div id="campTraits" class="camp-trait-list"></div>
-          </div>
-          <div class="camp-block">
-            <h3>Stores &amp; Health</h3>
-            <div id="campStores" class="camp-store-list"></div>
-          </div>
-        </div>
-        <h3 class="camp-build-title">Tribe detail · <span id="campTribeDetailName" style="color:#f7e8bf">Reuben</span></h3>
-        <div id="campTribeDetail" class="camp-tribe-card"></div>
+        <h3 class="camp-build-title" style="margin-top:0">All tribes</h3>
+        <div id="campStoresStrip" class="camp-summary camp-stores-strip"></div>
+        <div id="campAllTribes" class="camp-all-tribes"></div>
       </section>
     </div>
     <h3 class="camp-build-title">Build</h3>
@@ -1417,8 +1427,18 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   </div>
 </div>
 
+<link rel="stylesheet" href="city-gate/css/city-gate.base.css">
+<link rel="stylesheet" href="city-gate/css/city-gate.css">
 <script src="plugins/three.min.js"></script>
 <script src="js/iso-core.js"></script>
+<script src="js/location-map.js"></script>
+<script src="city-gate/data/bundle.js"></script>
+<script src="city-gate/fragment.js"></script>
+<script src="city-gate/js/rng.js"></script>
+<script src="city-gate/js/generator.js"></script>
+<script src="city-gate/js/engine.js"></script>
+<script src="city-gate/js/ui.js"></script>
+<script src="city-gate/js/boot.js"></script>
 <script>
 'use strict';
 
@@ -2030,7 +2050,7 @@ const FOES = {
 };
 
 const TUNE = {
-  walk: 4.4, sprint: 1.55,
+  walk: 3.2, sprint: 1.5,
   hunger: 0.30, hungerMove: 0.10,
   hydration: 0.36, hydrationDay: 0.10,
   staminaDrain: 24, staminaRegen: 16,
@@ -2208,6 +2228,29 @@ const cellOf = v => Math.floor(v + N/2);
 const inMap = (x,z) => x >= 0 && z >= 0 && x < N && z < N;
 const K = (x,z) => inMap(x,z) ? kind[x][z] : 0;
 
+/* ---- the location map (js/location-map.json) ----------------------------
+   One geography drives both the scene and the journey map. Each 4x4-tile
+   cell is sea, shallows, shore, desert, dunes, scrub, hills, mountains,
+   oasis or plain; the scene generates its water, cliffs and greenery from
+   it, and the wilderness map paints the same cells. One tile is 25 m. */
+const GEO = window.MANNA_LOCATION_MAP || null;
+const GEO_CELLS = GEO?.world?.cells || 0;
+const GEO_CELL = GEO?.world?.cellTiles || 4;
+const GEO_TILES = GEO?.world?.tiles || 0;
+const GEO_M_PER_TILE = GEO?.world?.metersPerTile || 25;
+const GEO_GRID = (GEO && Array.isArray(GEO.grid)) ? GEO.grid : [];
+function geoCharAt(ax, az){
+  if (!GEO_GRID.length) return 'D';
+  const cx = Math.min(GEO_CELLS-1, Math.max(0, Math.floor(ax/GEO_CELL)));
+  const cz = Math.min(GEO_CELLS-1, Math.max(0, Math.floor(az/GEO_CELL)));
+  return GEO_GRID[cz]?.[cx] || 'D';
+}
+const geoIsWater = ch => ch === 'S' || ch === 's';
+function fmtDist(tiles){
+  const m = tiles * GEO_M_PER_TILE;
+  return m >= 1000 ? (m/1000).toFixed(1) + ' km' : Math.round(m/5)*5 + ' m';
+}
+
 /* The Tabernacle reserves 8x3 tiles centred on the camp (Desert Outpost §10):
    a fence ring round a 6x1 interior with the tent, court and altar fire. */
 const TBSIZE = { w: 8, l: 3 };
@@ -2379,6 +2422,12 @@ function tileTerrainLevel(x, y){
   const gh = hillsForGrid(gx, gz);
   // Every station keeps a flat approach, in whatever grid it stands.
   if (STATIONS.some(st => Math.hypot(x+.5-st.x, y+.5-st.y) < 4.5)) return 0;
+  // The location map shapes the land: water flats, green plains, dunes,
+  // rolling hills and sheer mountain country.
+  const ch = geoCharAt(absTileX(x), absTileY(y));
+  if (geoIsWater(ch) || ch === 'B' || ch === 'G' || ch === 'O' || ch === 'K') return 0;
+  if (ch === 'M') return 2 + (whash(absTileX(x)+13, absTileY(y)+7) < .45 ? 0 : 1);
+  if (ch === 'H') return whash(absTileX(x)+7, absTileY(y)+3) < .22 ? 2 : 1;
   const f = .5 + .25*Math.sin(lx*.21 + gh.phase[0])*Math.cos(ly*.17 + gh.phase[1])
     + .2*Math.sin((lx+ly)*.13 + gh.phase[2]) + .1*Math.sin(lx*.4 + gh.phase[3])*Math.sin(ly*.35 + gh.phase[0]);
   let L = f > .8 ? 2 : f > .62 ? 1 : 0;
@@ -2434,17 +2483,34 @@ function refreshShoreAndPalms(){
     if (kind[x][y] || gtype[x][y] === 2){ palm[x][y] = 0; continue; }
     const pondRing = gtype[x][y] === 1 && D4.some(([a,b]) => inMap(x+a,y+b) && gtype[x+a][y+b] === 2);
     const ax = absTileX(x), ay = absTileY(y);
-    palm[x][y] = (whash(ax,ay) < .04 && gtype[x][y] === 0 && ter[x][y] === 0) || (pondRing && whash(ax+71,ay+13) < .4 && ter[x][y] === 0) ? 1 : 0;
+    const ch = geoCharAt(ax, ay);
+    // Greenery follows the location map: palms crowd the oases and the sea
+    // shore, scrubland carries scattered acacia, the deep desert stays bare.
+    const palmChance = ch === 'O' ? .2 : ch === 'B' ? .18 : ch === 'C' ? .09 : .04;
+    palm[x][y] = (whash(ax,ay) < palmChance && gtype[x][y] === 0 && ter[x][y] === 0) || (pondRing && whash(ax+71,ay+13) < .4 && ter[x][y] === 0) ? 1 : 0;
   }
 }
 
-/* Dune groups: stamps placed on free flat sand away from the camp. */
+/* Dune groups: stamps placed on free flat sand away from the camp. With a
+   location map loaded, the stamps land inside its dune-field cells. */
 function placeDunes(r, bandStart = 0){
+  const kCells = [];
+  if (GEO_GRID.length){
+    for (let x=0;x<N;x+=GEO_CELL) for (let y=0;y<N;y+=GEO_CELL)
+      if (geoCharAt(absTileX(x)+2, absTileY(y)+2) === 'K') kCells.push([x, y]);
+  }
   for (let n=0;n<300 && dunes.length<34;n++){
     const pat = DSTAMPS[Math.floor(Math.pow(r(),1.1)*DSTAMPS.length)];
     const cs = stampCells(pat, Math.floor(r()*4), r() < .5);
-    const x0 = Math.max(bandStart-2, 1) + Math.floor(r()*(N-Math.max(bandStart-2,1)-4));
-    const z0 = 1 + Math.floor(r()*(N-4));
+    let x0, z0;
+    if (kCells.length){
+      const kc = kCells[Math.floor(r()*kCells.length)];
+      x0 = kc[0] + Math.floor(r()*GEO_CELL);
+      z0 = kc[1] + Math.floor(r()*GEO_CELL);
+    } else {
+      x0 = Math.max(bandStart-2, 1) + Math.floor(r()*(N-Math.max(bandStart-2,1)-4));
+      z0 = 1 + Math.floor(r()*(N-4));
+    }
     if (cs.some(([c,rr]) => {
       const x = x0+c, z = z0+rr;
       if (!inMap(x,z) || x < bandStart) return true;
@@ -2463,6 +2529,29 @@ function placeDunes(r, bandStart = 0){
 /* Springs the story guarantees: an oasis awaits at these stations. */
 const WATER_STATIONS = { sinai:1, marah:1, elim:1, rephidim:1 };
 
+/* Paint the location map into the tile grids: sea and shallows become water
+   tiles, the plains of Moab turn grass green, every oasis cell gains a
+   spring pool. Called at the start of buildTerrain, before the camp and the
+   stations are flattened, so a halt can never sit in the water. */
+let oasisCells = [];
+function applyGeography(){
+  oasisCells = [];
+  if (!GEO_GRID.length) return;
+  for (let x=0;x<N;x++) for (let y=0;y<N;y++){
+    const ch = geoCharAt(absTileX(x), absTileY(y));
+    if (geoIsWater(ch)) gtype[x][y] = 2;
+    else if (ch === 'G'){ if (gtype[x][y] === 0) gtype[x][y] = 1; }
+    else if (ch === 'O'){
+      const cx = Math.floor(absTileX(x)/GEO_CELL), cz = Math.floor(absTileY(y)/GEO_CELL);
+      if (!oasisCells.some(c => c.x === cx && c.z === cz)) oasisCells.push({ x: cx, z: cz });
+    }
+  }
+  for (const oc of oasisCells){
+    const lp = absToLocal(oc.x*GEO_CELL + GEO_CELL/2, oc.z*GEO_CELL + GEO_CELL/2);
+    if (lp.x > -9 && lp.y > -9 && lp.x < N+9 && lp.y < N+9) stampPond(lp.x, lp.y, 2.6);
+  }
+}
+
 function buildTerrain(translateStations = true){
   seed = state.worldSeed || DEFAULT_WORLD_SEED;
   builtWorldSeed = seed;
@@ -2479,6 +2568,7 @@ function buildTerrain(translateStations = true){
   state.gridSeen = state.gridSeen || new Set();
   const tb = tbRect();
   for (let x=tb.x0;x<tb.x0+TBSIZE.w;x++) for (let z=tb.z0;z<tb.z0+TBSIZE.l;z++) if (inMap(x,z)) kind[x][z] = K_TAB;
+  applyGeography();
   for (const p of POOL_SITES){ const lp = absToLocal(p.x, p.y); stampPond(lp.x, lp.y, p.r); }
   flattenAt(CAMP.x, CAMP.y, 5.6);
   STATIONS.forEach(s => flattenAt(s.x, s.y, 3.4));
@@ -2505,12 +2595,14 @@ function buildTerrain(translateStations = true){
       for (let i=0;i<n;i++){
         const px = 6 + rr()*(GSIZE-12), pz = 6 + rr()*(GSIZE-12);
         if (Math.hypot(px + windowGX*GSIZE - SINAI.x, pz + windowGZ*GSIZE - SINAI.z) < 7) continue;
+        if (geoIsWater(geoCharAt(gx*GSIZE + px, gz*GSIZE + pz))) continue;   // no springs in the sea
         stampPond((gx-windowGX)*GSIZE + px, (gz-windowGZ)*GSIZE + pz, 1.4 + rr()*1.4);
       }
     }
   // Springs where Scripture names water: Sinai, Marah, Elim, Rephidim.
   for (const st of STATIONS){
     if (!WATER_STATIONS[st.id]) continue;
+    if (geoIsWater(geoCharAt(st.ax, st.ay + 5))) continue;
     stampPond(st.x + 5.5, st.y + 4.5, 2.3);
   }
   carveSinaiRamp();
@@ -2979,6 +3071,7 @@ const state = {
   wood:0, stone:0, sick:0, rot:0, calf:0, raidSpawned:false, order:'Optimal',
   campFed:false, lastFoodShort:0, lastWaterShort:0, stationWarnCd:0,
   defenseStore:{ sentry:0, tower:0 }, areaHarvest:0, campSites:[], armyCasualties:0, foeCamp:null, foesDefeated:[],
+  gateBand:null, harvestMod:1,
   tribeStats: seedTribeStats(),
   monthTracking:null, yearTracking:null, dayTracking:null, lastReport:null,
   events:{ rock:false, law:false, calf:false, jordan:false },
@@ -3780,6 +3873,7 @@ function duskMeal(){
   const totals = laborTotals();
   const yields = laborYields(totals);
   const yielded = [];
+  if (yields.manna && (state.harvestMod || 1) !== 1) yields.manna = Math.max(1, Math.round(yields.manna * state.harvestMod));
   if (yields.manna) { state.manna += yields.manna; yielded.push(`+${yields.manna} manna`); }
   if (yields.water) { state.campWater = clamp(state.campWater + yields.water, 0, 100); yielded.push(`+${yields.water} water`); }
   if (yields.wood) { state.wood += yields.wood; yielded.push(`+${yields.wood} wood`); }
@@ -4344,6 +4438,59 @@ function closeReport(){
   if (state.mode === 'report') state.mode = 'playing';
   beginMonthTracking();
   if (monthOfYear() === 1) beginYearTracking();
+  updateHud(true);
+}
+
+/* ---- Court at the City Gate --------------------------------------------
+   At the end of every month the judges convene: petitions are heard under
+   the Mosaic Law (the City Gate module). Righteous rulings lift covenant
+   standing, which feeds back as faith, renown, harvest and order. */
+let gateApi = null, gateBootPromise = null;
+function courtRound(){ return (yearOfMonth()-1)*12 + monthOfYear(); }
+function applyGateResult(r){
+  const mods = (r.band && r.band.modifiers) || {};
+  state.faith = clamp(state.faith + (r.standingDelta || 0) * 0.6, 0, 100);
+  state.score += r.renownGained || 0;
+  if (r.band){
+    state.gateBand = r.band.id;
+    state.harvestMod = 1 + (mods.harvest || 0);
+    state.silver = Math.max(0, state.silver + Math.round((mods.treasury || 0) * 60));
+    for (const t of TRIBES){
+      const row = state.tribeStats && state.tribeStats[t.name];
+      if (row) row.unrest = clamp((row.unrest || 0) * (1 + (mods.unrest || 0)), 0, 100);
+    }
+  }
+  const verdict = r.correctCount >= r.total ? `All ${r.total} petitions judged righteously`
+    : `${r.correctCount} of ${r.total} petitions judged righteously`;
+  say(`${verdict} at the gate — ${r.band ? r.band.label : 'the elders deliberate'}.`);
+  updateHud(true);
+}
+async function openGateCourt(){
+  state.mode = 'gate';
+  $('gateOverlay').classList.add('open');
+  updateHud(true);
+  if (window.CityGate && !gateApi){
+    const gateRoot = document.getElementById('cityGateRoot');
+    if (window.CityGateFragment && !gateRoot.innerHTML.trim()) gateRoot.innerHTML = window.CityGateFragment;
+    gateBootPromise = gateBootPromise || CityGate.boot(document.getElementById('cityGateRoot'), {
+      data: window.CityGateData,
+      casesPerSession: 2,
+      difficulty: 'scholar',
+      onSessionComplete: applyGateResult,
+      onContinue(){ closeGateCourt(); }
+    });
+    try { gateApi = await gateBootPromise; }
+    catch (e){ console.warn('City Gate failed to load', e); }
+  }
+  if (gateApi){
+    try { gateApi.startSession({ round: courtRound() }); }
+    catch (e){ console.warn('court session failed', e); }
+  }
+}
+function closeGateCourt(){
+  $('gateOverlay').classList.remove('open');
+  if (state.mode === 'gate') state.mode = 'playing';
+  saveGame();
   updateHud(true);
 }
 
@@ -5997,7 +6144,6 @@ function pasteMusterPlan(targetName, sourceName = musterCopyFrom){
 }
 
 function updateCampUI(){
-  const counts = traitCounts();
   const hoard = totalHoard();
   const sentries = structures.filter(s => s.kind === 'sentry').length;
   const towers = structures.filter(s => s.kind === 'tower').length;
@@ -6011,19 +6157,15 @@ function updateCampUI(){
     `<span>Order <b style="color:${order.color}">${order.label}</b></span>` +
     `<span>Faith <b>${Math.round(state.faith)}%</b></span>` +
     `<span>Calf <b>${Math.round(state.calf)}%</b></span>`;
-  $('campTraits').innerHTML = Object.entries(TRAITS).map(([id, t]) =>
-    `<div class="camp-trait"><i style="background:${t.color}"></i>${t.label}<b>${counts[id] || 0}</b></div>`
-  ).join('');
-  $('campStores').innerHTML =
-    `<div class="camp-store"><i style="background:#ffe27a"></i>Basket manna<b>${state.manna}</b></div>` +
-    `<div class="camp-store"><i style="background:#e0a24a"></i>Hoarded manna<b>${hoard}</b></div>` +
-    `<div class="camp-store"><i style="background:#8a5a2a"></i>Rot<b>${state.rot}</b></div>` +
-    `<div class="camp-store"><i style="background:#e0584a"></i>Sick<b>${state.sick}</b></div>` +
-    `<div class="camp-store"><i style="background:#c99a5a"></i>Wood<b>${state.wood}</b></div>` +
-    `<div class="camp-store"><i style="background:#a8977f"></i>Stone<b>${state.stone}</b></div>` +
-    `<div class="camp-store"><i style="background:#7f8fae"></i>Structures<b>${structures.length}</b></div>` +
-    `<div class="camp-store"><i style="background:#e8b84a"></i>Watch store<b>${(state.defenseStore.tower||0)}T · ${(state.defenseStore.sentry||0)}S</b></div>` +
-    `<div class="camp-store"><i style="background:#c9a45e"></i>Flocks<b>${totalLivestock().toLocaleString()}</b></div>`;
+  /* Camp-wide stores, shown as a strip at the head of the All Tribes list. */
+  $('campStoresStrip').innerHTML =
+    `<span>Basket manna <b>${state.manna}</b></span>` +
+    `<span>Hoarded manna <b>${hoard}</b></span>` +
+    `<span>Rot <b>${state.rot}</b></span>` +
+    `<span>Wood <b>${state.wood}</b></span>` +
+    `<span>Stone <b>${state.stone}</b></span>` +
+    `<span>Structures <b>${structures.length}</b></span>` +
+    `<span>Watch store <b>${(state.defenseStore.tower||0)}T · ${(state.defenseStore.sentry||0)}S</b></span>`;
   const byTribe = {};
   TRIBES.forEach(t => { byTribe[t.name] = { tribe:t, rep:0, sick:0, hoard:0, traits:{ greedy:0, lazy:0, murmurer:0, faithful:0, ordinary:0 } }; });
   for (const p of people){
@@ -6051,27 +6193,37 @@ function updateCampUI(){
       `</button>`;
     }).join('') +
     `<div class="camp-rail-totals">Souls of Israel <b>${totalSouls.toLocaleString()}</b><br>Flocks <b>${totalLivestock().toLocaleString()}</b></div>`;
-  const selRow = byTribe[campSel];
-  const selTr = selRow.traits;
-  const selSt = state.tribeStats[campSel] || { population:TRIBES.find(t => t.name === campSel).population, livestock:0 };
-  const selTents = structures.filter(s => s.kind === 'tent' && s.tribe === campSel).length + decor.filter(d => d.kind === 'tent' && d.tribe === campSel).length;
-  $('campTribeDetail').innerHTML =
-    `<div class="camp-tribe-head">${tribeBadge(campSel, 30)}<b>${campSel}</b><span>${selSt.population.toLocaleString()} souls</span></div>` +
-    `<div class="camp-tribe-line">Flocks <b>${selSt.livestock.toLocaleString()}</b> · Represented <b>${selRow.rep}</b> · Tents <b>${selTents}</b> · Sick <b>${selRow.sick}</b> · Unrest <b style="color:${unrestColor(selSt.unrest || 0)}">${Math.round(selSt.unrest || 0)}%</b></div>` +
-    `<div class="camp-tribe-line">Work <b>${roleSummaryForTribe(campSel)}</b></div>` +
-    `<div class="camp-tribe-traits">` +
-      `<span style="color:${TRAITS.greedy.color}">Greedy <b>${selTr.greedy}</b></span>` +
-      `<span style="color:${TRAITS.lazy.color}">Lazy <b>${selTr.lazy}</b></span>` +
-      `<span style="color:${TRAITS.murmurer.color}">Murmurer <b>${selTr.murmurer}</b></span>` +
-      `<span style="color:${TRAITS.faithful.color}">Devout <b>${selTr.faithful}</b></span>` +
-      `<span style="color:${TRAITS.ordinary.color}">Ordinary <b>${selTr.ordinary}</b></span>` +
-    `</div>`;
-  $('campTribeDetailName').textContent = campSel;
+  /* The All Tribes section: a detail card for every tribe, each with its own
+     People and Stores & Health columns. */
+  const tentsPerTribe = {};
+  for (const s of structures) if (s.kind === 'tent') tentsPerTribe[s.tribe || '—'] = (tentsPerTribe[s.tribe || '—']||0) + 1;
+  for (const d of decor) if (d.kind === 'tent') tentsPerTribe[d.tribe || '—'] = (tentsPerTribe[d.tribe || '—']||0) + 1;
+  $('campAllTribes').innerHTML =
+    TRIBES.map(t => {
+      const name = t.name;
+      const r = byTribe[name];
+      const st = state.tribeStats[name] || { population:t.population, livestock:0 };
+      const tents = tentsPerTribe[name] || 0;
+      const unrest = Math.round(st.unrest || 0);
+      const traitsHtml = Object.entries(TRAITS).map(([id, tr]) =>
+        `<div class="camp-trait"><i style="background:${tr.color}"></i>${tr.label}<b>${r.traits[id] || 0}</b></div>`).join('');
+      const storesHtml =
+        `<div class="camp-store"><i style="background:#c9a45e"></i>Flocks<b>${st.livestock.toLocaleString()}</b></div>` +
+        `<div class="camp-store"><i style="background:#e0a24a"></i>Hoarded manna<b>${r.hoard}</b></div>` +
+        `<div class="camp-store"><i style="background:#e0584a"></i>Sick<b>${r.sick}</b></div>` +
+        `<div class="camp-store"><i style="background:#c99a5a"></i>Tents<b>${tents}</b></div>` +
+        `<div class="camp-store"><i style="background:${unrestColor(unrest)}"></i>Unrest<b style="color:${unrestColor(unrest)}">${unrest}%</b></div>`;
+      return `<div class="camp-tribe-card${name === campSel ? ' sel' : ''}" id="campCard-${name}" data-camp-card="${name}">` +
+        `<div class="camp-tribe-head">${tribeBadge(name, 30)}<b>${name}</b><span>${st.population.toLocaleString()} souls</span></div>` +
+        `<div class="camp-tribe-line">Represented <b>${r.rep}</b> · Work <b>${roleSummaryForTribe(name)}</b></div>` +
+        `<div class="camp-columns camp-card-cols">` +
+          `<div class="camp-block"><h4>People</h4><div class="camp-trait-list">${traitsHtml}</div></div>` +
+          `<div class="camp-block"><h4>Stores &amp; Health</h4><div class="camp-store-list">${storesHtml}</div></div>` +
+        `</div>` +
+      `</div>`;
+    }).join('');
   const coverNow = coverageSummary();
   const weakNow = coverNow.weak.filter(q => q !== 'none');
-  const tentsPerTribe = {};
-  for (const st of structures) if (st.kind === 'tent') tentsPerTribe[st.tribe || '—'] = (tentsPerTribe[st.tribe || '—']||0) + 1;
-  const tentList = Object.entries(tentsPerTribe).map(([name, n]) => `${name} ${n}`).join(' · ') || 'none yet';
   const armed = armySize();
   const foeNow = state.foeCamp ? FOES[state.foeCamp.id] : null;
   $('defenseInfo').innerHTML = `Defense: <b>${sentries}</b> sentry posts · <b>${towers}</b> watchtowers · <b>${tents}</b> tents.` +
@@ -6890,6 +7042,7 @@ function savePayload(){
     manna:state.manna, waterskin:state.waterskin, campWater:state.campWater,
     silver:state.silver, wood:state.wood, stone:state.stone, sick:state.sick, rot:state.rot, calf:state.calf,
     defenseStore:state.defenseStore, areaHarvest:state.areaHarvest, campSites:state.campSites,
+    gateBand:state.gateBand, harvestMod:state.harvestMod,
     armyCasualties:state.armyCasualties, foeCamp:state.foeCamp, foesDefeated:state.foesDefeated,
     structures:structures, score:state.score, speed:state.speed,
     felled:[...felled],
@@ -7079,6 +7232,8 @@ function applySaveData(data){
     ? { sentry: Math.max(0, Math.floor(Number(data.defenseStore.sentry)||0)), tower: Math.max(0, Math.floor(Number(data.defenseStore.tower)||0)) }
     : { sentry:0, tower:0 };
   state.areaHarvest = Math.max(0, Number(data.areaHarvest) || 0);
+  state.gateBand = data.gateBand || null;
+  state.harvestMod = Number.isFinite(Number(data.harvestMod)) && Number(data.harvestMod) > 0 ? Number(data.harvestMod) : 1;
   state.campSites = Array.isArray(data.campSites) ? data.campSites.slice(-8).filter(c => c && Number.isFinite(c.x) && Number.isFinite(c.y) && c.x >= 0 && c.y >= 0 && c.x <= N && c.y <= N) : [];
   state.armyCasualties = Math.max(0, Number(data.armyCasualties) || 0);
   state.foesDefeated = Array.isArray(data.foesDefeated) ? data.foesDefeated.filter(id => FOES[id]) : [];
@@ -8070,8 +8225,11 @@ function build(){
     else if (gt === 1){
       if (h < .6) for (let i=0;i<3;i++)
         box(gB,.03,.12+.06*((i+Math.floor(h*7))%2),.03,0x5f9a3a,cx+(i-1)*.18+ox*.3,GROUND_Y+.07,cz+((i*.37+h)%.5-.25),h*9+i);
-    } else if (gt === 0 && dune[x][z] < 0 && h < .12){
-      box(gS,.22,.14,.22,0x7d8a4a,cx+ox,GROUND_Y+.05,cz+oz);
+    } else if (gt === 0 && dune[x][z] < 0){
+      const bio = geoCharAt(absTileX(x), absTileY(z));
+      // Scrubland cells carry dense dry brush; open desert stays sparse.
+      const scrubLim = bio === 'C' ? .5 : .12;
+      if (h < scrubLim) box(gS,.22,.14,.22, bio === 'C' && h > scrubLim*.55 ? 0x8a7a3a : 0x7d8a4a, cx+ox, GROUND_Y+.05, cz+oz);
     }
   }
   // ---- dunes: multi-tile groups, each tile a mound joined to its neighbours
@@ -9328,8 +9486,8 @@ function updateHud(force){
     $('stationMeta').textContent = d < 4
       ? `Needs ${req.manna} manna · ${req.water} water · ${req.faith}% faith`
       : d < 10
-        ? `${Math.round(d*10)}m ${cardinal} · needs ${req.manna} manna / ${req.water} water / ${req.faith}% faith`
-        : `${Math.round(d*10)}m ${cardinal} · Wadi Rum`;
+        ? `${fmtDist(d)} ${cardinal} · needs ${req.manna} manna / ${req.water} water / ${req.faith}% faith`
+        : `${fmtDist(d)} ${cardinal} · ${GEO ? 'the wilderness' : 'Wadi Rum'}`;
     $('compassCardinal').textContent = cardinal;
     $('compassArrow').style.transform = `rotate(${degrees}deg)`;
   } else {
@@ -9413,121 +9571,177 @@ function updateHud(force){
 
 /* ------------------------------- map --------------------------------- */
 
-/* Satellite plate of Arabia and Sinai behind the journey map (loaded once,
-   drawn whenever the map is open). */
-let arabiaImg = null;
-const arabiaAsset = new Image();
-arabiaAsset.src = './assets/graphics/arabia.jpeg';
-arabiaAsset.onload = () => { arabiaImg = arabiaAsset; if (state.mode === 'map') drawMap(); };
+/* The journey map is painted from the same location map the scene is built
+   from (js/location-map.json): sea, shallows, shore, desert, dunes, scrub,
+   hills, mountains, oasis and plains, at a true scale — one tile is 25 m.
+   No satellite plate: the map can no longer promise land the scene lacks. */
+let mapLegendBuilt = false;
+function buildMapLegend(){
+  const lg = $('mapLegend');
+  if (!lg || mapLegendBuilt || !GEO) return;
+  lg.innerHTML += '<span style="opacity:.55">|</span>' +
+    Object.entries(GEO.legend).map(([k,v]) =>
+      `<span title="${v.note || ''}"><i style="background:${v.color};border-radius:2px"></i>${v.name}</span>`).join('');
+  mapLegendBuilt = true;
+}
 
 function drawMap(){
   const c = $('mapCanvas');
   const mg = c.getContext('2d');
   const mw = c.width, mh = c.height;
   mg.clearRect(0,0,mw,mh);
-  if (arabiaImg && arabiaImg.complete && arabiaImg.naturalWidth){
-    const sc = Math.max(mw/arabiaImg.naturalWidth, mh/arabiaImg.naturalHeight);
-    const dw = arabiaImg.naturalWidth*sc, dh = arabiaImg.naturalHeight*sc;
-    mg.drawImage(arabiaImg, (mw-dw)/2, (mh-dh)/2, dw, dh);
-    // a parchment wash keeps the terrain paint and labels readable
-    mg.fillStyle = 'rgba(216,189,138,.38)';
-    mg.fillRect(0,0,mw,mh);
-  } else {
-    const bg = mg.createLinearGradient(0,0,0,mh);
-    bg.addColorStop(0,'#d8bd8a'); bg.addColorStop(1,'#b9955e');
-    mg.fillStyle = bg; mg.fillRect(0,0,mw,mh);
-  }
-  mg.fillStyle = 'rgba(120,80,40,.08)';
-  for (let i=0;i<900;i++){
-    mg.fillRect((i*97)%mw, (i*53)%mh, 1.4, 1.4);
-  }
+  buildMapLegend();
 
-  const margin = 34;
-  const scale = Math.min((mw-margin*2)/N, (mh-margin*2)/N);
-  const mx = x => margin + x*scale;
-  const my = y => margin + y*scale;
+  // Parchment ground.
+  const bg = mg.createLinearGradient(0,0,0,mh);
+  bg.addColorStop(0,'#d8bd8a'); bg.addColorStop(1,'#b9955e');
+  mg.fillStyle = bg; mg.fillRect(0,0,mw,mh);
 
-  // Explored ground.
-  for (let x=0;x<N;x++) for (let y=0;y<N;y++){
-    if (!state.explored.has(x*1000+y)) continue;
-    let col = '#cdb07a';
-    if (gtype[x][y] === 2) col = '#679ab0';
-    else if (kind[x][y] === K_TAB) col = '#e8dcbe';
-    else if (ter[x][y] >= 2) col = '#a98b6a';
-    else if (ter[x][y] === 1) col = '#c2a478';
-    mg.fillStyle = col;
-    mg.fillRect(mx(x),my(y),scale+0.5,scale+0.5);
+  if (!GEO_GRID.length){
+    // No location map: fall back to the explored window mosaic.
+    const margin = 34;
+    const scale = Math.min((mw-margin*2)/N, (mh-margin*2)/N);
+    const mx = x => margin + x*scale, my = y => margin + y*scale;
+    for (let x=0;x<N;x++) for (let y=0;y<N;y++){
+      if (!state.explored.has(x*1000+y)) continue;
+      let col = '#cdb07a';
+      if (gtype[x][y] === 2) col = '#679ab0';
+      else if (ter[x][y] >= 2) col = '#a98b6a';
+      else if (ter[x][y] === 1) col = '#c2a478';
+      mg.fillStyle = col; mg.fillRect(mx(x),my(y),scale+0.5,scale+0.5);
+    }
+    return;
   }
 
-  // Fog over unexplored.
-  mg.fillStyle = 'rgba(24,16,10,.80)';
-  for (let x=0;x<N;x++) for (let y=0;y<N;y++){
-    if (state.explored.has(x*1000+y)) continue;
-    mg.fillRect(mx(x),my(y),scale+0.5,scale+0.5);
+  const T = GEO_TILES;
+  const scale = Math.min((mw-52)/T, (mh-44)/T);
+  const ox = (mw - T*scale)/2, oy = (mh - T*scale)/2;
+  const mx = ax => ox + ax*scale, my = ay => oy + ay*scale;
+  const absOf = (v, w) => v + w*GSIZE;   // window-local -> absolute tiles
+
+  // The geography itself, cell by cell, in the legend colours.
+  const cellPx = GEO_CELL*scale;
+  for (let cz=0;cz<GEO_CELLS;cz++) for (let cx=0;cx<GEO_CELLS;cx++){
+    const code = GEO_GRID[cz][cx], L = GEO.legend[code] || GEO.legend.D;
+    mg.fillStyle = L.color;
+    mg.globalAlpha = geoIsWater(code) ? .92 : .8;
+    mg.fillRect(mx(cx*GEO_CELL), my(cz*GEO_CELL), cellPx+.6, cellPx+.6);
+  }
+  mg.globalAlpha = 1;
+
+  // Hand-drawn textures: peaks, hill hatching, dune ripples, scrub, palms.
+  for (let cz=0;cz<GEO_CELLS;cz++) for (let cx=0;cx<GEO_CELLS;cx++){
+    const code = GEO_GRID[cz][cx];
+    const x = mx(cx*GEO_CELL), y = my(cz*GEO_CELL), s = cellPx;
+    if (code === 'M' && (cx*3+cz*19)%4 === 0){
+      mg.fillStyle = 'rgba(48,34,56,.5)';
+      mg.beginPath(); mg.moveTo(x+s*.5,y+s*.2); mg.lineTo(x+s*.85,y+s*.75); mg.lineTo(x+s*.15,y+s*.75); mg.closePath(); mg.fill();
+    } else if (code === 'H' && (cx*5+cz*17)%6 === 0){
+      mg.strokeStyle = 'rgba(96,64,34,.4)'; mg.lineWidth = 1;
+      mg.beginPath(); mg.moveTo(x+s*.2,y+s*.6); mg.lineTo(x+s*.7,y+s*.45); mg.stroke();
+    } else if (code === 'K' && (cx*11+cz*5)%4 === 0){
+      mg.strokeStyle = 'rgba(140,100,44,.45)'; mg.lineWidth = 1;
+      mg.beginPath(); mg.moveTo(x+s*.1,y+s*.65); mg.quadraticCurveTo(x+s*.5,y+s*.3,x+s*.9,y+s*.65); mg.stroke();
+    } else if (code === 'C' && (cx*7+cz*13)%5 === 0){
+      mg.fillStyle = 'rgba(90,70,28,.4)';
+      mg.fillRect(x+s*.35,y+s*.4,s*.3,s*.28);
+    } else if (code === 'O'){
+      mg.fillStyle = '#3c6a2c';
+      mg.beginPath(); mg.arc(x+s*.5,y+s*.5,s*.3,0,6.28); mg.fill();
+    } else if (code === 'G' && (cx*9+cz*7)%7 === 0){
+      mg.strokeStyle = 'rgba(70,110,44,.5)'; mg.lineWidth = 1;
+      mg.beginPath(); mg.moveTo(x+s*.5,y+s*.65); mg.lineTo(x+s*.5,y+s*.35); mg.moveTo(x+s*.35,y+s*.55); mg.lineTo(x+s*.3,y+s*.35); mg.moveTo(x+s*.65,y+s*.55); mg.lineTo(x+s*.7,y+s*.35); mg.stroke();
+    }
   }
 
-  // Journey line: dotted legs through every visited halt, in the order the
-  // pillar led them, then the open leg toward the next water or wilderness.
+  // Parchment grain and faint supergrid lines.
+  mg.fillStyle = 'rgba(120,80,40,.07)';
+  for (let i=0;i<700;i++) mg.fillRect((i*97)%mw, (i*53)%mh, 1.3, 1.3);
+  mg.strokeStyle = 'rgba(60,40,20,.10)'; mg.lineWidth = 1;
+  for (let t=0;t<=T;t+=GSIZE){
+    mg.beginPath(); mg.moveTo(mx(t),oy); mg.lineTo(mx(t),oy+T*scale); mg.stroke();
+    mg.beginPath(); mg.moveTo(ox,my(t)); mg.lineTo(ox+T*scale,my(t)); mg.stroke();
+  }
+
+  // Wilderness the journey has not laid eyes on stays under a light fog.
+  for (let gz2=0;gz2<GRID_N;gz2++) for (let gx2=0;gx2<GRID_N;gx2++){
+    if (state.gridSeen.has(gx2+','+gz2)) continue;
+    mg.fillStyle = 'rgba(24,16,10,.32)';
+    mg.fillRect(mx(gx2*GSIZE), my(gz2*GSIZE), GSIZE*scale+.6, GSIZE*scale+.6);
+  }
+
+  // The ground Moses has actually walked glows faintly gold.
+  mg.fillStyle = 'rgba(232,184,74,.20)';
+  state.explored.forEach(k => {
+    const x = Math.floor(k/1000), y = k - x*1000;
+    mg.fillRect(mx(absOf(x, windowGX)), my(absOf(y, windowGZ)), Math.max(1,scale)+.4, Math.max(1,scale)+.4);
+  });
+
+  // Outline the window of grids that is currently loaded.
+  mg.setLineDash([5,4]);
+  mg.strokeStyle = 'rgba(232,184,74,.55)'; mg.lineWidth = 1.5;
+  mg.strokeRect(mx(windowGX*GSIZE), my(windowGZ*GSIZE), WIN*scale, WIN*scale);
+  mg.setLineDash([]);
+
+  // Journey line: dotted legs through every visited halt, then the open leg
+  // toward where the pillar now stands.
   const routeStations = (state.routeLog||[]).map(id => STATIONS.findIndex(st => st.id === id)).filter(i => i >= 0);
-  mg.strokeStyle = 'rgba(232,184,74,.34)';
+  mg.strokeStyle = 'rgba(58,36,16,.5)';
   mg.lineWidth = 1.5; mg.setLineDash([4,4]);
   mg.beginPath();
-  routeStations.forEach((i,k) => k ? mg.lineTo(mx(STATIONS[i].x),my(STATIONS[i].y)) : mg.moveTo(mx(STATIONS[i].x),my(STATIONS[i].y)));
+  routeStations.forEach((i,k) => k ? mg.lineTo(mx(STATIONS[i].ax),my(STATIONS[i].ay)) : mg.moveTo(mx(STATIONS[i].ax),my(STATIONS[i].ay)));
   const dest = currentStation();
   if (dest){
-    const fromSt = routeStations.length ? STATIONS[routeStations[routeStations.length-1]] : CAMP;
-    mg.moveTo(mx(fromSt.x),my(fromSt.y));
-    mg.lineTo(mx(dest.x),my(dest.y));
+    const fromSt = routeStations.length ? STATIONS[routeStations[routeStations.length-1]] : null;
+    mg.moveTo(fromSt ? mx(fromSt.ax) : mx(absOf(CAMP.x, windowGX)), fromSt ? my(fromSt.ay) : my(absOf(CAMP.y, windowGZ)));
+    mg.lineTo(mx(dest.ax),my(dest.ay));
   }
   mg.stroke(); mg.setLineDash([]);
 
   // Camps pitched along the journey: a tent glyph on every site, the live
   // camp crowned with a label.
-  (state.campSites||[]).forEach(cs => {
-    if (cs.x < 0 || cs.y < 0 || cs.x > N || cs.y > N) return;   // pitched outside the loaded window
-    const x = mx(cs.x), y = my(cs.y);
+  const tent = (ax, ay) => {
+    const x = mx(ax), y = my(ay);
     mg.fillStyle = '#cfb98d';
     mg.beginPath(); mg.moveTo(x-5.5,y+3.5); mg.lineTo(x,y-4.5); mg.lineTo(x+5.5,y+3.5); mg.closePath(); mg.fill();
     mg.strokeStyle = 'rgba(42,26,16,.85)'; mg.lineWidth = 1.3; mg.stroke();
-  });
+  };
+  (state.campSites||[]).forEach(cs => tent(absOf(cs.x, windowGX), absOf(cs.y, windowGZ)));
+  tent(absOf(CAMP.x, windowGX), absOf(CAMP.y, windowGZ));
   {
-    const cx2 = mx(CAMP.x), cy2 = my(CAMP.y);
-    mg.fillStyle = '#f0e2c4';
-    mg.beginPath(); mg.moveTo(cx2-7,cy2+4); mg.lineTo(cx2,cy2-5.5); mg.lineTo(cx2+7,cy2+4); mg.closePath(); mg.fill();
-    mg.strokeStyle = '#2a1a10'; mg.lineWidth = 1.6; mg.stroke();
-    mg.fillStyle = '#f8ecd2'; mg.font = '600 11px Cinzel, Georgia, serif'; mg.textAlign = 'center';
-    mg.fillText('Camp', cx2, cy2-10);
+    const cx2 = mx(absOf(CAMP.x, windowGX)), cy2 = my(absOf(CAMP.y, windowGZ));
+    mg.fillStyle = '#f8ecd2'; mg.font = '600 10px Cinzel, Georgia, serif'; mg.textAlign = 'center';
+    mg.fillText('Camp', cx2, cy2-8);
   }
 
-  // Stations: only the visited halts and the living pillar are shown — the
-  // rest of the wilderness keeps its secrets.
+  // Stations: the visited halts and the living pillar; the rest keep quiet.
   STATIONS.forEach((st,i) => {
     const visited = state.visited.has(i);
     const active = state.stationIndex === i;
     if (!visited && !active) return;
-    const x = mx(st.x), y = my(st.y);
+    const x = mx(st.ax), y = my(st.ay);
     mg.fillStyle = visited ? '#9dbb74' : '#e8b84a';
-    mg.beginPath(); mg.arc(x,y,active?7:5,0,6.28); mg.fill();
+    mg.beginPath(); mg.arc(x,y,active?5:3.5,0,6.28); mg.fill();
     if (active){
       mg.strokeStyle = 'rgba(232,184,74,.55)';
       mg.lineWidth = 2;
-      mg.beginPath(); mg.arc(x,y,11,0,6.28); mg.stroke();
+      mg.beginPath(); mg.arc(x,y,9,0,6.28); mg.stroke();
     }
-    mg.font = '600 11px Cinzel, Georgia, serif';
+    mg.font = '600 9px Cinzel, Georgia, serif';
     mg.textAlign = 'left';
     mg.fillStyle = '#332112';
-    mg.fillText(st.name, x+9, y+3.5);
+    mg.fillText(st.name, x+7, y+3);
   });
 
-  // Player.
-  const px = mx(state.player.x), py = my(state.player.y);
+  // Moses.
+  const px = mx(absOf(state.player.x, windowGX)), py = my(absOf(state.player.y, windowGZ));
   mg.fillStyle = '#f6e9d0';
-  mg.beginPath(); mg.arc(px,py,5,0,6.28); mg.fill();
+  mg.beginPath(); mg.arc(px,py,4,0,6.28); mg.fill();
   mg.strokeStyle = '#2a1a10'; mg.lineWidth = 1.6; mg.stroke();
   mg.fillStyle = '#2a1a10';
-  mg.font = '600 11px Cinzel, Georgia, serif';
+  mg.font = '600 9px Cinzel, Georgia, serif';
   mg.textAlign = 'center';
-  mg.fillText('Moses', px, py-11);
+  mg.fillText('Moses', px, py-8);
 
   // Compass rose.
   mg.strokeStyle = 'rgba(60,40,20,.45)';
@@ -9537,6 +9751,16 @@ function drawMap(){
   mg.beginPath(); mg.moveTo(mw-40,20); mg.lineTo(mw-35,42); mg.lineTo(mw-40,37); mg.lineTo(mw-45,42); mg.closePath(); mg.fill();
   mg.font = '10px Georgia, serif'; mg.textAlign = 'center';
   mg.fillText('N', mw-40, 17);
+
+  // True scale, bottom-left.
+  const barTiles = 1000 / GEO_M_PER_TILE, barPx = barTiles*scale;
+  mg.fillStyle = 'rgba(42,26,16,.8)';
+  mg.fillRect(16, mh-22, barPx, 4);
+  mg.fillStyle = 'rgba(42,26,16,.85)';
+  mg.font = '10px Cinzel, Georgia, serif'; mg.textAlign = 'left';
+  mg.fillText('1 km', 16, mh-28);
+  mg.textAlign = 'right';
+  mg.fillText(`1 tile = ${GEO_M_PER_TILE} m · the wilderness is ${fmtDist(T)} across`, mw-52, mh-16);
 }
 
 /* ------------------------------ input -------------------------------- */
@@ -9645,7 +9869,8 @@ document.addEventListener('keydown', e => {
   if (key === 'Escape'){
     if (state.mode === 'raid'){ closeRaidDefense(); return; }
     if (state.mode === 'battle'){ closeBattle(); return; }
-    if (state.mode === 'report'){ closeReport(); return; }
+    if (state.mode === 'report'){ closeReport(); openGateCourt(); return; }
+    if (state.mode === 'gate'){ closeGateCourt(); return; }
     if (state.layoutEdit){ closeLayoutEditor(); return; }
     if (state.mode === 'settings'){ closeSettings(); return; }
     if (state.mode === 'controls'){ closeControls(); return; }
@@ -9885,7 +10110,13 @@ $('setExport').addEventListener('click', exportSave);
 $('setImport').addEventListener('click', () => $('saveImport').click());
 $('campTribeRail').addEventListener('click', (e) => {
   const tab = e.target.closest('[data-camp-tribe]');
-  if (tab){ state.campTribeSel = tab.dataset.campTribe; updateCampUI(); playSfx('click', 0.12); }
+  if (tab){
+    state.campTribeSel = tab.dataset.campTribe;
+    updateCampUI();
+    playSfx('click', 0.12);
+    const card = document.querySelector(`[data-camp-card="${tab.dataset.campTribe}"]`);
+    if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
 });
 $('campRoles').addEventListener('click', () => openDailyRoles(true));
 $('musterDetail').addEventListener('click', (e) => {
@@ -9953,7 +10184,8 @@ $('rolesOverlay').addEventListener('change', e => {
 $('rolesConfirm').addEventListener('click', confirmDailyRoles);
 $('mapClose').addEventListener('click', closeMap);
 $('campClose').addEventListener('click', closeCamp);
-$('reportContinue').addEventListener('click', closeReport);
+$('reportContinue').addEventListener('click', () => { closeReport(); openGateCourt(); });
+$('gateClose').addEventListener('click', closeGateCourt);
 $('tutorialNext').addEventListener('click', advanceTutorial);
 $('tutorialSkip').addEventListener('click', hideTutorial);
 $('eventChoices').addEventListener('click', e => {

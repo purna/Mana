@@ -1,0 +1,99 @@
+/* City Gate — styles for the components added in the expanded version
+   (wagers, timers, power-ups, appeals, bribes, badges, summaries).
+   Loaded after city-gate.base.css and scoped under .cg-root. */
+
+.cg-root .cg-spaced { margin-top: var(--space-lg); }
+.cg-root .cg-rank-value { font-size: 1.15rem; line-height: 1.25; }
+
+/* difficulty */
+.cg-root .cg-difficulty { margin-top: var(--space-md); display: grid; gap: 6px; max-width: 420px; }
+.cg-root .cg-difficulty-note { margin: 0; font-size: 0.85rem; color: var(--on-surface-variant); }
+
+/* tools row */
+.cg-root .cg-tools { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-md) 0; }
+.cg-root .cg-tools button[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+/* wager */
+.cg-root .cg-wager { margin: var(--space-md) 0; }
+.cg-root .cg-wager-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
+.cg-root .cg-wager-btn {
+  border: 1px solid var(--outline-variant); background: var(--background); border-radius: var(--rounded);
+  padding: 10px 12px; text-align: left; cursor: pointer; font: inherit; color: var(--on-surface);
+  display: grid; gap: 2px; min-height: 54px;
+}
+.cg-root .cg-wager-btn strong { font-family: var(--font-label); font-size: 0.9rem; }
+.cg-root .cg-wager-btn span { font-size: 0.78rem; color: var(--on-surface-variant); }
+.cg-root .cg-wager-btn:hover:not(:disabled) { background: var(--surface-container-high); }
+.cg-root .cg-wager-btn.is-selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-container); background: var(--primary-container); }
+.cg-root .cg-wager-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 640px) { .cg-root .cg-wager-row { grid-template-columns: 1fr; } }
+
+/* timer */
+.cg-root .cg-timer-chip { font-variant-numeric: tabular-nums; }
+.cg-root .cg-timer-chip.is-urgent { background: var(--error-container); color: var(--on-error-container); }
+.cg-root .cg-timer-bar { height: 6px; border-radius: var(--rounded-full); background: var(--surface-container); overflow: hidden; margin: var(--space-sm) 0; }
+.cg-root .cg-timer-fill { height: 100%; width: 100%; background: var(--tertiary); transition: width 0.25s linear, background-color 0.3s; }
+.cg-root .cg-timer-fill.is-urgent { background: var(--error); }
+
+/* bribery */
+.cg-root .cg-pressure {
+  border: 1px dashed var(--secondary); background: var(--warning-container); color: var(--on-warning-container);
+  border-radius: var(--rounded); padding: var(--space-sm) var(--space-md); margin: var(--space-md) 0; font-size: 0.9rem;
+}
+.cg-root .cg-bribe-tag {
+  display: inline-block; margin-top: 6px; font-size: 0.78rem; font-weight: 600;
+  background: var(--warning-container); color: var(--on-warning-container); border-radius: var(--rounded-full); padding: 2px 10px;
+}
+
+/* options */
+.cg-root .option-btn.is-removed { opacity: 0.4; text-decoration: line-through; cursor: not-allowed; }
+.cg-root .option-btn:disabled { cursor: not-allowed; }
+
+/* appeal */
+.cg-root .cg-appeal {
+  border: 1px solid var(--primary-border-warm); background: var(--primary-container); border-radius: var(--rounded);
+  padding: var(--space-md); margin: var(--space-md) 0;
+}
+
+/* feedback extras */
+.cg-root .cg-breakdown { margin: var(--space-sm) 0; padding-left: 1.1rem; font-size: 0.88rem; color: var(--on-surface-variant); }
+.cg-root .cg-delta { font-family: var(--font-label); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cg-root .cg-delta.is-pos { color: var(--on-tertiary-container); }
+.cg-root .cg-delta.is-neg { color: var(--error); }
+.cg-root .cg-earned { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-sm) 0; }
+.cg-root .cg-trap-note { font-size: 0.9rem; border-left: 3px solid var(--secondary); padding-left: var(--space-sm); margin: var(--space-sm) 0; }
+
+/* powers */
+.cg-root .cg-powers { display: grid; gap: var(--space-sm); }
+.cg-root .cg-power { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-sm); align-items: center; font-size: 0.88rem; }
+.cg-root .cg-power-icon { font-size: 1.25rem; }
+.cg-root .cg-power small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
+.cg-root .cg-power-count { font-family: var(--font-label); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cg-root .cg-power.is-empty { opacity: 0.55; }
+
+/* nation */
+.cg-root .cg-band-label { margin: var(--space-sm) 0 0; font-weight: 700; }
+
+/* docket dots (non-interactive here) */
+.cg-root .docket-dot { cursor: default; }
+
+/* summary */
+.cg-root .cg-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-sm); margin: var(--space-md) 0; }
+.cg-root .cg-stat { border: 1px solid var(--outline-variant); border-radius: var(--rounded); padding: var(--space-sm) var(--space-md); background: var(--background); }
+.cg-root .cg-stat b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.cg-root .cg-stat span { font-size: 0.78rem; color: var(--on-surface-variant); }
+.cg-root .cg-case-row { display: flex; justify-content: space-between; gap: var(--space-sm); padding: 6px 0; border-bottom: 1px solid var(--outline-variant); font-size: 0.9rem; }
+
+/* record */
+.cg-root .cg-bar-row { display: grid; grid-template-columns: 110px 1fr auto; gap: var(--space-sm); align-items: center; margin: 8px 0; font-size: 0.85rem; }
+.cg-root .cg-bar { height: 10px; border-radius: var(--rounded-full); background: var(--surface-container); overflow: hidden; }
+.cg-root .cg-bar > div { height: 100%; background: var(--tertiary); }
+.cg-root .cg-badge-chip { display: inline-block; font-size: 0.72rem; font-weight: 700; border-radius: var(--rounded-full); padding: 2px 8px; margin-left: 6px;
+  background: var(--tertiary-container); color: var(--on-tertiary-container); }
+.cg-root .cg-badge-chip.is-master { background: var(--primary-container); color: var(--on-primary-container); }
+.cg-root .cg-badge-chip.is-sage { background: var(--secondary); color: var(--on-primary); }
+.cg-root .cg-kv { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--space-md); font-size: 0.92rem; }
+.cg-root .cg-kv dt { color: var(--on-surface-variant); }
+.cg-root .cg-kv dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cg-root .cg-log-ok { color: var(--on-tertiary-container); font-weight: 700; }
+.cg-root .cg-log-bad { color: var(--error); font-weight: 700; }
