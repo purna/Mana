@@ -1,5 +1,25 @@
 # MANNA — Changelog
 
+## Unreleased — HUD hierarchy: Moses vs the camp
+
+- **Survival vs camp split (the Moses/community balance)**: the parchment card is now Moses' survival status — date, personal manna quota, waterskin and always-visible bars for Health, Hunger, Thirst, Warmth and Energy, colouring amber when strained and red (pulsing) when critical, instead of the old alerts-only hidden panel. The bottom chip row is now the camp of Israel — souls, flocks, order, faith, wood, stone, silver, camp water, hoard, army, cover and quota — with Silver, Faith and Camp water moved out of the personal card and a small “The camp” kicker.
+- **Quest tracker header**: the pillar panel now reads “Your journey · the Pillar leads to” with larger secondary text.
+- **Contextual gather tools**: Fell tree and Collect rocks dim until Moses is actually near palms or boulders, so the build bar stays quiet when there is nothing to gather (the contextual E action already covers water, counsel, wood, stone and war councils).
+- **Readability**: larger, brighter secondary text across the HUD (gathered-today rows, journey meta, minimap and daily titles, camp chips).
+- **Muster overview on narrow screens**: the two-column tribe table now compresses its cells below 840px and stacks to one column below 780px, so role cells never push rows past their column edge (the right column and copy buttons were clipped).
+
+## Unreleased — Panels freeze the world, muster events and rail fixes
+
+- **UI panels stop all game animations**: a scene clock (`animT`) drives every visual animation and only advances while the open field is played. Opening the camp, muster, report, pause, map or any other overlay holds the pillar flames, campfires, torch flicker, idle bobbing, flocks, dust and camera easing perfectly still behind the dim overlay, instead of continuing to animate. Camp life no longer ticks at half speed behind panels either (`updatePeople` now runs only while playing).
+- **Muster discipline events are narrative**: a case now reads as “A matter before the elders — the camp of <tribe> · morning”, with the named person, a spoken complaint (deterministic per person) and four response cards (Punish / Counsel / Assign / Forgive) each with its intent and uncertainty. The old compact “case before the judges” row is gone.
+- **Muster rail layout fixes**: the camp's narrow-screen rule (`.rail-item` at a third of the rail width) no longer leaks into the muster rail — tribe rows keep their full width on phones; shields are smaller, names never overlap the case chip, the selected row gets a gold glow, and on narrow screens the rail becomes a short scrolling list above the detail.
+- **Muster response buttons fixed**: the click handler matched the old `.crime-btn` class, so the new event buttons did nothing; it now matches any `button[data-offender]`.
+- **Report-crash fix**: judging a case from the muster referenced an undefined `report` and threw after the verdict, freezing the UI; it now only refreshes the report panel when one exists.
+
+## Unreleased — Walk mode keeps Moses centred
+
+- **Walk mode centres the camera on Moses**: the walk camera target is now exactly him — any drag-pan offset (`camX`/`camY`) glides back to zero every frame while the Walk tool is active, and dragging no longer pans in walk mode (panning remains a build-mode extra). Moses therefore stays centred on screen while walking instead of drifting off-centre after a pan, a camp return or a save load.
+
 ## Unreleased — Moses un-stuck, Walk refocus, camera fixes
 
 - **Moses could not walk at all**: every spawn path placed him on the camp centre tile, which is inside the blocked Tabernacle footprint (`K_TAB` around `CAMP`), so `canStep()` failed in all eight directions. A new `placePlayerAtCamp()` helper spots him just south of the tabernacle fence (nearest free tile via `findWalk`) and is used by new games, shared journeys, save loads (only when the saved tile is blocked), camp migrations and boot.

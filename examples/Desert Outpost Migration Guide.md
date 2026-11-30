@@ -223,3 +223,223 @@ Every piece is boxes, cylinders, cones, flattened spheres and a four sided cone 
 - New grammar rule: add a name and a function that returns how many rewrites it made.
 - New variants: widen the hash modulo and add a branch.
 - Real tiled WFC: replace the domain objects with tile lists and the neighbour deletions with socket checks; keep the cache idea.
+
+## 11. Addendum: raids, damage and repair
+
+Add these on top of sections 3 to 5.
+
+### 11.1 New data
+
+- dmg\[x\]\[z\]: damage points on a wall or tower tile, reset when the piece is placed or removed.
+- hpMax: tower 5 + 3 per storey, wall 4 + 2 per level. Damage stage = damage / hpMax at under 25 percent (0), 50 (1), 75 (2), above (3).
+- defs: a list rebuilt after every build() of every wall and tower with its position, firing height and a cooldown.
+- raiders, arrows, raidActive, raidN, raidT (countdown), stolen, needBuild (throttle for rebuilds).
+
+### 11.2 Raid schedule
+
+- First raid about 33 s after the map starts, then 45 to 85 s after each raid ends. A Raid now button starts one at once.
+- Size is 2 or 3 and grows by about one raider every raid (max 10). Raiders have 3 hp and move 0.75 to 0.95 tiles per second. They spawn just outside a random map edge.
+- During a raid the flocks run to their pens, using the same state as night.
+
+### 11.3 Raider AI (per frame)
+
+1. Carrying an animal, or no animals left: run to the nearest map edge. Leaving the map with an animal counts as stolen; leaving empty-handed just removes the raider.
+2. Otherwise, a wall or tower within 2.2 tiles becomes the target: walk to within 0.75 of its centre and hit it for 1 damage every 1.1 s.
+3. Otherwise walk to the nearest animal. Within about 0.45 tiles the raider seizes it: the animal leaves the flock list and is parented to the raider.
+4. Movement ignores most terrain but steps round the pond and the Tabernacle (try the x move, then the z move). A wall or tower in the next step is attacked instead of walked through. Pens can be entered.
+5. A raider killed while carrying an animal drops it back into the flock. Each new day a flock of 2 to 7 animals gains one lamb or kid.
+
+### 11.4 Defence
+
+- Towers shoot the nearest raider within 3 + 0.6 per storey tiles every 1.1 s; walls within 1.8 + 0.3 per level every 1.6 s. Cooldowns grow 35 percent per damage stage.
+- Damage per arrow is 1, or 2 for a tower of 3 or more storeys. An arrow is a thin box flying a short arc to the target (about 0.25 s plus 0.05 s per tile), applying damage on arrival.
+
+### 11.5 Damage and repair
+
+- Every hit adds one damage. When the stage changes, schedule a rebuild (throttled) and warn the player.
+- Visuals by stage: 1 cracks (2 dark thin boxes on faces), 2 more cracks plus rubble blocks round the base and scorch patches, 3 flames on top (an emissive cone) and a charred block. All are drawn in the normal rebuild using the damage stage and a hash of the tile for positions.
+- At zero hp: a tower loses one storey or a wall one level and is left at half hp; a level 1 piece is destroyed.
+- Repair tool: wall 1 stone, tower 1 wood and 1 stone, back to full hp. Erasing keeps damage below the new maximum.
+
+### 11.6 HUD
+
+Three chips: day and phase, raid status (calm and countdown, or RAID with the number of raiders), and herd (animals still held, plus the stolen count). Raider health is a small sprite bar above each raider.
+
+## 12. Addendum: tree and rock variations
+
+All chosen by hash of the tile so they never change on rebuild.
+
+- Trees (six types): tall date palm with date clusters, short bushy palm, leaning palm (two trunk segments), twin palm, acacia with a flat umbrella crown, tamarisk with a twisted trunk and rounded crowns. Oasis ring tiles use only the four palm types. Trunk and frond colours vary. The felled state is stored per tile and draws a stump (size varies by type).
+- Rocks (six types, six colours, size 0.8 to 1.3): single boulder, rounded boulder, standing slab, cluster of three, flat slab, stacked pair. A collected rock is recorded per tile and draws pebbles.
+
+## 13. Addendum: terrain, cliffs and multi-tile dunes
+
+### 13.1 Data
+
+- ter\[x\]\[z\]: terrain level 0 to 3 (each level 0.4 high). TH\[x\]\[z\]: tile top height = G + level x 0.4 (pond tiles G - 0.06). FD\[x\]\[z\]: how far the tile centre sits above its lowest corner (used for footings).
+- dune\[x\]\[z\]: id of the dune group on that tile or -1. dunes: list of groups with their tiles.
+
+### 13.2 Terrain generation
+
+- Height field f = 0.5 + 0.25 sin(0.21x + a) cos(0.17z + b) + 0.2 sin(0.13(x+z) + c) + 0.1 sin(0.4x + d) sin(0.35z + a). Level 1 above f of 0.62 and level 2 above 0.8. These change by single steps, so they read as slopes.
+- Three mesas (centre 10 to 14 tiles from the middle, radius 2.2 to 3.8 with a wobbly edge from sin(3 x angle)) add two levels (capped at 3). Two level jumps next to flat ground are the cliffs.
+- Force level 0 within 9 tiles of the map centre (Tabernacle, starter camp, pens), within pond radius + 3.5 of the pond, and on every reserved tile. Pens and their gate tiles must be level 0.
+
+### 13.3 Ground mesh with slopes and cliffs
+
+- Each tile is four triangles fanned from its centre, which keeps the tile's own colour and height (so pieces stand flat).
+- Corner colour = average of the four tiles sharing the corner. Corner height = average of those tiles that are less than two levels away from the tile being drawn. So one-level steps slope smoothly, and two-level steps leave a gap.
+- Cliff: for each tile and side where the neighbour is two or more levels lower, add a vertical quad from this tile's corner heights down to the neighbour's heights at the same two corners. Colour fades from sandstone (top) to dark rock (bottom). Higher tiles are tinted slightly rocky. A sand skirt closes the map edge.
+
+### 13.4 Following the terrain
+
+- Every part is placed with a helper that adds the tile height under it (tile height minus G). All code keeps using G as if the ground were flat.
+- Pieces (tent, wall, tower) on a sloping tile get a stone footing from the tile top down to the lowest corner. Merged tents only join tiles of the same level. Rope bridges need towers on the same level.
+- Picking must raycast the ground mesh, not a flat plane. Creatures use a bilinear blend of the four nearest tile heights. Flocks and animals cannot step between tiles two or more levels apart; raiders ignore cliffs.
+
+### 13.5 Dune groups
+
+- Stamps (@ marks a mound tile) include: 1x1, 2x1, 3x1, 2x2, 3x2, 3x3, a staircase triangle (@@@ / -@@ / --@), a diagonal band (@@- / -@@ / --@), a bar with a foot, a plus, an S, a U, an L and a pair of columns joined at the top. Stamps are rotated (0 to 3 quarter turns) and may be flipped.
+- Place up to 34 groups on free flat sand tiles: not reserved, not pond or grass, no palm, no overlap with another group, one terrain level across the group, and outside the starter camp box. Small stamps are favoured.
+- Drawing: each tile is a flattened sphere (scale 0.62 wide) whose height = 0.16 + 0.045 per neighbouring group tile (8 directions). Between neighbouring group tiles, including diagonals, add a joining mound at the midpoint so the group reads as one dune. Tiles later built on are skipped. Rocks and scrub are not drawn on dune tiles.
+
+## 14. Addendum: tribe flags
+
+- Every tent group flies a flag from its roof top in a tribe colour. Chiefs fly a bigger flag on a taller pole. The flag hangs from a pivot group that swings a little each frame.
+- Tribe by position relative to the Tabernacle centre: within 5.5 tiles Levi, otherwise by angle. East: Judah centre, Issachar, Zebulun. South: Reuben centre, Simeon, Gad. West: Joseph, Benjamin. North: Dan centre, Asher, Naphtali. Store a wedge table of start angle, end angle and tribe index.
+- Colours: Reuben red, Simeon violet, Levi blue, Judah gold, Dan teal, Naphtali green, Gad orange, Asher olive gold, Issachar grey, Zebulun light blue, Joseph brown, Benjamin purple.
+- A panel lists the twelve tribes with a count of tents each, and the export JSON carries the tribe name on each tent.
+
+## 15. Addendum: terrain version 3 (rounded cliffs), ground texture, tooltips, wind and pillars
+
+This section replaces the ground mesh method in sections 13.3 and 13.4 (per-tile corner blending and cliff strips).
+
+### 15.1 Ground as a heightfield
+
+- Sample the ground on a fine grid: 6 samples per tile, so a 32 tile map is 193 x 193 vertices. Build one indexed mesh with smooth normals (not flat shaded).
+- Hills: the hill level per tile (hl) is smoothed with 4 passes of averaging each tile with its 8 neighbours (flat zones fixed), then interpolated between tile centres with a smoothstep. There are no cliffs in this field.
+- Mesas: a boolean per tile. Compute a mask for each sample: the sum over mesa tiles within 2 tiles of the product of two logistic CDF differences (CDF(t) = 1 / (1 + exp(-1.702 t)), sigma 0.42), one for x and one for z. This is a Gaussian-blurred mask of the mesa tiles. Pass it through a smoothstep from 0.36 to 0.64 and multiply by two levels (0.8).
+- Why this gives rounded corners: blurring before thresholding makes the contour round. The mask at a convex corner is a quarter, so the 0.5 contour is cut in; at a concave (inverted) corner it is three quarters, so the contour is filled in. The 0.5 contour still runs along the old tile edges on straight sides, so cliffs follow the grid. The narrow smoothstep keeps the face steep (about 65 degrees at the steepest).
+- Treat tiles beyond the map edge as copies of the nearest edge tile so the blur does not dip at the border.
+- Tile height TH is the heightfield value at the tile centre, so pieces still stand flat there. The footing depth FD is the drop from TH to the lowest of 8 samples inside the piece footprint (offsets of plus or minus 2 samples from the centre). Draw a stone footing of that depth under pieces on slopes.
+- A sand skirt (separate mesh, double sided) closes the map edge down to just below zero.
+
+### 15.2 Colour and texture
+
+- Vertex colour: blend the four nearest tile colours (smoothstep weights) so sand, grass, court, straw and pond blend. Compute slope from central differences. Blend toward sandstone by smoothstep(0.1, 0.4, slope). Darken concave samples (neighbour average above the sample, ambient shade and scree) and lighten convex lips slightly.
+- Fragment shader patch (onBeforeCompile on a standard material, world position and world normal as varyings): on flat ground multiply by sand ripples (sin of a world direction times 15, bent by value noise, remapped to 0.925 to 1.035), fine grain (hash of floor(xz x 70)) and large mottling (noise at 0.3 scale). On steep faces multiply by strata (sin of 30 x height bent by noise) and eroded streaks (noise on x+z and height). Blend between the two by the world normal y component (smoothstep 0.1 to 0.38 of slope).
+- Cast and receive shadows on the ground with a small shadow bias and normal bias.
+
+### 15.3 Picking and heights
+
+Do not raycast the ground mesh (about 74 thousand triangles per mouse move). March the view ray in 0.2 unit steps until it drops below the heightfield, then bisect 10 times. Creatures and arrows use a bilinear lookup of the heightfield.
+
+### 15.4 Dunes against cliffs
+
+After the normal dune placement, find free sand tiles directly beside a cliff base (a neighbour at least two levels higher). With 50 percent chance, place a stamp (one of the first 8 shapes, rotated and flipped) so one of its tiles covers that tile, subject to the usual rules (same terrain level, free sand, outside the starter box). Dune tiles next to a cliff are 35 percent taller, shifted 0.14 toward the cliff, and get an extra mound at 0.42 piled against the foot.
+
+### 15.5 Tooltips instead of labels
+
+No labels are drawn in the world. On pointer move, pick the tile and show a small text box next to the cursor: Tabernacle, flock pen, oasis, tent (with its tribe), tower (storeys and health percent), wall (strength and health percent), tree, rock, sand dune. Hide it when the pointer leaves the canvas or nothing matches.
+
+### 15.6 Wind
+
+- Wind is a direction angle and a strength from 0.15 to 1, both sums of a few sines of the day clock (angle 0.8 + 0.9 sin(k + 0.6) + 0.35 sin(3.1k + 1.3); strength 0.55 + 0.3 sin(1.7k + 0.4) + 0.15 sin(5.3k) clamped), where k is the day fraction times 2 pi. The top chip shows the compass point the wind blows from.
+- Flags: a pivot group at the pole top turns to the downwind direction (yaw = minus the wind angle) with a gentle sway; the cloth group tilts down by (1 minus strength) so it droops in light wind; a tail group hinged at the cloth end swings faster and wider in strong wind.
+
+### 15.7 Pillars of fire and cloud
+
+- Two pillars on the north edge of the map, 1.6 tiles in from each side corner and 4.5 tiles down: fire to the west, cloud to the east. They stand on the heightfield.
+- Fire: two open ended additive cylinders (outer orange, inner yellow) that counter-rotate and flicker; five additive cones that twist round the column and rise; 36 ember sprites (additive, soft round texture) rising with sway; a dark stone base; a point light whose intensity is 0.25 by day and rises to about 1.75 at night.
+- Cloud: nine overlapping puffs (flattened spheres, a lit material so they go grey at night) that billow and swirl, wider near the top; 36 grey smoke sprites that drift up, grow and fade.
+- Both lean downwind by a height-proportional offset that grows with wind strength. Sprites use a canvas-generated radial gradient texture and need depth write off.
+
+### 15.7 Test checklist additions
+
+- Look at a mesa corner from above: both the outer corner and an inner corner should be round, not square.
+- Hover each kind of tile and check the tooltip text. Move off the canvas and check it disappears.
+- Watch flags through a day: they should point away from the wind source named in the chip, droop when the wind is weak and snap straight in strong wind.
+- At dusk the fire pillar brightens and lights the ground; the cloud pillar darkens.
+- Dune stamps appear beside cliff bases and lean against the rock.
+
+## 16. Addendum: protection ranges, early warning and garrisons
+
+This changes the raid rules in section 11 and adds a way to see how far each tower and sentry point protects the camp.
+
+### 16.1 Rules: height warns, size responds
+
+All ranges are in tiles.
+
+| Piece | Early warning range (height) | Soldiers held (size) | Quick response range |
+| --- | --- | --- | --- |
+| Watch tower, storeys 1 to 4 | 4 + 2.2 per storey (6.2, 8.4, 10.6, 12.8) | 1 + storeys / 2, rounded down (1, 2, 2, 3) | 2 + 0.9 per soldier (2.9, 3.8, 3.8, 4.7) |
+| Sentry wall, level 1 to 3 | 1.8 + 0.5 per level (2.3, 2.8, 3.3) | 1 + level (2, 3, 4) | 2 + 0.9 per soldier (3.8, 4.7, 5.6) |
+
+Each damage stage multiplies both ranges by 0.88 (so a badly damaged piece covers about a third less). Repairing restores the full ranges. Put these in one function that takes the kind, level and a damage factor, and use it everywhere (game rules, tooltips, overlay).
+
+### 16.2 Spotting and the alarm
+
+- A raider is spotted when it is inside the early-warning radius of any tower or wall, or when it is carrying an animal or fighting a soldier. Unspotted raiders are not drawn at all.
+- The first sighting of a raid raises the alarm. Show a message with the distance to the piece that saw them and an arrival estimate (distance divided by raider speed of about 0.8 tiles per second).
+- On the alarm, flocks go to their pens (the same state as night) and soldiers muster. Before the alarm, raiders go for the flocks with no warning. Raid start only plays a vague war-horn message with no number or direction.
+- The alarm clears when the raid ends. The raid status chip shows unseen or the number spotted.
+
+### 16.3 Garrisons
+
+- One garrison per tower or wall, kept in a map keyed by tile. Soldiers are small figures (blue body, grey helmet, spear, yellow shield, blue health sprite, 3 hp) standing round their post.
+- When the alarm is up, each soldier picks the nearest spotted raider inside its piece's response radius (measured from the piece), runs at 1.8 tiles per second, fights at 0.5 tiles (1 damage per 0.8 s), and returns to its post at 1.1 tiles per second when no raider is left in range.
+- Raiders that come within 1 tile of a soldier fight it first (1 damage per second) before attacking structures or animals.
+- Dead soldiers are not replaced during a raid. When the raid ends, rebuild the defence list so missing soldiers are respawned. Changing a piece's level adds or removes soldiers to match. Removing a piece removes its garrison.
+
+### 16.4 Seeing the ranges
+
+- Protection button (also the V key) toggles an overlay: land tiles are tinted green where any piece's quick response reaches, amber where only early warning reaches, and left clear elsewhere. The tint is a single mesh of quads following the terrain height plus a small lift, with vertex colours and about 30 percent opacity.
+- Each piece also gets two ground-hugging rings built as ribbons (72 segments, 0.09 wide, heights from the terrain): dashed amber for early warning, solid green for quick response. A small legend appears while the overlay is on.
+- Hovering a tower or wall shows its rings and a tooltip with the numbers and the next level's numbers. With the tower or sentry tool selected, hovering a free tile previews the rings and numbers of a new level 1 piece.
+- The HUD shows the percentage of land covered by quick response and by early warning, computed as the share of non-water tiles whose centre is inside any radius.
+
+### 16.5 Test checklist additions
+
+- Build a tall tower near the coast: raiders are spotted from far out and the flocks reach the pens before they arrive.
+- Build only low sentry walls: raiders appear late, but the soldiers meet them quickly near the walls.
+- Damage a tower: its rings shrink. Repair it: they grow back.
+- Toggle the overlay: green sits inside amber, nothing is tinted over water.
+
+## 17. Addendum: sand patches, tree and bush variation, tooltip rule
+
+### 17.1 Patchy sand ripples
+
+In the ground fragment shader (section 15.2) the ripples cover most of the ground and are broken up by gaps. Compute a gap mask from low frequency value noise (world xz x 0.13 plus an offset): ripple mask = 1 minus smoothstep(0.58, 0.70, noise), so only the top fifth or so of the noise range removes ripples. Ripple strength is mix(1.0, ripple pattern, mask) and grain strength is mix(0.985, grain, 0.35 + 0.65 x mask). Where the mask is one (most of the map) the soft ripples are exactly as in 15.2; in the gaps (a few tiles across, with soft edges) the sand is smooth and flat. Everything else in the shader (mottling, strata on steep faces) is unchanged.
+
+### 17.2 Trees
+
+Ten types chosen by a hash of the tile, each with a size factor of 0.8 to 1.25 and trunk and foliage colours picked by hash:
+
+| Type | Tree | Build |
+| --- | --- | --- |
+| 0 | Tall date palm | straight trunk, 7 fronds, three date clusters |
+| 1 | Short palm | stout trunk, 8 fronds |
+| 2 | Leaning palm | two trunk segments tilted opposite ways, 6 fronds |
+| 3 | Twin palm | two trunks of different height, two frond crowns |
+| 4 | Acacia | thin trunk, flat umbrella crown of two flattened spheres |
+| 5 | Tamarisk | short twisted trunk, three grey-green blobs |
+| 6 | Olive | gnarled bent trunk, four grey-green blobs |
+| 7 | Fig | thick trunk, broad dense dome of three blobs |
+| 8 | Dead tree | bare trunk with three bare branches |
+| 9 | Juniper | short trunk with two stacked dark green cones |
+
+Oasis ring tiles draw from a weighted list of palms, olive and fig. A felled tree leaves a stump whose radius depends on the type. All types can be felled for wood.
+
+### 17.3 Bushes
+
+Six types by hash, with size 0.8 to 1.3 and green shades by hash: round shrub (two spheres), thorn bush (dark sphere with four thin spikes), dry twig ball (two tan spheres), flowering bush (a green sphere with four small pink, yellow or white flowers), reed tuft (six thin leaning blades), low mat (a wide flat sphere). They stand on scrub tiles and now also appear occasionally on grass tiles. Bushes cannot be felled or collected.
+
+### 17.4 Tooltip rule
+
+Show a tooltip only where the player can do something. Always: the Tabernacle, flock pens, the oasis, tents (with tribe), towers and sentry walls (with ranges and health). Conditionally: a tree only while the Fell tool is selected, a rock only while the Collect tool is selected. Never for dunes, bushes, ground or anything decorative.
+
+### 17.5 Test checklist additions
+
+- Look across the map: smooth patches and rippled patches of sand both exist.
+- All ten tree types and six bush types appear on a new map.
+- Hover a dune, a bush and a tree with the Build tool: no tooltip. With the Fell tool the tree shows one.
