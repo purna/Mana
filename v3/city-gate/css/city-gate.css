@@ -190,3 +190,87 @@
 
 /* lock the page behind the modal while it is open */
 html.cg-law-modal-open, html.cg-law-modal-open body { overflow: hidden !important; }
+
+/* ---------- dark wilderness theme ----------
+   Remaps the module's design tokens onto the game's own palette
+   (the sheet gradient, gold accents, parchment text) so the court
+   reads as part of the journey rather than a light web page.
+   Loaded after city-gate.base.css, which defines the light defaults. */
+.cg-root {
+  color-scheme: dark;
+
+  --background: #241708;
+  --surface-container-low: #2d1f11;
+  --surface-container: #362615;
+  --surface-container-high: #402d1a;
+
+  --on-surface: #f6e9d0;
+  --on-surface-variant: #cbb894;
+
+  --outline: #8a6d3f;
+  --outline-variant: #5c4527;
+
+  --primary: #d99a2b;
+  --on-primary: #2a1a10;
+  --primary-container: #4a3115;
+  --on-primary-container: #f2cc6b;
+  --primary-border-warm: #8a6d3f;
+
+  --secondary: #e8b84a;
+  --tertiary: #9dbb74;
+  --tertiary-container: #26331d;
+  --on-tertiary-container: #a8c981;
+  --tertiary-border: #3e5230;
+
+  --error: #e0584a;
+  --on-error: #2a1a10;
+  --error-container: #3a1712;
+  --on-error-container: #f0a294;
+  --error-border: #6e2a20;
+
+  --warning-container: #3a2a10;
+  --on-warning-container: #e8c06a;
+  --button-outline: #6d5330;
+  --brass-light: #4a3718;
+  --brass-mid: #a8843c;
+
+  --data-1: #d99a2b;
+  --data-2: #9dbb74;
+  --data-3: #a8843c;
+  --data-4: #e0584a;
+  --data-context: #a8916a;
+
+  --positive: #9dbb74;
+  --warning: #e8b84a;
+  --focus: #e8b84a;
+
+  --soft-shadow: 0 4px 18px rgb(0 0 0 / 0.35);
+  --soft-shadow-raised: 0 8px 28px rgb(0 0 0 / 0.5);
+
+  /* The journey's own faces: Cinzel for headings and labels,
+     EB Garamond for reading text — as used across the game. */
+  --font-headline: 'Cinzel', serif;
+  --font-body: 'EB Garamond', serif;
+  --font-label: 'Cinzel', serif;
+}
+
+/* Reading text sits a touch larger in Garamond at these sizes. */
+.cg-root .option-desc,
+.cg-root .witness-line,
+.cg-root .hint-panel,
+.cg-root .chronicle-desc,
+.cg-root .cg-breakdown,
+.cg-root .rationale-text { font-size: 0.95rem; }
+
+/* Titles are set in Cinzel: drop the tight italic emphasis to gold. */
+.cg-root .title em { font-style: normal; color: var(--on-primary-container); }
+
+/* Cards and petitions read as panels of the dark sheet, not paper. */
+.cg-root .petition-box,
+.cg-root .communal-outcome { background: rgb(232 184 74 / 0.05); }
+
+/* The docket and citations pick up the parchment-dot look of the HUD. */
+.cg-root .docket-dot { background: rgb(232 184 74 / 0.07); }
+
+/* Law modal keeps its sheet-style dark panel. */
+.cg-root .cg-law-modal-backdrop { background: rgb(10 6 3 / 0.6); }

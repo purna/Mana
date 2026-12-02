@@ -103,7 +103,7 @@
 
     /* Mirror of the game's applyGateResult(): the feedback is what a session
        hands to State when the court closes. */
-    const journey = { faith: 68, score: 0, silver: 18, band: null, harvestMod: 1, rounds: [] };
+    const journey = { faith: 68, score: 0, silver: 18, band: null, harvestMod: 1, unrest: 40, goodwill: 3, rounds: [] };
     function applyGateResult(r){
       const mods = (r.band && r.band.modifiers) || {};
       journey.faith += (r.standingDelta || 0) * 0.6;
@@ -113,6 +113,14 @@
         journey.band = r.band.label;
         journey.harvestMod = 1 + (mods.harvest || 0);
         journey.silver = Math.max(0, journey.silver + Math.round((mods.treasury || 0) * 60));
+      }
+      // Tribes: righteous rulings ease unrest, flawed ones stir it; the
+      // session's lean moves every tribe's goodwill one step.
+      let right = 0; const cases = r.cases || [];
+      for (const c of cases){ right += c.correct ? 1 : 0; journey.unrest = Math.max(0, Math.min(100, journey.unrest + (c.correct ? -5 : 6))); }
+      if (cases.length){
+        const lean = right > cases.length - right ? 1 : right < cases.length - right ? -1 : 0;
+        journey.goodwill = Math.max(0, Math.min(10, journey.goodwill + lean));
       }
       showFeedback(r);
     }
@@ -131,6 +139,8 @@
         <tr><td>Score (renown)</td><td><b>${journey.score}</b></td></tr>
         <tr><td>Harvest modifier</td><td><b>${sig((journey.harvestMod-1)*100)}%</b></td></tr>
         <tr><td>Treasury (silver)</td><td><b>${journey.silver}</b></td></tr>
+        <tr><td>Tribal unrest (each righteous −5, each flawed +6)</td><td class="${journey.unrest < 40 ? 'up' : journey.unrest > 40 ? 'down' : ''}"><b>${Math.round(journey.unrest)}/100</b></td></tr>
+        <tr><td>Tribal goodwill (righteous lean +1, flawed lean −1)</td><td class="${r.correctCount > r.total - r.correctCount ? 'up' : r.correctCount < r.total - r.correctCount ? 'down' : ''}"><b>${journey.goodwill}/10</b></td></tr>
         ${r.newBadges && r.newBadges.length ? `<tr><td>New badges</td><td class="up"><b>${r.newBadges.join(', ')}</b></td></tr>` : ''}`;
       $('jtStanding').textContent = `Standing ${r.standingAfter} · Rank ${rank}`;
     }

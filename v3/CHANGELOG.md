@@ -1,5 +1,22 @@
 # MANNA — Changelog
 
+## Unreleased — Judgement screen: dark theme and tribal feedback
+
+- **Judgement screen restyled to the dark app theme**: the City Gate module no longer renders as a light parchment web page inside the dark court overlay. Its whole token set is remapped in `city-gate/css/city-gate.css` onto the journey's own palette — the sheet gradient, gold primary buttons and pills, parchment text surfaces, green blessings and crimson penalties on dark panels — with Cinzel headings/labels and EB Garamond reading text matching the rest of the HUD.
+- **Court scoring feeds tribal goodwill and unrest**: `applyGateResult()` now reckons each petition's effect on every tribe — righteous rulings ease unrest (−5 each), flawed rulings stir it (+6 each) — and the session's lean moves tribal goodwill one step (mostly righteous +1, mostly flawed −1, tied holds). The muster's aid actions previously were the only goodwill source; the court is now another. The message at session close reads whether the tribes' unrest was eased or stirred. `judgement-test.html`'s "What the journey reads" mirror shows the same unrest/goodwill figures.
+
+## Unreleased — Journey panel: map and station log
+
+- **The Journey panel shows the map and the stations visited**: the About → The Journey tab now carries the parchment route map (same cartography as the map overlay) with the dotted journey line through every visited halt, the open leg to where the pillar now stands, camps pitched along the way, Moses' position and a "N of 8 stations reached" note. A legend distinguishes blessings received (green), the pillar's next stop (gold) and halts still ahead (hollow). Below the map, a "Stations of the journey" log lists all eight stations with their scripture references and current status.
+
+## Unreleased — Judgement test bench, performance controls, dune & pillar VFX
+
+- **Judgement test bench** (`judgement-test.html`): a standalone page that boots the game's own City Gate module with the same options and the same `applyGateResult` feedback math as the campaign, so the court day can be tested without playing. Court round/petition count/difficulty are selectable, and a “What the journey reads” panel mirrors the Standing → faith, renown → score, band → harvest/treasury feedback. The stale embedded module (`city-gate/fragment.js`, css, js, `data/bundle.js`) was rebuilt from `examples/judgements/city-gate`, restoring the related-law modal and the newer UI.
+- **Casual difficulty**: a fourth difficulty (no timer, half-price counsel, up to three counsel stages, −25% renown) added to the gate config, rebuilt into `data/bundle.js`, and now the game's default (`scholar` remains for players who already saved a run on it).
+- **Performance & animation settings** (Settings → Accessibility): an `Animations` toggle cycling Full / Quiet / Off (Off freezes the whole scene clock, HUD and walking only), and a `High performance` toggle with Auto / On / Off plus a live frame-rate readout. Auto watches the real frame rate and engages itself after two consecutive seconds below 24 fps: render resolution drops to 1×, shadows and particles are cut and overlay effects stop, with a message explaining it; it steps back down once frames recover above 34 fps.
+- **Dunes** now follow the v8 example: drifted stamps that butt against cliff bases (taller, shovelled toward the rock face), mild per-dune size variation and a pale sun-bleached crest cap.
+- **Pillar of Cloud & Fire** rebuilt around the v2 example's volumetric envelope: 205 puff sprites form a column with the necked base, bulged flanks and flared crown silhouette, swirling with wind and a camera-facing bias — soft cloud by day, burning additive puffs plus the shader flame shells and embers by night. High-performance mode throttles the spawn rates rather than dropping the layer.
+
 ## Unreleased — HUD hierarchy: Moses vs the camp
 
 - **Survival vs camp split (the Moses/community balance)**: the parchment card is now Moses' survival status — date, personal manna quota, waterskin and always-visible bars for Health, Hunger, Thirst, Warmth and Energy, colouring amber when strained and red (pulsing) when critical, instead of the old alerts-only hidden panel. The bottom chip row is now the camp of Israel — souls, flocks, order, faith, wood, stone, silver, camp water, hoard, army, cover and quota — with Silver, Faith and Camp water moved out of the personal card and a small “The camp” kicker.
