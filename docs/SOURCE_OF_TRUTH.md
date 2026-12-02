@@ -1,282 +1,277 @@
-# Manna Collector — Survival Game Source of Truth
+# MANNA — Source of Truth
 
-Updated: 23 October 2026  
-Product: Manna Collector — A Wilderness Chronicle  
-Scope: the modular browser prototype in `Prototypes/Mana_v1/`  
-Status: playable development prototype; survival balance is provisional.
+Updated: 2 December 2026  
+Live game: https://purna.github.io/Mana/  
+Repository: https://github.com/purna/Mana  
+Active implementation: `v3/` (the Pages workflow builds `v3/` and publishes its output).
 
-## 1. Purpose and authority
+> This document defines the current product direction. `v3/FEATURES.md` remains the implementation inventory. A feature marked Planned here is not shipped merely because an older prototype or experiment exists. This replaces the previous daily, solo-wanderer game loop as the active design.
 
-This document describes the current game, the experience it should deliver, and the remaining work. It supersedes the July source-of-truth document and conflicting descriptions in older design notes. The previous document is preserved in `docs/archive/SOURCE_OF_TRUTH-2026-07-14.md`.
+## 1. The game
 
-The implementation is `index.html`, `js/`, `styles/`, and `plugins/`. Historical single-file prototypes are references, not the active product. Some historical files are absent from the current checkout; development must not depend on them.
+**MANNA is a wilderness survival, settlement-management and Exodus campaign game.**
 
-**Status language:** “Implemented” means present in the current source. “Verified” identifies an actual check. “Planned” means a proposal, not a shipped feature. Numbers below are current defaults, not final balancing commitments. If code and this document disagree, record the discrepancy and update both after deciding the intended behaviour.
+The player leads the Israelites through the wilderness under Moses' leadership. The challenge is not simply to keep Moses alive or collect the most manna: it is to sustain and grow the people, protect their flocks, preserve their faith and order, and build the strength needed to take possession of the Holy Land.
 
-## 2. The player promise
-
-**Survive another day by gathering enough food, managing water and effort, and deciding when to return to camp.**
-
-A small wanderer crosses an expressive desert inspired by Exodus 16. Food sustains the household; water makes exploration possible; silver gives trading options. Taking more is a choice with costs, rather than the automatic route to success.
-
-The immediate question should be clear: “What do I need next, and can I safely reach it?” The longer question is: “Can I sustain this household over many days?”
+The campaign follows the Pillar of Cloud by day and Pillar of Fire by night through the established Exodus journey. The player balances immediate survival with long-term population, livestock, resources, leadership and military readiness.
 
 ### Design pillars
 
-1. **Readable survival.** Show food needs, remaining time, water, and wellbeing. Explain the cause of losses and gains.
-2. **Useful exploration.** Camp, water and shelter must change the player's route. Landmarks should be recognisable and reachable.
-3. **Understandable risk.** Extra gathering costs time, effort and water; unsold surplus spoils. Hunger is a food shortage, not a failure to sell food.
-4. **Mobile first.** Controls must work with thumbs, recover from interrupted touches, and leave a clear view of the player.
-5. **Restraint and care.** The Exodus setting informs gathering, household responsibility, Sabbath, generosity and temptation. Narrative systems should support survival rather than obscure it.
+1. **A living people:** population, households, tribes and flocks are strategic assets to sustain and grow.
+2. **Survival with consequences:** hunger, thirst, sickness, exposure and poor leadership affect the camp.
+3. **Stewardship:** gathering jobs, finite resources, rest and rotation create meaningful trade-offs.
+4. **Leadership and judgement:** disputes and crimes must be addressed; fair or poor decisions influence faith and order.
+5. **Defence:** sentries, watchtowers, armies and tactical decisions protect people, stores and flocks.
+6. **A journey with a destination:** follow the pillar, move camp when required, face named battles and enter the Holy Land.
+7. **Three connected ways to play:** camp layout, workforce management and direct play as Moses are interfaces over one shared campaign, not separate modes or saves.
 
-## 3. Current playable loop — implemented
+## 2. The three connected gameplay interfaces
 
-| Phase | Player experience | Transition |
-|---|---|---|
-| Start | Play immediately with Judah + Single, continue a saved journey, or customise tribe and household | Enter the day |
-| Dawn | Daily market conditions are calculated; tithe, blessings and Sabbath rules run | Gathering begins |
-| Gather | Collect manna, watch water and wellbeing, visit water or shelter, decide whether surplus is worth it | Timer reaches zero, or player chooses Make Camp near Camp |
-| Food reservation | Set aside up to the household quota from the basket | Remaining basket becomes tradeable surplus |
-| Market | Buy 5, Sell 5, Sell All, or leave; demand and stock constrain trades | Leave Market |
-| Evening | Purchases first cover missing household food; remaining inventory is waste; legacy temptation/healing options appear | Rest until Dawn |
-| Reckoning | Apply food/waste health consequences and score; show results; save | Next day or game over |
+All three interfaces read and update the same campaign state. Switching interface must not create a separate simulation or reset decisions.
 
-There is no mid-day trading. Returning to Camp finishes the gathering phase early; it does not open a shop while the day continues. If the timer expires elsewhere, the game currently advances to the market automatically. Forced travel back to camp, a missed-return penalty and rescue are **not implemented**.
+### A. Camp layout and placement
 
-The game is currently endless. Health reaching zero ends the journey. There is no final victory, campaign ending, multiplayer or leaderboard.
+The player works directly with the isometric world to arrange and maintain the camp.
 
-## 4. Resources and rules — implemented
+- Place and move tents, tribal quarters, the Tabernacle area, watchtowers and sentry positions.
+- Use acacia wood and stone for construction where required.
+- Arrange defensive coverage around people, food stores and flocks.
+- Pack and re-pitch structures when the camp moves with the pillar.
+- Retain half-tile snapping, footprint previews, blocking feedback and undo/redo.
 
-| Resource | Meaning | Persistence |
-|---|---|---|
-| Wellbeing / health | 0–100; lost through movement, dehydration, shortages, waste and existing wilderness events | Across days |
-| Water / hydration | 0–100; falls during gathering, faster in exposed midday heat | Carries between days with an overnight refill |
-| Manna gathered | Count of world pickups gathered today; used for progress and part of scoring | Resets each day |
-| Basket | Manna still available for food reservation or trading | Resets each day |
-| Food reserved | Manna assigned to the household; cannot be sold | Resets each day |
-| Silver | Currency for food and existing wilderness choices | Across days |
-| Score | Pickup points plus the current surplus-based day bonus | Across days |
+This is the active Three.js/WebGL isometric world. Do not restore the removed legacy tilemap renderer or replace the current world engine with a different tilemap implementation.
 
-### Food and waste
+### B. People, jobs and camp management
 
-At the end of gathering:
+The player allocates available people to weekly work and leadership responsibilities.
 
-- `foodReserved = min(quota, basket)`.
-- Subtract reserved food from the basket.
-- Only the remaining basket enters the market.
-- When leaving the market, bought manna first fills any household food shortage. Anything remaining is surplus that spoils.
-
-Example: quota 10 and basket 14 reserves 10 food and offers 4 for trade. Selling those 4 does not make the household hungry. If only 6 food was reserved, buying 5 supplies the missing 4; the remaining 1 must be sold or it becomes waste.
-
-At reckoning, current health adjustments are:
-
-- Food shortage: lose `1.2 × missing food` health.
-- Enough food gathered and zero waste: gain 8 health.
-- Otherwise, when there is surplus waste: lose `1.5 × wasted manna` health.
-- These branches are mutually exclusive: a shortage currently takes precedence over waste damage.
-- Health is clamped to 0–100. A purchase that fills the quota prevents hunger, but does not earn the gathering-based health bonus if the gathered total remains below quota.
-
-Current scoring gives 1 point per manna pickup, plus `max(0, gathered − quota − waste)` at day end. This rewards sold surplus; it is **not** a separately implemented fixed “perfect day” score bonus. Whether this score incentive fits the restraint theme needs playtesting.
-
-### Daily weather — implemented
-
-`WeatherManager.js` defines a repeatable four-day cycle: **clear → heatwave → desert wind → light rain**. The day number determines the forecast, so save/load does not reroll weather. Day one is clear. Each dawn announces the forecast; the survival HUD displays current weather.
-
-- Clear: normal thirst, with extra exposed midday loss.
-- Heatwave: heat lasts all day, with an exposed thirst multiplier of 1.45 (3.335 water per second).
-- Desert wind: exposed thirst multiplier of 1.15, and exposed movement health cost ×1.35. Normal midday heat also applies.
-- Light rain: no midday heat; exposed thirst is 0.85 ×0.25 = 0.2125 per second. Rain does not refill water.
-- Shelter removes weather multipliers and extra heat, retaining baseline 0.85 thirst per second. Actual water sources still refill at 12 per second.
-- Sabbath prevents thirst and extra wind effort regardless of weather.
-- Wind/rain visuals use bounded Three.js points (96 on the touch/small-screen profile; 180 otherwise). Oasis mist uses 16 Partykals particles. Weather visuals hide while paused or outside gathering.
-
-This is an initial predictable weather system. Random storms, wetness, lightning, rain audio, weather-dependent spawns and forecast uncertainty are not implemented. The balance requires multi-day playtesting.
-
-### Water, heat and shelter
-
-| Rule | Current value |
-|---|---:|
-| New journey hydration | 100 |
-| Clear-weather water loss | 0.85 per second |
-| Clear-weather exposed midday water loss | 2.3 per second |
-| Midday window | After 30% and before 75% of the day has elapsed |
-| Standing near a water source | +12 water per second, up to 100 |
-| Water collectible | +24 water, up to 100 |
-| Dehydrated health loss | 2.5 per second while water is zero |
-| Overnight water recovery | +45, up to 100 |
-
-Water sources are the Oasis (within 8 world units) and Split Rock (within 11). Shelter covers those water zones, Camp (10) and Temple (13). Shelter prevents the extra midday water loss; it does not stop normal thirst. Water areas refill hydration without consuming a collectible. This makes water recovery repeatable while health pickup recovery remains limited.
-
-Hydration is independent from health. It currently does not change movement speed. There is no stamina meter, sprinting, crafting, equipment durability or temperature meter.
-
-### Movement and health recovery
-
-Movement speed, steering, jump integration and movement health cost are scaled by elapsed frame time. Difficulty is the chosen tribe profile multiplied by the household modifier. Global movement drain multiplier is 0.3.
-
-Split Rock water collectibles and Temple rest collectibles each restore 4 health per pickup, subject to an actual-health-gained cap of 10 health per type per day. Each location initially spawns 6 recovery pickups. Standing at water restores water, not unlimited health.
-
-## 5. Days, households, market and faith
-
-### Current defaults
-
-- Day length: 60 seconds. This is a balancing starting point, not a confirmed target session length.
-- Starting silver: 50 plus the tribe's starting-money modifier, before dawn events.
-- Starting health: tribe profile; hydration starts at 100.
-- Household: Single = speed ×1.15, pickups ×0.85, quota ×0.8, movement drain ×0.85. Couple = ×1 throughout. Family = speed ×0.85, pickups ×1.15, quota ×1.25, movement drain ×1.15.
-- Manna spawn count also uses a global ×2 multiplier.
-- Every sixth day in a seven-day cycle doubles the food quota.
-- Every seventh day is Sabbath: no manna spawns, no movement health drain, no thirst drain, no market/evening trade; existing dawn/rest rules apply.
-- Day-six preparation does **not** currently carry food into Sabbath. Sabbath is mechanically protected rest, not a simulated stored-food day.
-
-The twelve tribes and their base movement, food, drain and starting-resource profiles are defined in `js/tribes.json`. Quick Play uses Judah + Single; custom selection remains Tribe → Household. Internal `world.difficulty` stores household size.
-
-### Market
-
-A simulated household economy sets price, demand, available stock and mood before gathering. The UI reveals them at market time. Defaults include base sell price 4 silver, buy price 6 silver, minimum calculated demand 5 and a 60% chance of a quiet market after the first day. Actual demand can be zero. Selling cannot exceed remaining demand; buying cannot exceed stock or affordability. Market closure never removes reserved household food.
-
-Prices, demand and quiet-market odds need balance testing. Visible forecasts before gathering are **planned**, not implemented.
-
-### Existing faith systems
-
-Dawn tithes, Levite exceptions, blessings, Golden Calf temptation, wrath, plagues, Bronze Serpent healing and cumulative faith statistics remain in the prototype. Exact rules live in `js/wilderness-day-cycle.js`, with integration in `js/WildernessManager.js` and settings in `js/config.js`.
-
-These are secondary systems. Do not describe them as a replacement for food and water survival. The evening choices are still relatively complex and are a candidate for progressive introduction after the first successful day. They are not currently tutorial-gated.
-
-## 6. World and controls — implemented
-
-| Place | World X, Z | Purpose |
-|---|---|---|
-| Camp | 20, −20 | Finish the day early within 12 units; shelter within 10 |
-| Oasis | −25, −15 | Repeatable water refill and shelter |
-| Split Rock | 0, 25 | Repeatable water refill and limited healing pickups |
-| Temple | −20, 20 | Shelter and limited rest/healing pickups |
-| Wilderness | 25, 15 | Exploration landmark |
-
-Desktop: WASD or arrows; left/right steer the heading, forward/back move along it. Click ground to walk. Space jumps. Escape pauses/resumes.
-
-Touch: a thumb D-pad and central jump button appear automatically on coarse-pointer devices. Pointer capture and release/cancel handlers prevent stuck inputs. The page pauses when hidden and clears movement when focus is lost. The direction guide uses world directions; there is no minimap or live compass yet.
-
-The interface uses a compact HUD, water/heat/objective guidance, a Camp action, wellbeing bar, and Pause / Audio / Credits / Help controls. Advanced tribe/household setup is optional. Long dialogs scroll within the viewport; touch controls use explicit grid positions and safe-area spacing. Real-device portrait, landscape and browser-toolbar behaviour still require acceptance testing.
-
-## 7. Terrain, collisions and effects — implemented
-
-- Three.js desert with procedural OpenSimplex terrain, wind ripples, grain texture, smooth height colour transitions, sky, fog, shadows, bloom and vignette.
-- Tiles are now 96 world units with 80 subdivisions per edge; a 3×3 neighbourhood follows the player. The former 1,000-unit tiles were too coarse near the player.
-- Texture UVs use world coordinates so neighbouring tiles align. Shared textures are retained when tiles unload; cached height grids are removed with their tiles.
-- Ground height follows the same triangles as the rendered mesh.
-- Circular obstacle push-out uses world position and scale, two passes, and a deterministic escape direction for exact centre overlap. It remains an approximation, not mesh-accurate physics.
-- Pickups search for clear positions outside collider footprints. Existing landmark collision volumes can still be broader than the visible architecture; walking inside buildings is not an implemented feature.
-- Partykals supplies dust, fire, smoke, embers, landmark sparkles and world-space pickup bursts. The VFX references below were reviewed; their runtimes were **not integrated**.
-
-## 8. Audio, credits and third-party references
-
-**Implemented DailySounds assets:**
-
-| Asset | Source | Use |
-|---|---|---|
-| Desert Winds Ambiance | https://dailysounds.org/sounds/1439 | Looping gameplay ambience |
-| Water Bubbling | https://dailysounds.org/sounds/1497 | Trimmed water pickup cue |
-| Picking Up Pocket Change | https://dailysounds.org/sounds/1744 | Trimmed buy/sell cues |
-
-The Credits dialog contains **“Sound effects from DailySounds.org”**, individual sound links and the license link. Local provenance is recorded in `assets/audio/CREDITS.md`. The [DailySounds license](https://dailysounds.org/license), checked 23 October 2026, permits personal/commercial games and editing; it prohibits redistribution as a standalone sound library and claiming original recording authorship. Existing music and remaining prototype effects are retained; their original provenance has not been re-audited.
-
-Howler handles playback. Short cue cooldowns limit overlapping sound; pickup pitch varies subtly. Browser autoplay policy still applies. Per-channel volume controls and spatial footsteps are not implemented.
-
-Effects references supplied for investigation:
-
-- [NixieFX](https://nixiefx.com/) — Three.js particle editing/runtime workflow.
-- [Effekseer WebGL sample](https://effekseer.github.io/EffekseerForWebGL/Sample/index.html) — authored WebGL effects reference.
-- [ShaderParticleEngine](https://squarefeet.github.io/ShaderParticleEngine/) — GPU particle approach/reference.
-
-The immediate prototype retains its existing particle engine. Adding another engine requires a specific visual need and measured mobile benefit.
-
-## 9. Technical ownership and persistence
-
-| File | Responsibility |
+| Job | Purpose |
 |---|---|
-| `js/Game.js` | State transitions, timer, gathering, survival pressure, food reservation and daily accounting |
-| `js/GameState.js` | Shared persistent resources and session counters |
-| `js/config.js` / `js/tribes.json` | Tunable defaults / tribe base profiles |
-| `js/PlayerManager.js` | Movement, animation, jumping, obstacle resolution |
-| `js/SceneManager.js` | Terrain, landmarks, clear pickup placement |
-| `js/UIManager.js` / `index.html` | Screens, HUD, feedback and credits |
-| `styles/survival.css` | Current responsive survival UI overrides |
-| `js/AudioManager.js` / `js/ParticleManager.js` | Audio / particle playback |
-| `js/WeatherManager.js` | Daily forecasts, exposure rules and bounded wind/rain visuals |
-| `js/SaveManager.js` | LocalForage save/continue |
-| `js/WildernessManager.js` / `js/wilderness-day-cycle.js` | Faith/economy integration / rule engine |
-| `vite.config.js` | Build aliases and copying runtime assets into the output |
-| `tests/survival.test.mjs` | Regression checks for core repaired rules |
+| Manna and quail gathering | Secure the food supply |
+| Water collection | Maintain the camp's water supply |
+| Wood gathering | Fuel and construction material |
+| Stone gathering | Sentry posts, watchtowers and other stone construction |
+| Watch / sentry duty | Detect and respond to raiders; protect the camp |
+| Rest / recovery | Reduce fatigue and overwork |
 
-Save/continue persists resources, location, day, time and wilderness state through LocalForage. Resuming gathering preserves remaining time. Market, evening and reckoning phases reopen their matching UI. Saves are local to the browser; there is no cloud sync.
+Before confirming a week, show the available workforce, assignments, expected output, current stores and forecast needs. Assignments must not exceed the available working population. As sick, injured, elderly and otherwise unavailable people become modelled, they must not be counted as unrestricted workers.
 
-**Known limitation:** exact remaining world pickups and random market/world seeds are not snapshotted. Loading during gathering can regenerate pickups. Do not claim deterministic, exploit-proof or exact-world restoration. Save-format migration and full inventory snapshots are follow-up work.
+Repeatedly forcing the same people into demanding work creates fatigue and unhappiness. Rotation and rest should restore wellbeing and order. Over-assigning workers to a depleted resource must not create unlimited supplies.
 
-## 10. Verification and release gate
+The existing military Muster interface remains distinct from civilian job allocation: Muster assigns troops and roles for an army; workforce management assigns camp citizens to weekly production and watch duties.
 
-Verified during this update:
+### C. Play as Moses
 
-- Production build completes and explicitly copies audio, tribe data, fonts and legacy browser scripts.
-- Browser startup reaches the menu and Quick Play renders a playable 3D scene.
-- Fourteen automated regression checks pass: survival accounting, heat/water behaviour, collision and movement, triangle-ground interpolation, effect isolation/expiry/cleanup, visible camp props, local dependency references, world rebuild disposal, daily weather/exposure and bounded weather particles.
+The player can leave management screens and directly control Moses in the world.
 
-Still required before calling this a finished survival game:
+- Walk around the camp and wilderness, follow the pillar and visit important locations.
+- Consult with God and speak with people.
+- Investigate disputes, needs, crimes and camp conditions.
+- Carry out story actions and decisions that affect the same population, resources, faith, order and campaign progress.
+- Explore to discover resources, events and threats that cannot be resolved from a management panel alone.
 
-- Test a complete multi-day journey, including sixth-day preparation and repeating Sabbaths.
-- Test actual iOS Safari and Android Chrome in portrait/landscape, including simultaneous movement+jump, interrupted touches, safe areas and address-bar changes.
-- Confirm all HUD/actions stay inside the viewport at 320px width and short landscape heights.
-- Listen to the audio mix on phone speakers/headphones; verify mute, pause, resume and autoplay behaviour.
-- Measure frame rate, memory and battery impact on a representative lower-end phone.
-- Confirm water detours and health costs create decisions without making the first day punitive.
-- Verify save/load across every phase, then address pickup regeneration before persistent progression matters.
+The Moses experience remains a playable interface, not just a menu or cut-scene.
 
-Build success is not proof of mobile usability or balanced survival.
+## 3. Time model — weekly turns, monthly and yearly milestones
 
-## 11. Prioritised next decisions — planned, not shipped
+**The main management turn is one week.** The player makes workforce and camp decisions each week and then resolves the consequences.
 
-1. **Playtest the first three days.** Target a clear first successful day, followed by harder route choices. Adjust day length, food density and drain based on observed play rather than adding meters.
-2. **Improve navigation.** Add a small heading/landmark compass, reachable-distance cues and a water detour hint. Current cardinal text is insufficient when the camera turns.
-3. **Extend forecasts after playtesting.** Daily weather forecasts now exist. Next consider a tomorrow preview and market-demand forecast; avoid storms/disasters until the current weather is balanced.
-4. **Make return meaningful.** Decide whether a dusk return is required, rewarded, or optional. Current automatic dusk transition is intentionally recorded above; no penalty should be described until implemented and taught.
-5. **Simplify the evening.** Introduce faith choices progressively, combine redundant panels, and make food eaten / surplus sold / waste / health change explicit in one summary.
-6. **Protect progression.** Snapshot pickups and randomness; add save migration/versioning and round-trip regression coverage.
-7. **Add longer-term purpose.** Consider a seven-day expedition milestone and household/camp improvements. No upgrades, crafting or campaign promises are committed yet.
-8. **Design and playtest worker-assignment gathering** (section 12). The idle/assignment layer changes the core loop, so it needs its own prototype pass before any further balancing of drains and quotas.
+Months and years remain visible campaign milestones. They are not replaced by weeks, and the existing forty-year Exodus structure remains the long campaign frame.
 
-## 12. Worker-assignment gathering — planned, not shipped
+### Weekly turn sequence
 
-**Status: design proposal.** Nothing in this section is implemented. The intent is a Cookie-Clicker-style assignment layer on top of the survival loop: instead of only hand-gathering, the player assigns people to resources and then watches them work.
+1. **Review:** inspect population, flocks, stores, wellbeing, faith, order, threats and the pillar's guidance.
+2. **Assign work:** allocate people to food, water, wood, stone, watch and rest/recovery. Review expected yields and shortages.
+3. **Lead and prepare:** use the Moses interface to speak with people, resolve urgent issues, explore and prepare for threats. Camp placement and defences can be changed before resolution.
+4. **Resolve the week:** apply work output, consumption, fatigue/recovery, population and flock changes, unrest, judgement consequences, resource depletion and scheduled incidents.
+5. **Report:** explain what changed, why it changed and what needs attention next week.
 
-> Recorded discrepancy: the section 1 scope line still names `Prototypes/Mana_v1/`, but the active playable build containing the “Gathered today” panel, waterskin and wood/stone economy is the isometric edition `v3/index.html`. The scope line should be corrected when this feature lands.
+The weekly report must make cause and effect clear. Do not hide population loss, resource shortages or score decline behind unexplained random rolls.
 
-### Core concept
+### Month and year milestones
 
-- **Assign people, not clicks.** The player assigns household members / camp citizens to gather roles: **manna, water, wood, stone**. Each assigned worker continuously produces a small rate of that resource per tick, in the spirit of Cookie Clicker's buildings-per-second model.
-- **Doubling up.** Assigning a second (and further) worker to the same resource stacks additional rate. Whether stacking is linear or has diminishing returns is an open balance question; linear is the default assumption until playtesting.
-- **Visible work.** Assigned workers visibly walk to the matching resource node (acacia grove, boulder, water source, manna field), play a gather animation, and carry the amount back to the store. The “Gathered today” panel remains the readout of what arrives.
-- **Depletion and restraint.** Resource nodes are finite: wood regrows slowly, stone does not regrow (matching the existing v3 node rules), and water sources have a limited daily yield. Over-assigning workers drains nodes faster than they recover. A depleted node means assigned workers idle — the rate does not silently fall to a trickle; the player sees the shortage.
-- **Unhappiness.** Working a depleted or over-drawn resource makes people unhappy: murmuring rises, faith penalties accrue, and the existing obedience ladder (Optimal Order → Open Rebellion) shifts toward unrest. Gathering within what the land can sustain keeps the camp content. This makes “how many people should I assign?” the central restraint decision, echoing the Exodus manna rule: take what is needed, not all that is possible.
+- **Month end:** retain existing monthly campaign events and raid/battle hooks, resolved against the state produced by the weeks in that month. Events may include raids, store pressure, story events and scheduled encounters.
+- **Year end:** show an annual report for population, flocks, resources, faith, order, battles and journey progress. Apply year-level story and campaign milestones.
+- **Forty-year campaign:** preserve the existing year-40 deadline and eight-station Exodus journey unless a later explicit design decision changes them.
 
-### Relationship to existing systems
+**Calendar default for implementation:** four weekly turns per campaign month (48 management weeks per campaign year), configurable in one calendar module. This is a pacing default to validate, not a claim about the current implementation. Existing weekly watch setup should be integrated into the weekly cycle rather than duplicated.
 
-- Worker gathering supplements, and may eventually replace, hand-gathering as the primary food source; the player still decides quotas, reservation and market trades. The existing quota / surplus / waste accounting stays unchanged.
-- Unhappiness feeds the existing murmurer trait, faith statistics and Golden Calf progression rather than introducing a separate happiness meter, unless playtesting shows a visible meter is needed.
-- Build costs (tents, sentry posts, watchtowers) become the wood/stone sink that justifies assignment beyond bare survival.
+## 4. Camp condition and game-over rules
 
-### Open questions
+The camp has shared condition tracks. The HUD and weekly report must make each track's meaning, direction and causes clear.
 
-- Rates per worker per resource, and whether stacking has diminishing returns.
-- Whether water assignment draws from the same limited node yield the player drinks from.
-- Whether manual player gathering remains competitive or becomes the early-game-only phase.
-- How assignment persists in saves (worker counts plus node state must be snapshotted — the existing known limitation about unsnapshotted world pickups applies doubly here).
-- Whether workers can be reassigned freely, or reassignment costs time/effort.
+| Track | Meaning | Main influences |
+|---|---|---|
+| Health / wellbeing | Overall physical condition of the people | Food, water, sickness/plague, injury, exposure, rest and workload |
+| Hunger / food security | Whether the people have enough food | Manna, quail, consumption, spoilage and stores |
+| Thirst / water security | Whether the people have enough water | Water collection, consumption, source availability and travel |
+| Faith | Trust, obedience and spiritual condition | Leadership, events, judgement, choices, blessings and rebellion |
+| Order / peace | Stability and justice within the camp | Fair judgement, crime, disputes, overwork, murmuring, fear and raids |
 
-## 13. Change record
+These are camp-level condition tracks, not individual citizen hit points. Population and flock counts are separate strategic quantities. Warmth remains part of the existing personal wilderness-survival layer for Moses; retain it where it affects exploration and wellbeing, but do not add it as a sixth camp-wide failure bar without a separate decision.
 
-**23 October 2026:** Established the modular survival prototype as the sole active reference; replaced the stale sell-everything food model with reserved household meals; added hydration, midday heat, water/shelter utility and early Camp finish; repaired startup wiring, touch release, frame-dependent movement, terrain density/interpolation and clear pickup placement; added DailySounds audio and a Credits dialog; documented verification limits and separated proposals from implemented behaviour.
+**Game over:** if any of the five camp condition tracks reaches zero, the campaign is lost. Show the cause and summarise the decisions and events that led to it. Zero population or zero flocks should also be treated as catastrophic if those states are possible; define and test the exact trigger before shipping.
 
-**23 October 2026 — migration audit:** Repaired particle lifetime/blending settings, conflicting pickup-size options and shared emitters; added Oasis mist and world-rebuild cleanup; restored visible tents/stalls; completed scenery surface placement and time-scaled bird movement; verified local dependency references. Added a predictable daily weather cycle with dawn forecasts and exposure rules. Fourteen regression checks and the production build pass; real-device and multi-day balance testing remain open.
+The game should reward keeping all tracks healthy, not maximising one while allowing another to collapse.
 
-**23 October 2026 — worker-assignment gathering proposal:** Added section 12: a planned Cookie-Clicker-style layer where the player assigns people to gather manna, water, wood and stone, workers visibly collect from finite nodes, doubling up stacks rates, and over-collection depletes the land and raises unhappiness. Design only; nothing implemented. Also recorded that the active build is the isometric edition `v3/index.html`, not the scope line's `Prototypes/Mana_v1/`.
+## 5. Population and flocks
 
-**23 October 2026 — player grounding fix:** Corrected reversed terrain-cache row lookup. PlaneGeometry rows run from positive local Y toward negative local Y; after terrain rotation they run toward increasing world Z. Added regression coverage comparing cached heights with actual rendered-mesh raycasts at 196 positions across four tiles, including slopes and tile edges. All 16 tests and the production build pass.
+- Population is the workforce, the community to protect and the source of military strength.
+- Flocks are a strategic food/economic asset and should grow when conditions allow.
+- Good health, food, water, faith and order support sustainable growth.
+- Sickness, hunger, thirst, raids, casualties, unrest and poor decisions can reduce population or flocks.
+- Work assignments and army deployment must respect the available population. A person cannot be assigned to a civilian job and simultaneously counted as an available soldier.
+- Show current totals, weekly change, constraints and causes of growth or decline.
+- Tribe and household identity remains meaningful; do not flatten the twelve tribes into an anonymous single population.
+
+Growth is a long-term objective, but uncontrolled growth increases demand for food, water, shelter and protection. Population growth should create strategic opportunities and pressure together.
+
+## 6. Resources and gathering
+
+Core camp stores:
+
+- **Manna and quail:** food supply. Manna remains central to the Exodus setting; quail provides an additional food source and event variation.
+- **Water:** essential for survival and settlement viability.
+- **Wood:** fuel and construction material, especially acacia wood.
+- **Stone:** defensive and structural material, including sentry posts and watchtowers.
+
+Workers gather resources during the week. Resource nodes and local areas must have meaningful limits and recovery behaviour:
+
+- Stone nodes are finite where the existing implementation defines them as finite.
+- Wood sources may regrow slowly.
+- Water sources have a sustainable yield and may become inadequate for a growing camp.
+- Manna and quail availability should follow wilderness conditions, events and story rules.
+- Over-harvesting can deplete the local area and should inform the decision to move camp.
+- Worker output, resource consumption and losses must be visible in the weekly report.
+
+Manual gathering/exploration by Moses may supplement the camp economy, but must not make workforce management irrelevant.
+
+## 7. Workload, rotation and wellbeing
+
+- Assignments are made for the coming week.
+- Workers should not be locked into one role indefinitely by default.
+- Repeated heavy work increases fatigue and can reduce wellbeing, satisfaction and order.
+- Rotating people between jobs and providing rest reduces fatigue and unhappiness.
+- A depleted resource node makes the shortage visible; workers must not silently generate resources from nothing.
+- The player may overwork the camp in an emergency, but this has clear short- and long-term costs.
+- Job assignment respects available population and future sick/injured/unavailable states.
+
+Production rates, fatigue values, rotation rules and recovery rates are balance parameters to playtest, not fixed numbers in this document.
+
+## 8. Judgement, disputes and order
+
+The player acts as the leader and judge of the people.
+
+- Citizens can raise disputes, grievances and accusations; crimes and conflicts create pressure on order.
+- The player investigates the issue and chooses a judgement.
+- Fair, consistent and evidence-based decisions support faith and order.
+- Unjust, rushed, inconsistent or poorly informed decisions risk unrest and loss of trust.
+- Ignoring repeated problems allows grievances to grow.
+- Feedback explains what happened, what the player decided and how the camp was affected.
+
+The existing City Gate/Judgement test bench is a reusable starting point. Integrate it with the shared campaign state rather than maintaining a disconnected score simulation.
+
+## 9. Raids, defence and recovery
+
+Raiders threaten the camp, its stores and flocks.
+
+- Watch duty, sentry posts and watchtowers provide detection, coverage and defensive strength.
+- Place defences in the camp layout interface and assign people to watch duties in the workforce interface.
+- Wood and stone are required for construction where current building rules specify them.
+- A raid can damage the camp, take resources/flocks and cause casualties.
+- The player can organise a counter-raid or recovery battle to reclaim stolen possessions.
+- Show exposed approaches, expected losses and the effect of defensive choices.
+- Retain the tactical siege system and deterministic battle rolls; connect results to the same stores, population and flock state.
+
+The existing monthly camp raid is retained as a month milestone unless playtesting shows a different cadence. Weekly watch preparation remains a weekly task.
+
+## 10. Journey, migration and the Holy Land
+
+The Pillar of Cloud and Fire directs the journey. The camp follows it from station to station.
+
+- Keep the established eight-station journey and forty-year campaign frame.
+- When the pillar moves, the people prepare, pack and move camp to the next location.
+- Pack and re-pitch structures and defences without duplicating or losing stored assets.
+- Scarcity of water, wood or other essentials may make a location unsustainable and prompt an earlier move, where story/campaign rules permit.
+- The map communicates the current camp, explored territory, next pillar destination, relevant tribes/foes and campaign timeline.
+- Named encounters and battles remain connected to established campaign months/years.
+- Battle success depends on meaningful readiness, including available population/army strength, faith, supplies and leadership; it must not be a cosmetic dice roll.
+- Win by completing the journey and taking possession of the Holy Land at the final destination, before the campaign deadline.
+
+Do not replace the established Exodus journey with a generic procedural conquest map.
+
+## 11. Existing systems to preserve
+
+The redesign builds on the current v3 implementation rather than starting again.
+
+Preserve and integrate:
+
+- Three.js/WebGL isometric world engine and camera controls.
+- Camp layout editor, structure placement, snapping, previews, undo/redo and build constraints.
+- Twelve tribal quarters and Tabernacle layout.
+- Citizen agents, traits, gathering behaviours, stores and camp economy already present.
+- Existing tribe population and flock data.
+- Moses movement, survival vitals, personal actions and direct world exploration.
+- Pillar of Cloud/Fire, eight stations, forty-year timeline, story events and map exploration.
+- Water, manna, wood and stone gathering.
+- Watchtowers, sentry posts, defensive coverage, scout intelligence and weekly watch setup.
+- Military Muster and army deployment.
+- Tactical camp raids, recovery raids and named wilderness battles.
+- Judgement/City Gate module.
+- Save/load, deterministic random stream, PWA updates, mobile controls, performance controls and automated tests.
+
+**Do not regress the three interfaces:** camp placement, people/work management and direct Moses play remain available and connected to one save/campaign.
+
+## 12. Current implementation versus target design
+
+| Area | Current v3 baseline | Target direction |
+|---|---|---|
+| Published build | Pages workflow publishes `v3/` | Continue developing v3 as the live game |
+| World | Three.js/WebGL isometric scene | Preserve; no legacy tilemap rewrite |
+| Camp placement | Layout editor and structures | Keep as one of the three core interfaces |
+| People | Visible citizen agents, tribe data, gathering and camp traits | Expand into clear weekly workforce assignments and rotation |
+| Time | Campaign year/month progression and weekly-watch behaviour exist | Make the week the main management turn; months/years become milestones |
+| Survival | Personal vitals and camp food/water/resource systems exist | Add shared camp condition tracks with zero-trigger failure |
+| Judgement | City Gate test bench exists | Integrate player judgements into faith/order and shared campaign |
+| Raids/battles | Tactical raids, recovery and named battles exist | Make results depend on shared population, flocks, faith, supplies and defences |
+| Destination | Eight stations and year-40 campaign ending exist | Make final victory explicitly mean taking possession of the Holy Land |
+
+Do not mark a target feature as implemented until code and tests demonstrate it. `v3/FEATURES.md` is the detailed status tracker.
+
+## 13. Technical and data principles
+
+1. **One campaign state:** all three interfaces use the same authoritative state for people, tribes, flocks, resources, condition tracks, assignments, camp layout, army, time and journey.
+2. **One weekly resolver:** production, consumption, fatigue, recovery, population/flock changes, judgement consequences and incidents resolve through one deterministic weekly step.
+3. **Deterministic outcomes:** use the existing seeded random stream so a saved campaign can be reproduced and tested.
+4. **Save migration:** version the save schema; old saves migrate safely with sensible defaults.
+5. **Explainable simulation:** record a weekly breakdown of gains, losses and reasons. UI views must not independently recalculate or mutate the same outcome.
+6. **Configurable balance:** production, consumption, growth, fatigue, thresholds and calendar mapping belong in central configuration.
+7. **No impossible assignments:** enforce workforce and army availability constraints in the data layer, not only in UI controls.
+8. **Mobile/performance:** preserve existing performance controls and avoid multiplying per-agent simulation costs unnecessarily.
+
+## 14. Definition of done for the weekly campaign
+
+The weekly management system is ready only when tests and a playable browser run demonstrate:
+
+- A week can be planned, confirmed and resolved exactly once.
+- Assignments cannot exceed the available workforce.
+- Output, consumption, fatigue, rest and resource depletion are calculated consistently.
+- Rotating workers and resting them has a measurable, understandable effect.
+- Population and flocks can grow or decline for explainable reasons.
+- Food, water, health, faith and order respond to weekly events and player choices.
+- A condition track reaching zero produces game over and a useful explanation.
+- Judgement decisions update faith/order in the shared campaign state.
+- Watch assignments and placed defences influence raids; raids can steal resources/flocks and cause casualties.
+- Recovery raids restore stolen possessions through the same state.
+- Camp migration preserves people, stores, structures and assignments.
+- The three interfaces show the same state after switching between them.
+- Monthly and yearly milestones occur at configured calendar boundaries.
+- The eight stations, named battles, forty-year deadline and final Holy Land victory remain functional.
+- Save/load round-trips the complete weekly state, assignments, calendar, migration state and deterministic random state.
+- Existing v3 tests, new weekly simulation tests and production build pass.
+
+## 15. Change record
+
+**2 December 2026 — documentation consolidation:** The previous draft of the weekly-campaign direction, the pre-campaign design notes and the library integration plan items were moved to `docs/archive/2026-12-02-weekly-campaign-docs/`. `SOURCE_OF_TRUTH.md` and `IMPLEMENTATION_PLAN.md` in `docs/` are the only authoritative documents.
+
+**2 December 2026 — weekly campaign direction:** Established v3 as the active live implementation; defined three connected interfaces (camp placement, workforce management and direct Moses play); changed the main management turn to weeks while retaining months and years as milestones; set the campaign objective as sustaining and growing the people and flocks to take possession of the Holy Land. Added shared camp condition tracks, weekly work/rotation, judgement, raider defence, migration and battle integration requirements. This is a design/documentation update, not a claim that all target mechanics are implemented.

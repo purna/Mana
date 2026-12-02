@@ -1,142 +1,137 @@
-# Manna Collector — Implementation Plan
+# MANNA — Weekly Campaign Implementation Plan
 
-**Companion to:** `SOURCE_OF_TRUTH.md`  
-**Updated:** 2 December 2026  
-**Purpose:** Turn the approved campaign direction into a safe, testable implementation sequence.
+Updated: 2 December 2026  
+Authority: [Source of Truth](SOURCE_OF_TRUTH.md)  
+Active app: `v3/`
 
-## Guiding rule
+This plan turns the agreed weekly campaign direction into small, testable implementation slices. It is incremental: retain the current game and its three interfaces; do not replace the world renderer or build a separate prototype that later has to be merged.
 
-Do not try to build every campaign feature on top of the old daily loop at once. First establish a reliable weekly simulation model, then add the systems that feed it. Keep the old prototype playable until the new campaign loop can run end-to-end.
+## Guiding architecture
 
-## Phase 0 — Repository and code audit
+- One serialisable campaign state is shared by camp layout, workforce management and Moses exploration.
+- A single weekly resolver applies the simulation once per campaign week.
+- Monthly and yearly milestones derive from the campaign calendar and trigger existing raids, battles and story events.
+- Random outcomes use the existing deterministic seed stream.
+- UI panels display and submit decisions; they do not own separate copies of population, resources or scores.
 
-- [ ] Confirm the active repository, default branch and active playable entry point.
-- [ ] Identify which files are current and which are historical prototypes.
-- [ ] Map existing game state, save format, UI screens and tests.
-- [ ] Inventory reusable Three.js terrain, landmarks, weather, audio, effects and controls.
-- [ ] Identify legacy daily timer, market, silver, household quota and individual health dependencies.
-- [ ] Produce a short architecture map and migration notes.
-- [ ] Record the actual implementation status in the source of truth.
+## Phase 0 — baseline and state audit
 
-**Exit condition:** the team can identify the authoritative game entry point and state ownership without guessing.
+- [ ] Record the current state schema, save version and all existing population, tribe, flock, food, water, wood, stone, faith, order, camp-layout, army and calendar fields.
+- [ ] Trace existing month advancement, weekly watch reset, camp raid, migration and named-battle triggers in `v3/index.html` and supporting modules.
+- [ ] Identify which citizen-agent behaviours already produce manna/wood and how they interact with stores.
+- [ ] Identify the existing civilian workforce UI separately from military Muster; do not merge the two.
+- [ ] Add a baseline fixture/save for regression tests.
+- [ ] Document actual state ownership before moving logic.
 
-## Phase 1 — Weekly simulation foundation
+**Exit:** a field map and event timeline; no gameplay behaviour changed.
 
-Implement a deterministic weekly resolution model before adding elaborate visuals.
+## Phase 1 — calendar and weekly resolver
 
-- [ ] Add campaign week, current location and campaign phase.
-- [ ] Add community state: population, flocks, health, food security, water security, faith and order.
-- [ ] Add resource stocks: food, water, wood, stone and possessions.
-- [ ] Define weekly consumption from population and flock counts.
-- [ ] Define score clamps, warning thresholds and zero-score game over.
-- [ ] Add a weekly report that explains every state change.
-- [ ] Add save/load migration and round-trip tests.
+- [ ] Introduce a central campaign calendar: week number, month number, year number and configurable weeks per month.
+- [ ] Use four weeks per campaign month initially (48 weeks/year), configurable in one place.
+- [ ] Define phases: review → assign → lead/prepare → resolve → report.
+- [ ] Make weekly resolution idempotent: a week cannot resolve twice after reload or repeated UI action.
+- [ ] Integrate existing weekly watch reset/re-pitch at the correct boundary.
+- [ ] Preserve monthly raid and scheduled encounter hooks at month end; preserve year-40 deadline and station progression.
+- [ ] Test week start, month rollover, year rollover, year 40 and final victory.
 
-**Exit condition:** a test can advance several weeks without rendering the 3D world and produce predictable, explainable state changes.
+**Exit:** calendar tests pass and week-by-week advancement cannot skip or duplicate monthly/yearly events.
 
-## Phase 2 — Workforce and gathering
+## Phase 2 — shared camp condition and report
 
-- [ ] Build assignment UI for food, water, wood, stone and watch.
-- [ ] Enforce workforce accounting: no person can be assigned twice.
-- [ ] Calculate expected weekly output from workers and local availability.
-- [ ] Add location-dependent resource capacity/depletion.
-- [ ] Add assignment repetition and rotation/fairness effects.
-- [ ] Add under-gathering and over-gathering consequences.
-- [ ] Preview output and consumption before committing a week.
-- [ ] Add tests for assignment totals, output, depletion, rotation and shortages.
+- [ ] Add camp-level health/wellbeing, hunger/food security, thirst/water security, faith and order/peace tracks (0–100).
+- [ ] Keep Moses' personal warmth/stamina/survival vitals distinct from camp condition tracks.
+- [ ] Add a weekly report recording each track's start, gains, losses, end value and reason.
+- [ ] Add one game-over handler for any camp track reaching zero, with the cause in the ending summary.
+- [ ] Define and test catastrophic zero-population / zero-flock handling.
+- [ ] Test clamping, simultaneous changes, zero thresholds and save/load defaults.
 
-**Exit condition:** the player can plan and resolve a week using assignments alone, with meaningful trade-offs.
+**Exit:** condition changes are deterministic, explainable and visible in every interface.
 
-## Phase 3 — Community growth and judgement
+## Phase 3 — workforce assignments and weekly production
 
-- [ ] Implement population growth conditions.
-- [ ] Implement flock growth and upkeep.
-- [ ] Ensure growth increases future food/water demand.
-- [ ] Add judgement cases with evidence/context and clear outcomes.
-- [ ] Connect poor judgements and unresolved issues to order/unrest.
-- [ ] Add tests for growth, upkeep, judgement outcomes and order changes.
+- [ ] Model available workforce by tribe and availability.
+- [ ] Add weekly assignment categories: manna/quail, water, wood, stone, watch and rest.
+- [ ] Enforce that assignments do not exceed available people.
+- [ ] Calculate expected output before confirmation and actual output at resolution.
+- [ ] Connect output to shared stores and existing world resource nodes.
+- [ ] Add node depletion/regrowth rules and shortage feedback.
+- [ ] Add fatigue and job-history tracking; repeated heavy work increases fatigue.
+- [ ] Add rotation/rest effects that reduce fatigue and improve wellbeing/order.
+- [ ] Keep visible citizen agents as feedback where practical; do not simulate thousands of individual pathfinding agents.
 
-**Exit condition:** stable leadership and sustainable resource planning create visible long-term growth; poor management creates understandable decline.
+**Exit:** the player allocates a workforce, forecasts the week, resolves it and sees explainable store/condition changes.
 
-## Phase 4 — Camp construction and raiders
+## Phase 4 — population and flock growth
 
-- [ ] Add buildable sentry points and watchtowers.
-- [ ] Spend wood/stone on construction; stockpiles alone do not count as defence.
-- [ ] Connect watch assignments and structures to camp protection.
-- [ ] Add raider threat and attack resolution.
-- [ ] Add losses to resources, people, flocks and structures as appropriate.
-- [ ] Add player-initiated raids to recover possessions.
-- [ ] Explain attack/raid outcomes and test their calculations.
+- [ ] Define weekly population growth/decline and per-tribe totals.
+- [ ] Define flock birth, loss, food and water dependencies.
+- [ ] Tie growth to wellbeing, food, water, faith, order, shelter and events.
+- [ ] Tie food/water demand to actual population and flock counts.
+- [ ] Tie available workers and military strength to population.
+- [ ] Present weekly change and cause breakdowns by tribe and in total.
+- [ ] Test sustainable, stressed and collapsing settlement fixtures.
 
-**Exit condition:** defence investment and watch staffing measurably reduce risk; raiding is a deliberate risk/reward choice.
+**Exit:** population and flocks can grow sustainably, and growth creates understandable resource and defence pressure.
 
-## Phase 5 — Journey map and migration
+## Phase 5 — judgement, disputes and order
 
-- [ ] Define campaign locations and their resource profiles.
-- [ ] Define the location timeline and battle/event markers.
-- [ ] Add pillar-of-cloud/fire movement state.
-- [ ] Add pack-up review and relocation confirmation.
-- [ ] Show camp marker transitioning from old location to new location.
-- [ ] Apply location changes and resource availability.
-- [ ] Handle structures and possessions left behind or carried.
-- [ ] Test location transitions and save/load during each transition.
+- [ ] Connect City Gate/Judgement decisions to shared faith and order tracks.
+- [ ] Add/route citizen disputes, crimes and grievances into a weekly queue.
+- [ ] Present evidence/context and consequences before confirming judgement.
+- [ ] Test fair, poor, delayed and repeated judgements.
+- [ ] Make order feedback visible in weekly reports and camp behaviour.
 
-**Exit condition:** the player can follow a multi-location route and understand why each move is required.
+**Exit:** Moses' leadership decisions affect the same camp state used by workforce and camp views.
 
-## Phase 6 — Tribal battles and victory
+## Phase 6 — watch, raids and recovery
 
-- [ ] Define each battle's minimum population and faith requirement.
-- [ ] Ensure fighters are removed from worker/guard assignments for the battle resolution.
-- [ ] Add battle readiness preview and outcome explanation.
-- [ ] Connect victories/defeats to the campaign timeline.
-- [ ] Define recoverable defeat versus campaign-ending defeat.
-- [ ] Implement final Holy Land possession objective.
-- [ ] Add complete victory and defeat summaries.
-- [ ] Test a complete campaign path.
+- [ ] Connect weekly watch assignments to placed sentries/watchtowers and defensive coverage.
+- [ ] Preserve existing scout intel and expected-loss preview.
+- [ ] Connect raid losses to actual food stores, flocks, population and camp condition.
+- [ ] Preserve tactical siege and recovery raid systems.
+- [ ] Ensure casualties and recovered goods update shared state exactly once.
+- [ ] Test no watch, partial cover, strong cover, stolen goods and successful recovery.
 
-**Exit condition:** a player can reach the final location, meet the requirements, win the final challenge and receive a clear victory state.
+**Exit:** watch assignments and camp layout both matter; raid consequences persist across all three interfaces.
 
-## Phase 7 — UX, balance and release
+## Phase 7 — migration and campaign battles
 
-- [ ] Replace the old individual survival HUD with a community overview.
-- [ ] Add weekly review, worker assignment, judgement, defence, map and battle screens.
-- [ ] Add contextual help and clear warnings before irreversible decisions.
-- [ ] Playtest short and long campaigns; tune output, consumption, growth and threat curves.
-- [ ] Test desktop, tablet and mobile layouts.
-- [ ] Verify save migration from any retained legacy save format.
-- [ ] Update README, screenshots, controls/help and release notes.
+- [ ] Trigger migration when the pillar advances or a location becomes unsustainable under story rules.
+- [ ] Pack/re-pitch structures and defences without losing stores, population, assignments or tribe quarters.
+- [ ] Add a migration report and next-location resource preview.
+- [ ] Connect named battles to available army strength, population, faith, supplies, leadership and defensive readiness.
+- [ ] Keep the existing battle timeline and eight stations; validate final Holy Land victory and year-40 deadline.
 
-**Exit condition:** the full campaign is understandable, balanced enough for a public prototype and verified on target devices.
+**Exit:** the campaign moves between stations and completes the final objective without state loss.
 
-## First vertical slice
+## Phase 8 — shared interface and onboarding
 
-Build this before implementing the entire campaign:
+- [ ] Ensure camp layout, workforce management and Moses play read/write the same campaign state.
+- [ ] Add clear navigation between the three interfaces without resetting the current week.
+- [ ] Show urgent shortages and zero-risk warnings consistently.
+- [ ] Add a short tutorial teaching one complete weekly cycle.
+- [ ] Keep military Muster clearly labelled as army deployment, separate from civilian job assignments.
+- [ ] Test touch, keyboard, screen sizes and performance.
 
-1. Start at the first location with a small population and flock.
-2. Assign workers to food, water, wood, stone and watch.
-3. Preview and resolve one week.
-4. Show consumption, score changes and population/flock changes.
-5. Resolve one judgement that can improve or damage order.
-6. Trigger one simple raider threat and show how watch/defence changes the outcome.
-7. Move the camp to a second location using a map transition.
+**Exit:** a new player understands the weekly loop and can switch interfaces without contradictory information.
 
-This vertical slice validates the central management loop before battles and the full journey are built.
+## Phase 9 — release and regression
 
-## Decisions to settle during implementation
+- [ ] Add unit tests for calendar, resolver, production, consumption, fatigue, growth, judgement, raids, migration and game-over.
+- [ ] Add deterministic fixtures for successful, stressed and failed weeks.
+- [ ] Add save/load round-trip tests for the complete campaign state.
+- [ ] Run the full existing test suite and production build.
+- [ ] Complete a browser playthrough covering at least one month, one year milestone, a raid, a migration and one named battle.
+- [ ] Confirm the published Pages build still publishes `v3/`.
 
-These are deliberately not invented as fixed rules in the source of truth:
+**Exit:** all tests/build pass and the browser playthrough proves weekly integration with the existing campaign.
 
-- Exact starting population and flock size.
-- Exact resource output per worker and weekly consumption per person/animal.
-- Whether condition scores are independent or derived from stock coverage.
-- Exact population and flock growth formula.
-- How many weeks an assignment can repeat before unhappiness rises.
-- Whether workers have individual identities or are represented as population groups.
-- Judgement case structure and whether multiple outcomes can be defensible.
-- Raid and battle resolution formulas.
-- Campaign location list and which locations contain battles.
-- What can be carried when the camp moves and what is abandoned.
-- Minimum population and faith values for each battle.
-- Whether a lost battle can be retried or requires a different route.
+## Scope guardrails
 
-Record each decision in `SOURCE_OF_TRUTH.md` when agreed, with tests for its implementation.
+- Do not replace the Three.js/WebGL isometric world with a legacy tilemap.
+- Do not remove camp placement, workforce management or direct Moses play.
+- Do not merge civilian job allocation with military Muster.
+- Do not silently convert month/year events into weekly events; map each event to its boundary.
+- Do not label planned systems as implemented until code and tests prove them.
+- Do not rebalance all survival values before the weekly resolver and reports make causes measurable.

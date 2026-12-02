@@ -40,4 +40,13 @@ npm test
 npm run build
 ```
 
+## Documentation layout
+
+- `SOURCE_OF_TRUTH.md` — the current product direction (weekly campaign).
+- `IMPLEMENTATION_PLAN.md` — the phased implementation plan.
+- `v3/` — docs for the active v3 build (feature addendum, improvements, README).
+- `archive/` — superseded documentation retained for reference only:
+  - `SOURCE_OF_TRUTH-2026-07-14.md` — the July daily/solo-wanderer design.
+  - `2026-12-02-weekly-campaign-docs/` — earlier drafts of the weekly-campaign direction, the pre-campaign design notes (`GAME_DESIGN`, wilderness economy, mana migration) and the library integration plan items (Item 1–18). None of these are current; do not implement from them.
+
 Historical implementations in `v1/` and `v2/` are retained for reference; do not assume they are the live build.
