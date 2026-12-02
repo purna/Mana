@@ -993,6 +993,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   <!-- The camp of Israel: everything that keeps the COMMUNITY alive. -->
   <div id="resources" aria-label="The camp of Israel">
     <span class="res-kicker">The camp</span>
+    <div class="chip" id="rTracks" title="The week's camp condition — health, food, water, faith and order. Any track at zero ends the campaign.">—</div>
     <div class="chip">Souls <b id="rSouls">0</b></div>
     <div class="chip">Flocks <b id="rLivestock">0</b></div>
     <div class="chip">Order <b id="rOrder">Optimal</b></div>
@@ -2043,7 +2044,10 @@ function beginMonthTracking(){
     flocksLost: 0,
     daysFed: 0,
     daysShort: 0,
-    tribeRebellions: 0
+    tribeRebellions: 0,
+    gateGood: 0,
+    gatePoor: 0,
+    fatigued: []
   };
 }
 function beginYearTracking(){
@@ -4701,6 +4705,10 @@ function buildMonthReport(){
     if (t.flocksLost) failures.push(`${t.flocksLost} flocks lost or stolen.`);
   }
   if (t.tribeRebellions) failures.push(`${t.tribeRebellions} tribal rebellion${t.tribeRebellions === 1 ? '' : 's'} broke out.`);
+  if (state.monthTracking && Array.isArray(state.monthTracking.fatigued) && state.monthTracking.fatigued.length){
+    const names = state.monthTracking.fatigued.join(', ');
+    failures.push(`Worn out without rotation: ${names}. Give camp or watch crews, then rest.`);
+  }
   if (stations) successes.push(`Stations reached: ${stations}.`);
   if (popDiff > 0) successes.push(`Population grew by ${popDiff.toLocaleString()}; flocks ${liveDiff >= 0 ? '+' : ''}${liveDiff.toLocaleString()}.`);
   else if (popDiff < 0) failures.push(`Population fell by ${Math.abs(popDiff).toLocaleString()}; flocks ${liveDiff}.`);
@@ -4711,6 +4719,16 @@ function buildMonthReport(){
   if (faithDiff < -1) failures.push(`Faith fell from ${Math.round(t.faith)}% to ${Math.round(state.faith)}%.`);
   else if (faithDiff > 1) successes.push(`Faith rose to ${Math.round(state.faith)}%.`);
   if (state.health < t.health - 2) failures.push(`Wellbeing fell from ${Math.round(t.health)} to ${Math.round(state.health)}.`);
+  /* The five camp condition tracks after this week's resolution. */
+  const tk = state.weekly && window.MannaWeekly ? MannaWeekly.serialize(state.weekly).tracks : null;
+  if (tk){
+    const lab = { health:'Health', food:'Food', water:'Water', faith:'Faith', order:'Order' };
+    successes.push(`Camp condition — ${Object.entries(tk).map(([k, v]) => `${lab[k]} ${Math.round(v)}`).join(' · ')}.`);
+    for (const [key, value] of Object.entries(tk)){
+      if (value <= 20) failures.push(`${lab[key]} is at ${Math.round(value)} — the camp cannot bear another failing week.`);
+      else if (value < 40) failures.push(`${lab[key]} sits low at ${Math.round(value)}.`);
+    }
+  }
   const restless = TRIBES.filter(t => (state.tribeStats[t.name]?.unrest || 0) >= 55);
   if (restless.length) failures.push(`Restless tribes: ${restless.map(t => `${t.name} (${Math.round(state.tribeStats[t.name].unrest)}%)`).join(', ')}.`);
   else if (TRIBES.every(t => (state.tribeStats[t.name]?.unrest || 0) < 25)) successes.push('All twelve tribes are content with their work.');
@@ -4731,6 +4749,7 @@ function buildMonthReport(){
     nextMonth: monthOfYear(state.day + 1),
     successes, failures,
     fixes: buildFixList(),
+    tracks: tk ? { ...tk } : null,
     offenders: state.monthOffenders || buildOffenders(),
     annual,
     summary: {
@@ -4739,7 +4758,8 @@ function buildMonthReport(){
       faith: state.faith,
       campWater: state.campWater,
       manna: state.manna,
-      stations: state.stationIndex
+      stations: state.stationIndex,
+      tracks: tk ? { ...tk } : null
     }
   };
 }
@@ -4869,7 +4889,14 @@ function showReport(report){
   state.mode = 'report';
   $('reportKicker').textContent = `Year ${report.year} · ${MONTH_NAMES[report.month-1]}`;
   $('reportTitle').textContent = report.month === 12 ? `Year ${report.year} Complete` : `Month ${report.month} Report`;
+  /* The five camp condition tracks, coloured as on the HUD. */
+  const trk = report.summary.tracks;
+  const trackSpan = trk
+    ? `<span>Condition <b>${Object.entries(trk).map(([k, v]) =>
+        `<i style="color:${v <= 20 ? '#ff6a52' : v < 40 ? '#ff9a5a' : v < 70 ? '#e8c15a' : '#a8c46e'};font-style:normal">${{ health:'Hl', food:'Fd', water:'Wt', faith:'Fa', order:'Or' }[k]}${Math.round(v)}</i>`).join(' ')}</b></span>`
+    : '';
   $('reportSummary').innerHTML =
+    trackSpan +
     `<span>Souls <b>${report.summary.population.toLocaleString()}</b></span>` +
     `<span>Flocks <b>${report.summary.livestock.toLocaleString()}</b></span>` +
     `<span>Faith <b>${Math.round(report.summary.faith)}%</b></span>` +
@@ -4932,6 +4959,12 @@ function applyGateResult(r){
       if (!row) continue;
       row.unrest = clamp((row.unrest || 0) + (c.correct ? -5 : 6), 0, 100);
     }
+  }
+  /* Righteous and flawed rulings feed the weekly campaign resolver: fair
+     judgement supports order; unjust judgement breeds unrest (SOT §8). */
+  if (state.monthTracking && cases.length){
+    if (courtRight) state.monthTracking.gateGood = (state.monthTracking.gateGood || 0) + courtRight;
+    if (cases.length - courtRight) state.monthTracking.gatePoor = (state.monthTracking.gatePoor || 0) + (cases.length - courtRight);
   }
   let courtMsg = '';
   if (cases.length){
@@ -5017,11 +5050,21 @@ function resolveTribeDay(){
     const camp = alloc.camp || 0;
     const watch = alloc.watch || 0;
     let delta;
+    /* Rotation and fatigue: crews kept on hard gathering work without a
+       rotation or rest grow weary — wellbeing, satisfaction and order all
+       feel it. Camp or watch duty breaks the streak (workforce plan §7). */
+    if (hard >= assigned) row.hardStreak = (row.hardStreak || 0) + 1;
+    else row.hardStreak = 0;
+    const fatigue = Math.max(0, (row.hardStreak || 0) - 2);
     if (!assigned){
       delta = 2.6;
     } else {
-      delta = -0.85 - camp * 0.7 - watch * 0.35;
+      delta = -0.85 - camp * 0.7 - watch * 0.35 - fatigue * 0.45;
       if (hard >= assigned) delta += 1.0;
+    }
+    if (fatigue >= 4 && state.monthTracking){
+      const worn = state.monthTracking.fatigued || (state.monthTracking.fatigued = []);
+      if (!worn.includes(t.name)) worn.push(t.name);
     }
     delta -= (row.goodwill || 0) * 0.12;
     if (state.judgesYear === yearOfMonth()) delta -= 0.25;
@@ -5149,6 +5192,8 @@ function endDay(){
         stolen: (wt.stolen || 0) + (wt.flocksLost || 0),
         battles: wt.battles || 0,
         battlesWon: wt.battlesWon || 0,
+        judgementsGood: wt.gateGood || 0,
+        judgementsPoor: wt.gatePoor || 0,
       });
       const wres = MannaWeekly.resolveWeek(state.weekly, weekEvents);
       state.weekly = wres.state;
@@ -7823,6 +7868,7 @@ function applySaveData(data){
     row.unrest = clamp(Number(row.unrest) || 0, 0, 100);
     row.lastRebellion = Number(row.lastRebellion) || 0;
     row.goodwill = clamp(Number(row.goodwill) || 0, 0, 10);
+    row.hardStreak = Math.max(0, Math.floor(Number(row.hardStreak) || 0));
   }
   state.tribeRoles = normalizeTribeRoles(data.tribeRoles);
   state.roleDay = Number(data.roleDay) || 0;
@@ -10285,6 +10331,18 @@ function updateHud(force){
   const hp = $('hudPanel'), daily = $('dailyHud');
   if (hp && daily) daily.style.top = (hp.offsetTop + hp.offsetHeight + 6) + 'px';
   /* Faith belongs to the community, so it sits with the camp chips. */
+  /* The five camp condition tracks from the weekly campaign core. */
+  const rTracks = $('rTracks');
+  if (rTracks){
+    const tk = state.weekly && window.MannaWeekly ? MannaWeekly.serialize(state.weekly).tracks : null;
+    if (tk){
+      const lab = { health:'Hl', food:'Fd', water:'Wt', faith:'Fa', order:'Or' };
+      rTracks.innerHTML = Object.entries(tk).map(([k, v]) =>
+        `<span style="color:${v <= 20 ? '#ff6a52' : v < 40 ? '#ff9a5a' : v < 70 ? '#e8c15a' : '#a8c46e'}">${lab[k]}${Math.round(v)}</span>`
+      ).join(' ');
+    } else rTracks.textContent = '—';
+  }
+
   const rFaith = $('rFaith');
   if (rFaith){
     rFaith.textContent = Math.round(state.faith) + '%';
