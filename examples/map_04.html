@@ -1,0 +1,3224 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="terracotta">
+  <title>The Forty-Year Wilderness Journey — Bronze-Age Cartographic Atlas</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Terracotta Style Palette */
+      --background: #f9f3eb;
+      --surface-container-low: #f3e9dc;
+      --surface-container: #ede0d0;
+      --surface-container-high: #e4d4c0;
+      --surface-white: #fcf8f2;
+
+      /* Ink */
+      --on-surface: #261b15;
+      --on-surface-variant: #57483f;
+
+      /* Borders */
+      --outline: #9e8a78;
+      --outline-variant: #dfd0be;
+      --border-featured: #c98a6b;
+      --border-emerald-pill: #b5d6c9;
+      --border-btn-secondary: #c4b29e;
+
+      /* Accents */
+      --primary: #b84a24;
+      --primary-hover: #9c3c1b;
+      --on-primary: #ffffff;
+      --primary-container: #f7ebe0;
+      --on-primary-container: #7d2e12;
+      --secondary: #8f6524;
+      --tertiary: #1d6356;
+      --tertiary-container: #e1efe9;
+      --on-tertiary-container: #13473d;
+      --error: #b82929;
+      --error-container: #f9e2e0;
+      --on-error-container: #7a1818;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #b84a24;
+      --data-2: #1d6356;
+      --data-3: #b5893e;
+      --data-4: #8c3838;
+      --data-context: #a39384;
+
+      /* Cartographic Bronze-Age Terrain Tokens */
+      --map-sea: #cad7d3;
+      --map-sea-wave: #b4c5bf;
+      --map-land: #efe3cf;
+      --map-coast: #8c755d;
+      --map-desert: #e5d1b0;
+      --map-dune: #c7a67b;
+      --map-hill: #d8c3a3;
+      --map-mountain: #9b7f64;
+      --map-mountain-shadow: #6e5641;
+      --map-mountain-peak: #f4ead9;
+      --map-burnt-peak: #3b2d27;
+      --map-wadi: #b08b63;
+      --map-river: #5e8c8a;
+      --map-oasis: #3a7a62;
+      --map-forest: #657c53;
+      --map-forest-deep: #4c623d;
+      --map-region-text: #7a6450;
+      --map-fog: #dfd2be;
+      --map-fog-edge: #c7b69e;
+      --mask-black: #000000;
+      --mask-white: #ffffff;
+
+      /* Semantic */
+      --positive: #1d6356;
+      --warning: #8f6524;
+      --focus: #b84a24;
+
+      /* Fonts */
+      --font-headline: 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-label: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+      /* Dashboard / Explorer Type Scale */
+      --display-size: clamp(2.1rem, 1.5rem + 2.2vw, 3.1rem);
+      --headline-size: clamp(1.35rem, 1.15rem + 0.65vw, 1.75rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.75rem;
+      --rounded-arch: 28px 28px 6px 6px;
+      --rounded-full: 9999px;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Effects */
+      --soft-shadow: 0 4px 18px rgb(38 27 21 / 0.05);
+      --soft-shadow-raised: 0 8px 28px rgb(38 27 21 / 0.09);
+      --warm-hairline: 1px solid var(--outline-variant);
+      --brass-gradient: linear-gradient(90deg, var(--outline-variant), var(--data-3), var(--outline-variant));
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Masthead & Header */
+    .masthead {
+      padding-top: var(--space-sm);
+      padding-bottom: var(--space-xs);
+    }
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .title em {
+      font-style: italic;
+      color: var(--primary);
+    }
+    .lede {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: var(--space-sm) 0 0 0;
+    }
+
+    .ornament-rule {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-block: var(--space-md) 0;
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .ornament-rule::before,
+    .ornament-rule::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--brass-gradient);
+    }
+
+    /* Riad Arch KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .arch-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-arch);
+      padding: var(--space-md) var(--space-md) var(--space-sm);
+      text-align: center;
+      box-shadow: var(--soft-shadow);
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .arch-card:hover {
+      box-shadow: var(--soft-shadow-raised);
+    }
+    .arch-card.is-featured {
+      background: var(--primary-container);
+      border-color: var(--border-featured);
+    }
+    .arch-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .arch-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.65rem, 1.35rem + 1vw, 2.25rem);
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    .arch-caption {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--tertiary);
+      margin-top: var(--space-xs);
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface-container-low);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--soft-shadow);
+      overflow: hidden;
+    }
+    .panel-pad {
+      padding: var(--space-lg);
+    }
+
+    /* Map Controls Strip */
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container);
+      border-bottom: var(--warm-hairline);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-full);
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      min-height: 36px;
+      border-radius: var(--rounded-full);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      white-space: nowrap;
+    }
+    .seg-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .seg-btn.is-emerald[aria-pressed="true"] {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    /* Action Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-btn-secondary);
+      background: var(--surface-white);
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      min-height: 44px;
+      border-radius: var(--rounded-full);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-emerald {
+      background: var(--tertiary-container);
+      border-color: var(--border-emerald-pill);
+      color: var(--on-tertiary-container);
+    }
+    .btn-emerald:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn-icon {
+      min-width: 44px;
+      padding: 0.5rem;
+    }
+
+    /* Map Container */
+    .map-stage {
+      position: relative;
+      width: 100%;
+      min-height: 560px;
+      height: 580px;
+      background: var(--map-sea);
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+      min-height: 560px;
+      background: var(--map-sea);
+      cursor: grab;
+    }
+    #map:active { cursor: grabbing; }
+
+    .leaflet-container {
+      background: var(--map-sea);
+      font-family: var(--font-body);
+    }
+
+    /* Floating Map Overlay Controls (Pan/Zoom & Legend) */
+    .map-zoom-pad {
+      position: absolute;
+      top: var(--space-md);
+      right: var(--space-md);
+      z-index: 450;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      background: var(--surface-white);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xs);
+      box-shadow: var(--soft-shadow-raised);
+    }
+    .zoom-btn {
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .zoom-btn:hover {
+      background: var(--surface-container);
+    }
+    .zoom-divider {
+      height: 1px;
+      background: var(--outline-variant);
+      margin-inline: 4px;
+    }
+
+    .map-legend-chip {
+      position: absolute;
+      bottom: var(--space-md);
+      left: var(--space-md);
+      z-index: 450;
+      background: var(--surface-white);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: 0.6rem 0.85rem;
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.75rem;
+      color: var(--on-surface);
+      max-width: calc(100% - 2rem);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-weight: 500;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .legend-line {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .legend-diamond {
+      width: 11px;
+      height: 11px;
+      transform: rotate(45deg);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Status toast inside map */
+    .map-expedition-pill {
+      position: absolute;
+      top: var(--space-md);
+      left: var(--space-md);
+      z-index: 450;
+      background: var(--surface-white);
+      border: 1px solid var(--border-featured);
+      border-radius: var(--rounded-full);
+      padding: 0.4rem 0.9rem;
+      box-shadow: var(--soft-shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      max-width: calc(100% - 5.5rem);
+    }
+    .map-expedition-pill strong {
+      color: var(--primary);
+    }
+
+    /* Timeline Controls Bar */
+    .timeline-dock {
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      border-top: var(--warm-hairline);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .timeline-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .timeline-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-md);
+      flex: 1 1 340px;
+    }
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      flex: 1 1 200px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
+    }
+    .select-input, .number-input, .text-input {
+      background: var(--surface-white);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      padding: 0.5rem 0.75rem;
+      min-height: 44px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .select-input {
+      padding-right: 2rem;
+      cursor: pointer;
+    }
+    .number-input {
+      width: 72px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .timeline-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Battle Milestone Scrubber Strip */
+    .milestone-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      padding-top: var(--space-xs);
+      border-top: 1px dashed var(--outline-variant);
+    }
+    .milestone-btn {
+      appearance: none;
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-white);
+      color: var(--on-surface-variant);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      min-height: 34px;
+      border-radius: var(--rounded-full);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .milestone-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .milestone-btn.is-unlocked {
+      border-color: var(--border-emerald-pill);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .milestone-btn.is-defeat.is-unlocked {
+      border-color: var(--border-featured);
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    /* Detail Drawer (Right Column) */
+    .drawer {
+      background: var(--surface-white);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 560px;
+    }
+    .drawer-header {
+      padding: var(--space-lg);
+      background: var(--surface-container-low);
+      border-bottom: var(--warm-hairline);
+    }
+    .drawer-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .badge-emerald {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--border-emerald-pill);
+      padding: 0.2rem 0.7rem;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .badge-terracotta {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--border-featured);
+      padding: 0.2rem 0.7rem;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .badge-defeat {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border: 1px solid var(--error);
+      padding: 0.2rem 0.7rem;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .drawer-title {
+      font-family: var(--font-headline);
+      font-size: clamp(1.6rem, 1.35rem + 0.8vw, 2.15rem);
+      font-weight: 600;
+      line-height: 1.1;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .drawer-subtitle {
+      font-size: 0.875rem;
+      color: var(--secondary);
+      font-weight: 600;
+      margin-top: var(--space-xs);
+    }
+
+    .drawer-body {
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      flex: 1;
+      align-content: start;
+    }
+    .scripture-box {
+      background: var(--primary-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      border-radius: 0 var(--rounded) var(--rounded) 0;
+    }
+    .scripture-quote {
+      font-family: var(--font-headline);
+      font-size: 1.15rem;
+      font-style: italic;
+      line-height: 1.45;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .scripture-ref {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-primary-container);
+    }
+
+    .detail-facts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .fact-tile {
+      background: var(--surface-container-low);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded);
+      padding: 0.65rem 0.75rem;
+    }
+    .fact-tile.is-wide {
+      grid-column: 1 / -1;
+    }
+    .fact-label {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin-bottom: 0.2rem;
+    }
+    .fact-value {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      line-height: 1.45;
+    }
+
+    .drawer-prose {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      line-height: 1.65;
+    }
+    .drawer-footer {
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      border-top: var(--warm-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Leaflet Custom DivIcon Markers */
+    .station-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 10px;
+      color: var(--on-primary);
+      background: var(--primary);
+      border: 2px solid var(--surface-white);
+      box-shadow: 0 2px 6px rgb(38 27 21 / 0.28);
+      transition: transform var(--dur-micro) var(--ease-out);
+      cursor: pointer;
+    }
+    .station-pin:hover, .station-pin.is-selected {
+      transform: scale(1.22);
+      z-index: 900 !important;
+      box-shadow: 0 0 0 3px var(--primary-container), 0 4px 10px rgb(38 27 21 / 0.35);
+    }
+    .station-pin.is-midian {
+      background: var(--tertiary);
+    }
+    .station-pin.is-minor {
+      background: var(--secondary);
+      font-size: 9px;
+    }
+    .station-pin.is-locked {
+      background: var(--data-context);
+      opacity: 0.45;
+      color: var(--surface-white);
+    }
+
+    .battle-pin {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      background: var(--tertiary);
+      color: var(--on-primary);
+      border: 2px solid var(--surface-white);
+      border-radius: 4px;
+      transform: rotate(45deg);
+      box-shadow: 0 3px 8px rgb(38 27 21 / 0.35);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    .battle-pin.is-defeat {
+      background: var(--error);
+    }
+    .battle-pin.is-locked {
+      background: var(--data-context);
+      opacity: 0.45;
+    }
+    .battle-pin-inner {
+      transform: rotate(-45deg);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .battle-pin:hover, .battle-pin.is-selected {
+      transform: rotate(45deg) scale(1.2);
+      box-shadow: 0 0 0 3px var(--primary-container), 0 5px 12px rgb(38 27 21 / 0.4);
+    }
+
+    .map-tooltip-label {
+      background: var(--surface-white);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--rounded);
+      box-shadow: var(--soft-shadow);
+    }
+
+    /* Lower Reference Sections (Battles Table, Route Theory Comparison, 42 Stations Index) */
+    .lower-grid {
+      display: grid;
+      gap: var(--space-xl);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.15;
+    }
+    .section-title em {
+      font-style: italic;
+      color: var(--primary);
+    }
+    .section-sub {
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+      margin: var(--space-xs) 0 0 0;
+      max-width: 65ch;
+    }
+
+    /* Comparison Cards */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .compare-card {
+      background: var(--surface-white);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow);
+      border-top: 4px solid var(--data-1);
+    }
+    .compare-card.is-midian {
+      border-top-color: var(--data-2);
+    }
+    .compare-card h3 {
+      font-family: var(--font-headline);
+      font-size: 1.45rem;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--on-surface);
+    }
+    .compare-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      display: grid;
+      gap: var(--space-sm);
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+    .compare-list strong {
+      color: var(--on-surface);
+    }
+
+    /* Tables */
+    .table-wrap {
+      background: var(--surface-white);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      overflow-x: auto;
+      box-shadow: var(--soft-shadow);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+    thead {
+      background: var(--surface-container);
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      padding: 0.85rem var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      white-space: nowrap;
+    }
+    td {
+      padding: 0.85rem var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tbody tr:hover {
+      background: var(--surface-container-low);
+    }
+    tbody tr.is-active-row {
+      background: var(--primary-container);
+    }
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* 42 Stations Directory */
+    .directory-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .stations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(265px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .station-card {
+      background: var(--surface-white);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      text-align: left;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+    .station-card:hover {
+      box-shadow: var(--soft-shadow-raised);
+      border-color: var(--border-featured);
+    }
+    .station-card.is-selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .station-card.is-locked-card {
+      opacity: 0.62;
+      background: var(--surface-container-low);
+    }
+    .station-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .station-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .station-date {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+    .station-name {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+    .station-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Footer Sources Note */
+    .sources-note {
+      border-top: var(--warm-hairline);
+      padding-top: var(--space-lg);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .drawer {
+        min-height: auto;
+      }
+    }
+    @media (max-width: 760px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm);
+        gap: var(--space-md);
+      }
+      .map-stage, #map {
+        min-height: 430px;
+        height: 440px;
+      }
+      .detail-facts {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-sm);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Masthead -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <div>
+          <div class="kicker">Bronze-Age Cartographic Atlas · Numbers 33 &amp; Exodus</div>
+          <h1 class="title">The Forty-Year <em>Wilderness</em> Journey</h1>
+          <p class="lede">
+            Explore all forty-two encampment stations and six recorded wilderness battles from Rameses in Goshen to the Plains of Moab—rendered over borderless Bronze-Age terrain with a progressive forty-year fog-of-war chronology and dual-route comparison.
+          </p>
+        </div>
+      </div>
+      <div class="ornament-rule">&#9670; Expeditions, Engagements &amp; Geographical Traditions &#9670;</div>
+    </header>
+
+    <!-- Riad Arch Summary KPIs -->
+    <section class="kpi-grid" aria-label="Expedition summary metrics">
+      <div class="arch-card is-featured">
+        <div class="arch-label">Stations Revealed</div>
+        <div class="arch-value" id="kpi-stations">12 / 42</div>
+        <div class="arch-caption" id="kpi-phase">Phase I · Egypt to Sinai</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-label">Wilderness Battles</div>
+        <div class="arch-value" id="kpi-battles">1 / 6</div>
+        <div class="arch-caption" id="kpi-record">1 Victory · 0 Defeats</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-label">Expedition Date</div>
+        <div class="arch-value" id="kpi-date">Yr 1 · Mo 3</div>
+        <div class="arch-caption" id="kpi-fog-status">Fog of War Active</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-label">Route Tradition</div>
+        <div class="arch-value" id="kpi-route" style="font-size: clamp(1.2rem, 1rem + 0.6vw, 1.55rem); padding-top: 0.25rem;">Traditional Sinai</div>
+        <div class="arch-caption" id="kpi-mount">Mount Sinai: Jabal Musa</div>
+      </div>
+    </section>
+
+    <!-- Interactive Map + Detail Drawer Workspace -->
+    <main class="workspace">
+      <section class="panel" aria-label="Interactive Bronze-Age Map and Chronology">
+        <!-- Map Toolbar -->
+        <div class="map-toolbar">
+          <div class="control-group">
+            <span class="control-label">Route Hypothesis</span>
+            <div class="segmented" role="group" aria-label="Route Hypothesis">
+              <button type="button" class="seg-btn" id="btn-route-trad" aria-pressed="true" onclick="setRouteMode('traditional')">Traditional Sinai</button>
+              <button type="button" class="seg-btn is-emerald" id="btn-route-midian" aria-pressed="false" onclick="setRouteMode('midian')">Saudi / Midian</button>
+              <button type="button" class="seg-btn" id="btn-route-compare" aria-pressed="false" onclick="setRouteMode('compare')">Compare Both</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Markers &amp; Fog of War</span>
+            <div class="segmented" role="group" aria-label="Marker and Fog Filters">
+              <button type="button" class="seg-btn" id="btn-filter-all" aria-pressed="true" onclick="setMarkerFilter('all')">All 42 + 6</button>
+              <button type="button" class="seg-btn" id="btn-filter-key" aria-pressed="false" onclick="setMarkerFilter('key')">Major &amp; Battles</button>
+              <button type="button" class="seg-btn" id="btn-filter-battles" aria-pressed="false" onclick="setMarkerFilter('battles')">Battles Only</button>
+              <button type="button" class="seg-btn is-emerald" id="btn-fog-toggle" aria-pressed="true" onclick="toggleFog()">Fog: On</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Map Stage -->
+        <div class="map-stage">
+          <div id="map" role="application" aria-label="Interactive Bronze-Age Wilderness Map"></div>
+
+          <div class="map-expedition-pill" id="map-status-pill">
+            <i data-lucide="compass" aria-hidden="true" style="width:15px;height:15px;color:var(--primary)"></i>
+            <span id="map-status-text"><strong>Yr 1, Mo 3</strong> — Encamped at Mount Sinai</span>
+          </div>
+
+          <div class="map-zoom-pad" aria-label="Map pan and zoom controls">
+            <button type="button" class="zoom-btn" title="Zoom in" aria-label="Zoom in" onclick="zoomMapIn()">
+              <i data-lucide="plus" aria-hidden="true" style="width:18px;height:18px"></i>
+            </button>
+            <button type="button" class="zoom-btn" title="Zoom out" aria-label="Zoom out" onclick="zoomMapOut()">
+              <i data-lucide="minus" aria-hidden="true" style="width:18px;height:18px"></i>
+            </button>
+            <div class="zoom-divider"></div>
+            <button type="button" class="zoom-btn" title="Fit unlocked journey" aria-label="Fit unlocked journey" onclick="fitUnlockedBounds()">
+              <i data-lucide="scan" aria-hidden="true" style="width:17px;height:17px"></i>
+            </button>
+            <button type="button" class="zoom-btn" title="Reset full Bronze-Age theatre" aria-label="Reset full map view" onclick="resetMapView()">
+              <i data-lucide="globe" aria-hidden="true" style="width:17px;height:17px"></i>
+            </button>
+          </div>
+
+          <div class="map-legend-chip" aria-label="Map legend">
+            <span class="legend-item"><span class="legend-line" style="background:var(--data-1)"></span> Traditional Sinai</span>
+            <span class="legend-item"><span class="legend-line" style="background:var(--data-2); border-top: 1px dashed var(--surface-white)"></span> Saudi / Midian</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--primary)"></span> Station</span>
+            <span class="legend-item"><span class="legend-diamond" style="background:var(--tertiary)"></span> Victory</span>
+            <span class="legend-item"><span class="legend-diamond" style="background:var(--error)"></span> Defeat</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--map-oasis)"></span> Oasis / Forest</span>
+          </div>
+        </div>
+
+        <!-- Timeline Fog-of-War Progression Dock -->
+        <div class="timeline-dock" aria-label="40-year timeline progression controls">
+          <div class="timeline-top-row">
+            <div class="timeline-inputs">
+              <div class="slider-field">
+                <label class="control-label" for="slider-year">Expedition Year (1–40)</label>
+                <div class="slider-row">
+                  <input type="range" id="slider-year" min="1" max="40" value="1" oninput="syncYearFromSlider(this.value)">
+                  <input type="number" id="input-year" class="number-input" min="1" max="40" value="1" aria-label="Expedition Year Number" oninput="syncYearFromNumber(this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="select-month">Month (1–12)</label>
+                <select id="select-month" class="select-input" onchange="setMonthFromSelect(this.value)">
+                  <option value="1">Month 1 (Nisan / Abib)</option>
+                  <option value="2">Month 2 (Iyyar / Ziv)</option>
+                  <option value="3" selected>Month 3 (Sivan)</option>
+                  <option value="4">Month 4 (Tammuz)</option>
+                  <option value="5">Month 5 (Av)</option>
+                  <option value="6">Month 6 (Elul)</option>
+                  <option value="7">Month 7 (Tishrei)</option>
+                  <option value="8">Month 8 (Cheshvan)</option>
+                  <option value="9">Month 9 (Kislev)</option>
+                  <option value="10">Month 10 (Tevet)</option>
+                  <option value="11">Month 11 (Shevat)</option>
+                  <option value="12">Month 12 (Adar)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="timeline-actions">
+              <button type="button" class="btn btn-icon" id="btn-step-prev" title="Previous station or battle" aria-label="Step back one stop" onclick="stepTimeline(-1)">
+                <i data-lucide="skip-back" aria-hidden="true" style="width:16px;height:16px"></i>
+              </button>
+              <button type="button" class="btn btn-primary" id="btn-play" onclick="togglePlay()">
+                <i data-lucide="play" aria-hidden="true" style="width:15px;height:15px"></i>
+                <span id="play-label">Play Journey</span>
+              </button>
+              <button type="button" class="btn btn-icon" id="btn-step-next" title="Next station or battle" aria-label="Step forward one stop" onclick="stepTimeline(1)">
+                <i data-lucide="skip-forward" aria-hidden="true" style="width:16px;height:16px"></i>
+              </button>
+              <button type="button" class="btn btn-emerald" onclick="unlockAllJourney()">Reveal All 40 Yrs</button>
+              <button type="button" class="btn" onclick="resetExpeditionStart()">Yr 1 Start</button>
+            </div>
+          </div>
+
+          <div class="milestone-strip" aria-label="Jump to wilderness battles">
+            <span class="control-label" style="margin-right: var(--space-xs);">Battle Milestones:</span>
+            <span id="battle-milestones-bar" style="display:inline-flex;flex-wrap:wrap;gap:0.4rem;"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detail Drawer -->
+      <aside class="drawer" aria-label="Selected station or battle details" id="detail-drawer">
+        <div class="drawer-header">
+          <div class="drawer-badges" id="drawer-badges"></div>
+          <h2 class="drawer-title" id="drawer-title">Mount Sinai (Horeb)</h2>
+          <div class="drawer-subtitle" id="drawer-subtitle">Year 1, Month 3 · Station 12 of 42</div>
+        </div>
+
+        <div class="drawer-body" id="drawer-body">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="drawer-footer">
+          <button type="button" class="btn" id="btn-drawer-prev" onclick="navigateSelected(-1)">
+            <i data-lucide="arrow-left" aria-hidden="true" style="width:15px;height:15px"></i>
+            Previous Stop
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-drawer-next" onclick="navigateSelected(1)">
+            Next Stop
+            <i data-lucide="arrow-right" aria-hidden="true" style="width:15px;height:15px"></i>
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Lower Reference Sections -->
+    <div class="lower-grid">
+      <!-- 6 Wilderness Battles Overview -->
+      <section aria-label="Six Wilderness Battles Overview">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">The Six <em>Wilderness</em> Battles</h2>
+            <p class="section-sub">Each engagement occurred during moments of vulnerability or disobedience—testing Israel's reliance upon divine provision rather than chariots or siegecraft. Select any row to inspect the battlefield on the map.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Battle</th>
+                <th>Location</th>
+                <th>Timeline</th>
+                <th>Opponent</th>
+                <th>Aggressor</th>
+                <th>Outcome</th>
+                <th>Scripture</th>
+              </tr>
+            </thead>
+            <tbody id="battles-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Dual Route Geographical Comparison -->
+      <section aria-label="Comparison of Sinai and Saudi-Midian Route Theories">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Two Geographical <em>Traditions</em></h2>
+            <p class="section-sub">Comparing the classical southern Sinai Peninsula itinerary against the modern north-west Arabian (Midian) hypothesis across scriptural, topographical, and historical evidence.</p>
+          </div>
+        </div>
+        <div class="compare-grid">
+          <article class="compare-card">
+            <span class="badge-terracotta" style="margin-bottom:var(--space-sm)">Traditional Route · Jabal Musa</span>
+            <h3>Sinai Peninsula Itinerary</h3>
+            <ul class="compare-list">
+              <li><strong>Sea Crossing (Yam Suph):</strong> Northern Gulf of Suez, Lake Timsah, or the Bitter Lakes—fitting the biblical pattern of a short three-day march to the sea followed by eight encampments across three wildernesses to Sinai.</li>
+              <li><strong>Desert of Shur / Etham:</strong> Directly borders the eastern Nile Delta along the northern Dune Sheet and western Sinai littoral, supplied by brackish and oasis springs at Ain Hawarah (Marah) and Wadi Gharandel (Elim).</li>
+              <li><strong>Mount Sinai (Jabal Musa):</strong> Veneration attested by fourth-century pilgrims and Saint Catherine's Monastery; Apion and Josephus place Sinai "between Egypt and Arabia", matching the peninsula rather than east of Aqaba.</li>
+              <li><strong>Hobab's Departure (Numbers 10:30):</strong> Moses urges his Midianite brother-in-law Hobab to journey onward from Sinai; Hobab wishes to return to Midian, implying Sinai lay west of Midian proper.</li>
+            </ul>
+          </article>
+
+          <article class="compare-card is-midian">
+            <span class="badge-emerald" style="margin-bottom:var(--space-sm)">Alternative Theory · Jabal al-Lawz</span>
+            <h3>Saudi Arabia / Midian Itinerary</h3>
+            <ul class="compare-list">
+              <li><strong>Midian Connection (Exodus 3:1):</strong> Moses tended Jethro's flock in Midian—universally placed east of the Gulf of Aqaba in north-western Saudi Arabia—when God called him at Horeb and promised Israel would worship at that same mountain.</li>
+              <li><strong>Sea Crossing at Nuweiba:</strong> Proponents trace a rapid march across the central Sinai plateau and down the steep canyon of Wadi Watir to Nuweiba Beach, crossing the Gulf of Aqaba into ancient Midian.</li>
+              <li><strong>Jabal al-Lawz &amp; Jabal Maqla:</strong> Features a distinctively blackened granite summit, an immense fractured monolith dubbed the "Split Rock of Horeb", nearby bovine petroglyphs, and stone pillar remains.</li>
+              <li><strong>Pauline Reference (Galatians 4:25):</strong> Cites "Mount Sinai in Arabia", though mainstream historians note Roman Arabia Petraea encompassed the Sinai Peninsula as well as north-western Arabia.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- 42 Stations Index -->
+      <section aria-label="Forty-Two Stations Directory">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Forty-Two <em>Stations</em> Catalogue</h2>
+            <p class="section-sub">Filter the complete Numbers 33 itinerary by phase or search by station name, biblical event, or proposed archaeological site.</p>
+          </div>
+          <div class="directory-filters">
+            <div class="control-group">
+              <label class="control-label" for="search-station">Search Stations</label>
+              <input type="search" id="search-station" class="text-input" placeholder="e.g. Rephidim, Kadesh, Nebo…" oninput="renderStationsDirectory()">
+            </div>
+            <div class="control-group">
+              <label class="control-label" for="filter-phase">Journey Phase</label>
+              <select id="filter-phase" class="select-input" onchange="renderStationsDirectory()">
+                <option value="all">All 5 Phases (42 Stations)</option>
+                <option value="1">Phase I · Egypt to Sinai (1–12)</option>
+                <option value="2">Phase II · Sinai to Kadesh (13–15)</option>
+                <option value="3">Phase III · 38 Years Wandering (16–32)</option>
+                <option value="4">Phase IV · Kadesh &amp; Edom (33–38)</option>
+                <option value="5">Phase V · Transjordan &amp; Moab (39–42)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="stations-grid" id="stations-directory"></div>
+      </section>
+
+      <!-- Sources & Attribution -->
+      <footer class="sources-note">
+        <div><strong>Cartographic &amp; Historical Sources:</strong> Natural Earth 50m Landmass Geometry (Public Domain, country borders dissolved for Bronze-Age topography); Biblical Texts (Exodus 12–19, Numbers 13–14, 20–21, 31, 33, Deuteronomy 1–3, 20, 25); <em>Wilderness Battles</em> military study (citing Yigael Yadin, <em>The Art of Warfare in Biblical Lands</em>); <em>Stations of the Exodus</em> &amp; <em>Amalek</em> historical synthesis; route analyses from Biblical Historical Context, JesusWalk Moses Study, Armstrong Institute of Biblical Archaeology, Gordon Franz (CTS Journal), and Ed Holroyd.</div>
+        <div><strong>Methodological Note:</strong> Because ancient wilderness encampments left sparse material traces, proposed coordinates represent scholarly geographical estimates; intermediate wandering stations (Numbers 33:19–35) are dated progressively across Years 3–39 for chronological exploration.</div>
+      </footer>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // DATA: 6 WILDERNESS BATTLES
+    // =========================================================================
+    const BATTLES = [
+      {
+        id: `bt-1`,
+        num: 1,
+        name: `Battle of Rephidim`,
+        shortName: `Rephidim`,
+        year: 1,
+        month: 2,
+        yearLabel: `Year 1, Month 2–3 (May–June)`,
+        coordsTrad: [28.63, 33.83],
+        coordsMidian: [28.58, 35.22],
+        locationLabel: `Rephidim (near Horeb)`,
+        stationNum: 11,
+        opponent: `Amalekites (camel-mounted raiders, est. 3,000–7,000)`,
+        aggressor: `Amalekites`,
+        outcome: `Victory`,
+        commanders: `Joshua (field commander) · Moses, Aaron & Hur (overlooking hill)`,
+        scriptureRef: `Exodus 17:8–16; Deuteronomy 25:17–19`,
+        scriptureQuote: `When Moses held up his hand, Israel prevailed; and when he let down his hand, Amalek prevailed. And Joshua overwhelmed Amalek and his people with the edge of the sword.`,
+        tactics: `While Israel camped thirsty at Rephidim roughly two months after leaving Egypt, nomadic Amalekite raiding parties—familiar with the terrain and mounted on swift camels—ambushed the rear of the column where the weak and sick stragglers marched. Entrusted with his first command, Joshua led handpicked warriors armed with bronze sickle swords in a twelve-hour struggle from dawn until sunset. On the overlooking hill, Moses raised the staff of God in prayer; when his arms tired, Aaron and Hur seated him on a stone and held his hands aloft until victory was secured.`,
+        significance: `This was the first engagement in which Israel itself took up arms rather than watching the Lord fight alone. It inaugurated centuries of enmity with Amalek and prompted the divine decree to blot out the remembrance of Amalek from under heaven.`
+      },
+      {
+        id: `bt-2`,
+        num: 2,
+        name: `First Battle of Hormah`,
+        shortName: `1st Hormah`,
+        year: 2,
+        month: 5,
+        yearLabel: `Year 2, Month 5`,
+        coordsTrad: [30.94, 34.62],
+        coordsMidian: [30.94, 34.62],
+        locationLabel: `Hill Country north of Kadesh-Barnea`,
+        stationNum: 15,
+        opponent: `Coalition of Amalekites & Canaanites`,
+        aggressor: `Israel (presumptuous advance)`,
+        outcome: `Defeat`,
+        commanders: `Rebellious Israelite contingent (without Moses or the Ark)`,
+        scriptureRef: `Numbers 14:40–45; Deuteronomy 1:41–44`,
+        scriptureQuote: `Do not go up, for the Lord is not among you, lest you be struck down before your enemies… Then the Amalekites and the Canaanites who lived in that hill country came down and defeated them and pursued them, even to Hormah.`,
+        tactics: `Following the forty-day reconnaissance patrol and the fearful report of ten spies regarding fortified cities and the gigantic Nephilim (descendants of Anak), Israel rebelled and was sentenced to forty years in the desert. Reversing course in self-willed disobedience, an armed faction marched north from Kadesh-Barnea into the hill country without Moses or the Ark of the Covenant. A combined Amalekite and Canaanite force descended from the heights and routed them all the way back to Hormah.`,
+        significance: `Demonstrated that Israel possessed neither the siegecraft nor the spiritual readiness to conquer fortified Canaanite cities through human presumption alone, sealing the thirty-eight years of wilderness wandering.`
+      },
+      {
+        id: `bt-3`,
+        num: 3,
+        name: `Second Hormah (King of Arad)`,
+        shortName: `2nd Hormah / Arad`,
+        year: 40,
+        month: 5,
+        yearLabel: `Year 40, Month 5`,
+        coordsTrad: [31.28, 35.12],
+        coordsMidian: [31.28, 35.12],
+        locationLabel: `Arad / Hormah (Negev, south of Hebron)`,
+        stationNum: 34,
+        opponent: `Canaanite King of Arad`,
+        aggressor: `King of Arad`,
+        outcome: `Victory`,
+        commanders: `Second-generation Israelite army under divine vow`,
+        scriptureRef: `Numbers 21:1–3`,
+        scriptureQuote: `Then Israel made this vow to the Lord: "If you will deliver these people into our hands, we will totally destroy their cities." The Lord listened to Israel's plea… so the place was named Hormah.`,
+        tactics: `In the fortieth year, as Israel travelled along the road to Atharim near the Negev city of Arad (roughly twenty miles south of Hebron), the Canaanite king struck the column—likely targeting the poorly defended rear—and took prisoners. Unlike the presumptuous campaign thirty-eight years earlier, the new generation sought the Lord first through a solemn vow of devotion (herem). Granted victory, they overwhelmed Arad's forces and destroyed the surrounding towns, renaming the site Hormah ("Devoted to Destruction").`,
+        significance: `Marked the decisive turnaround from the defeat of the Exodus generation. Later in Israel's history, Arad became a noted centre of worship featuring an Iron-Age sanctuary.`
+      },
+      {
+        id: `bt-4`,
+        num: 4,
+        name: `Battle of Jahaz`,
+        shortName: `Jahaz`,
+        year: 40,
+        month: 9,
+        yearLabel: `Year 40, Month 9`,
+        coordsTrad: [31.62, 35.98],
+        coordsMidian: [31.62, 35.98],
+        locationLabel: `Jahaz (Transjordan Plateau, east of Dead Sea)`,
+        stationNum: 39,
+        opponent: `Amorites under King Sihon of Heshbon`,
+        aggressor: `Amorites (King Sihon)`,
+        outcome: `Victory`,
+        commanders: `Moses & the Israelite host`,
+        scriptureRef: `Numbers 21:21–26; Deuteronomy 2:26–37`,
+        scriptureQuote: `Sihon would not let Israel pass through his territory. He mustered his entire army and marched out into the desert against Israel. When he reached Jahaz, he fought with Israel. Israel, however, put him to the sword…`,
+        tactics: `In accordance with Mosaic rules of engagement requiring peaceful terms before battle, Moses sent envoys to Sihon requesting passage along the King's Highway with payment for water and food. Sihon refused, mobilised his entire Amorite army—which had previously wrested northern Moab—and marched into the wilderness to confront Israel at Jahaz. Israel shattered the Amorite force and captured every fortified town from the Arnon Gorge north to the Jabbok River, including the royal capital of Heshbon.`,
+        significance: `Established Israel's first permanent territorial foothold on the eastern bank of the Jordan River opposite Jericho, later allotted to Reuben and Gad.`
+      },
+      {
+        id: `bt-5`,
+        num: 5,
+        name: `Battle of Edrei`,
+        shortName: `Edrei`,
+        year: 40,
+        month: 9,
+        yearLabel: `Year 40, Month 9–10`,
+        coordsTrad: [32.62, 36.10],
+        coordsMidian: [32.62, 36.10],
+        locationLabel: `Edrei (Bashan, northern Transjordan)`,
+        stationNum: 39,
+        opponent: `Kingdom of Bashan under King Og`,
+        aggressor: `Israel (advancing north) / Og (sortie at Edrei)`,
+        outcome: `Victory`,
+        commanders: `Moses & Israelite forces`,
+        scriptureRef: `Numbers 21:31–35; Deuteronomy 3:1–11`,
+        scriptureQuote: `The Lord said to Moses, "Do not be afraid of him, for I have handed him over to you, with his whole army and his land. Do to him what you did to Sihon king of the Amorites…"`,
+        tactics: `After sending scouts to Jazer and driving out the Amorites there, Israel advanced northward along the Bashan highway. King Og—described in Deuteronomy 3 as the last remnant of the giant Rephaim—marched out with his entire army to meet Israel in pitched battle at Edrei. Encouraged not to fear Og's formidable stature or fortified cities, Israel routed the Bashan army completely, capturing the fertile plateau all the way to the slopes of Mount Hermon.`,
+        significance: `Delivered rich pasturelands, sixty fortified towns, and substantial plunder—crucially including weapons and supplies—preparing Israel for the crossing into Canaan.`
+      },
+      {
+        id: `bt-6`,
+        num: 6,
+        name: `War against Midian`,
+        shortName: `War against Midian`,
+        year: 40,
+        month: 12,
+        yearLabel: `Year 40, Month 12`,
+        coordsTrad: [31.68, 36.22],
+        coordsMidian: [31.68, 36.22],
+        locationLabel: `Midianite Encampments (east of Plains of Moab)`,
+        stationNum: 42,
+        opponent: `Five Kings of Midian (Evi, Rekem, Zur, Hur, Reba)`,
+        aggressor: `Israel (12,000-strong expeditionary force)`,
+        outcome: `Victory`,
+        commanders: `Phinehas son of Eleazar (accompanied by 1,000 warriors per tribe)`,
+        scriptureRef: `Numbers 31:1–12`,
+        scriptureQuote: `They fought against Midian, as the Lord commanded Moses, and killed every man. Among their victims were Evi, Rekem, Zur, Hur and Reba—the five kings of Midian.`,
+        tactics: `Staged from the final encampment on the Plains of Moab following the seduction of Israel at Peor, Moses drafted one thousand armed men from each of the twelve tribes—twelve thousand warriors in total—led into the field with sacred trumpets by Phinehas. Moving swiftly against the Midianite coalition east of Moab, the force defeated all five allied kings (Evi, Rekem, Zur, Hur, and Reba) without suffering a single recorded Israelite casualty.`,
+        significance: `Moses' final military campaign in the wilderness, securing Israel's eastern flank on the Plains of Moab before Joshua led the nation across the Jordan.`
+      }
+    ];
+
+    // =========================================================================
+    // DATA: 42 STATIONS OF THE EXODUS (NUMBERS 33)
+    // =========================================================================
+    const STATIONS = [
+      {
+        id: `st-1`, num: 1, name: `Rameses (Goshen)`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 1, yearLabel: `Year 1, Month 1 (15th day)`,
+        coordsTrad: [30.79, 31.82], coordsMidian: [30.79, 31.82],
+        siteTrad: `Pi-Ramesses / Tell el-Dab'a (Qantir), Eastern Nile Delta`,
+        siteMidian: `Pi-Ramesses / Tell el-Dab'a, Eastern Nile Delta`,
+        terrain: `Lush Nile Delta floodplains and pastoral meadows of Goshen`,
+        scriptureRef: `Exodus 12:37; Numbers 33:3`,
+        scriptureQuote: `And the sons of Israel travelled from Rameses to Succoth, the men being about six hundred thousand on foot, apart from little ones.`,
+        summary: `Following the night of the Passover, the Israelites mustered in the eastern Nile Delta and departed Egypt on the morning of the fifteenth day of the first month. God deliberately steered them away from the fortified coastal 'Way of the Philistines' lest early contact with Egyptian garrisons drive them back to Egypt.`,
+        isMajor: true
+      },
+      {
+        id: `st-2`, num: 2, name: `Succoth`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 1, yearLabel: `Year 1, Month 1`,
+        coordsTrad: [30.55, 32.06], coordsMidian: [30.55, 32.06],
+        siteTrad: `Wadi Tumilat / Tell el-Maskhuta`,
+        siteMidian: `Wadi Tumilat corridor`,
+        terrain: `Eastern Delta corridor and marshy frontier canal`,
+        scriptureRef: `Exodus 12:37, 13:20; Numbers 33:5–6`,
+        scriptureQuote: `They journeyed from Rameses to Succoth, and built booths; and they baked unleavened cakes of the dough they had brought out of Egypt.`,
+        summary: `The first staging ground east of Goshen along the Wadi Tumilat valley—the natural freshwater gateway leading out of the Nile Delta towards the Sinai frontier.`,
+        isMajor: false
+      },
+      {
+        id: `st-3`, num: 3, name: `Etham`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 1, yearLabel: `Year 1, Month 1`,
+        coordsTrad: [30.58, 32.30], coordsMidian: [30.58, 32.30],
+        siteTrad: `Edge of the Wilderness, near Lake Timsah / Ismailia`,
+        siteMidian: `Eastern Egyptian frontier (before turning across central Sinai)`,
+        terrain: `Transition from irrigated delta into arid dune country`,
+        scriptureRef: `Exodus 13:20; Numbers 33:6–8`,
+        scriptureQuote: `And they took their journey from Succoth, and encamped in Etham, in the edge of the wilderness.`,
+        summary: `Standing at the threshold of the Wilderness of Etham (also called Shur), Israel received divine instructions to turn back and encamp beside the sea, setting the stage for Pharaoh's pursuit.`,
+        isMajor: false
+      },
+      {
+        id: `st-4`, num: 4, name: `Pi-Hahiroth (Sea Crossing)`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 1, yearLabel: `Year 1, Month 1 (c. Day 21–22)`,
+        coordsTrad: [30.22, 32.48], coordsMidian: [29.03, 34.67],
+        siteTrad: `Great Bitter Lake or Northern Gulf of Suez, between Migdol and Baal-Zephon`,
+        siteMidian: `Nuweiba Beach on the Gulf of Aqaba (reached via Wadi Watir canyon)`,
+        terrain: `Coastal marsh / sea basin hemmed in by desert hills`,
+        scriptureRef: `Exodus 14:2, 21–31; Numbers 33:7–8`,
+        scriptureQuote: `Then Moses stretched out his hand over the sea, and the Lord drove the sea back by a strong east wind all night and made the sea dry land.`,
+        summary: `Here the two geographical traditions sharply diverge. The traditional view places Yam Suph ('Sea of Reeds') at the Bitter Lakes or northern Gulf of Suez; the Saudi/Midian theory places the crossing much further east across the Gulf of Aqaba from Nuweiba Beach.`,
+        isMajor: true
+      },
+      {
+        id: `st-5`, num: 5, name: `Marah`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 1, yearLabel: `Year 1, Month 1–2`,
+        coordsTrad: [29.55, 32.82], coordsMidian: [28.88, 34.86],
+        siteTrad: `Ain Hawarah or Bir el-Mura (fifty miles south of Suez)`,
+        siteMidian: `Brackish coastal spring on the eastern shore of the Gulf of Aqaba`,
+        terrain: `Chalk and limestone desert littoral with bitter mineral springs`,
+        scriptureRef: `Exodus 15:23–25; Numbers 33:8–9`,
+        scriptureQuote: `When they came to Marah, they could not drink the water of Marah because it was bitter… And the Lord showed him a log, and he threw it into the water, and the water became sweet.`,
+        summary: `After three waterless days into the desert of Shur/Etham, the people reached undrinkable mineral springs. God healed the water through a piece of wood, establishing a covenant promise as the Lord who heals.`,
+        isMajor: false
+      },
+      {
+        id: `st-6`, num: 6, name: `Elim`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 2, yearLabel: `Year 1, Month 2`,
+        coordsTrad: [29.28, 33.00], coordsMidian: [28.56, 34.83],
+        siteTrad: `Wadi Gharandel (lush valley oasis with perennial springs)`,
+        siteMidian: `Tayyeb al-Ism canyon oasis in north-western Midian`,
+        terrain: `Desert oasis shaded by date palms and fed by natural springs`,
+        scriptureRef: `Exodus 15:27; Numbers 33:9–10`,
+        scriptureQuote: `Then they came to Elim, where there were twelve springs of water and seventy palm trees, and they encamped there by the water.`,
+        summary: `A welcome oasis of twelve springs and seventy palms—symbolising Israel's twelve tribes and seventy elders—offering brief respite from the harsh coastal heat.`,
+        isMajor: true
+      },
+      {
+        id: `st-7`, num: 7, name: `By the Red Sea`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 2, yearLabel: `Year 1, Month 2`,
+        coordsTrad: [28.95, 33.15], coordsMidian: [28.32, 34.92],
+        siteTrad: `Coastal plain along the Gulf of Suez`,
+        siteMidian: `Eastern shoreline of the Gulf of Aqaba`,
+        terrain: `Narrow coastal sand strip hemmed in by steep cliffs`,
+        scriptureRef: `Numbers 33:10–11`,
+        scriptureQuote: `And they set out from Elim and encamped by the Red Sea.`,
+        summary: `A coastal pass recorded exclusively in the Numbers 33 itinerary before the column turned inland towards the interior mountain massifs.`,
+        isMajor: false
+      },
+      {
+        id: `st-8`, num: 8, name: `Wilderness of Sin`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 2, yearLabel: `Year 1, Month 2 (15th day)`,
+        coordsTrad: [28.88, 33.42], coordsMidian: [28.25, 35.12],
+        siteTrad: `South-western edge of the Tih Plateau / Plain of el-Markha`,
+        siteMidian: `Arid desert basin in western Midian`,
+        terrain: `Parched gravel plains and windswept chalk ridges`,
+        scriptureRef: `Exodus 16:1–35; Numbers 33:11–12`,
+        scriptureQuote: `On the fifteenth day of the second month… the Lord rained bread from heaven for them.`,
+        summary: `One month after departing Egypt, rations ran out and the congregation murmured. God answered with evening quail and morning manna, instituting the weekly Sabbath rhythm of double gathering on the sixth day.`,
+        isMajor: true
+      },
+      {
+        id: `st-9`, num: 9, name: `Dophkah`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 2, yearLabel: `Year 1, Month 2`,
+        coordsTrad: [29.02, 33.58], coordsMidian: [28.38, 35.28],
+        siteTrad: `Wadi Maghara / near Serabit el-Khadim (ancient copper & turquoise mines)`,
+        siteMidian: `Midianite interior wadi trail`,
+        terrain: `Sandstone canyons rich in copper and turquoise veins`,
+        scriptureRef: `Numbers 33:12–13`,
+        scriptureQuote: `And they set out from the wilderness of Sin and encamped at Dophkah.`,
+        summary: `A desert staging post along ancient mining tracks; the abundance of regional copper and tin helps explain how Israelite smiths forged bronze weapons and later cast the golden calf.`,
+        isMajor: false
+      },
+      {
+        id: `st-10`, num: 10, name: `Alush`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 2, yearLabel: `Year 1, Month 2`,
+        coordsTrad: [28.76, 33.65], coordsMidian: [28.48, 35.12],
+        siteTrad: `Wadi 'Esh`,
+        siteMidian: `Approach wadi west of the Midian range`,
+        terrain: `Granite foothills and dry riverbeds`,
+        scriptureRef: `Numbers 33:13–14`,
+        scriptureQuote: `And they set out from Dophkah and encamped at Alush.`,
+        summary: `Final waystation ascending through the granite mountain passes towards Rephidim.`,
+        isMajor: false
+      },
+      {
+        id: `st-11`, num: 11, name: `Rephidim`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 2, yearLabel: `Year 1, Month 2–3`,
+        coordsTrad: [28.59, 33.78], coordsMidian: [28.53, 35.18],
+        siteTrad: `Wadi Refayid / Wadi Feiran in Southern Sinai`,
+        siteMidian: `The fractured monolith ("Split Rock of Horeb") west of Jabal al-Lawz`,
+        terrain: `Narrow mountain valley flanked by granite cliffs`,
+        scriptureRef: `Exodus 17:1–16; Numbers 33:14–15`,
+        scriptureQuote: `Behold, I will stand before you there on the rock at Horeb, and you shall strike the rock, and water shall come out of it, and the people will drink.`,
+        summary: `Site of two defining miracles: Moses striking the rock at Horeb to produce abundant water, and Joshua's first military victory repelling an unprovoked Amalekite ambush while Aaron and Hur upheld Moses' hands.`,
+        isMajor: true,
+        battleId: `bt-1`
+      },
+      {
+        id: `st-12`, num: 12, name: `Mount Sinai (Wilderness of Sinai)`, phase: 1, phaseName: `Phase I · Egypt to Sinai`,
+        year: 1, month: 3, yearLabel: `Year 1, Month 3 – Year 2, Month 2`,
+        coordsTrad: [28.539, 33.975], coordsMidian: [28.654, 35.385],
+        siteTrad: `Jabal Musa ("Mountain of Moses", 2,285m, Southern Sinai)`,
+        siteMidian: `Jabal al-Lawz / Jabal Maqla (2,580m, Midian Mountains, NW Saudi Arabia)`,
+        terrain: `Towering red-granite massif rising above the Plain of er-Raha`,
+        scriptureRef: `Exodus 19:1–20:17; Numbers 33:15–16`,
+        scriptureQuote: `On the third new moon after the people of Israel had gone out of the land of Egypt, on that day they came into the wilderness of Sinai.`,
+        summary: `Israel remained encamped before the Mountain of God for roughly eleven months. Here the Ten Commandments and Mosaic Law were delivered, the golden calf crisis occurred, and the Tabernacle, Ark, and priestly vestments were constructed and consecrated.`,
+        isMajor: true
+      },
+      {
+        id: `st-13`, num: 13, name: `Kibroth-Hattaavah`, phase: 2, phaseName: `Phase II · Sinai to Kadesh`,
+        year: 2, month: 2, yearLabel: `Year 2, Month 2`,
+        coordsTrad: [28.82, 34.18], coordsMidian: [28.92, 35.34],
+        siteTrad: `Rueis el-Ebeirig, north-east of Jabal Musa`,
+        siteMidian: `Northern Midian plateau`,
+        terrain: `Stony desert plateau dotted with sparse scrub`,
+        scriptureRef: `Numbers 11:34–35; Numbers 33:16–17`,
+        scriptureQuote: `Therefore the name of that place was called Kibroth-hattaavah, because there they buried the people who had the craving.`,
+        summary: `Departing Sinai in silver-trumpet formation on the twentieth day of the second month of Year 2, the people craved meat over manna. Quail blew in from the sea, accompanied by a severe plague among those who succumbed to greed.`,
+        isMajor: false
+      },
+      {
+        id: `st-14`, num: 14, name: `Hazeroth`, phase: 2, phaseName: `Phase II · Sinai to Kadesh`,
+        year: 2, month: 2, yearLabel: `Year 2, Month 2–3`,
+        coordsTrad: [28.98, 34.42], coordsMidian: [29.22, 35.12],
+        siteTrad: `'Ain el-Khudra oasis`,
+        siteMidian: `Desert oasis approaching the Arabah`,
+        terrain: `Sandstone basin with palm oasis and cool springs`,
+        scriptureRef: `Numbers 11:35, 12:1–16; Numbers 33:17–18`,
+        scriptureQuote: `Miriam and Aaron spoke against Moses… and Miriam was shut outside the camp seven days, and the people did not set out on the march till Miriam was brought in again.`,
+        summary: `At this oasis camp, Miriam and Aaron challenged Moses' unique prophetic authority; Miriam was struck with temporary skin disease and quarantined outside the camp for seven days before the journey resumed.`,
+        isMajor: false
+      },
+      {
+        id: `st-15`, num: 15, name: `Rithmah (Kadesh-Barnea)`, phase: 2, phaseName: `Phase II · Sinai to Kadesh`,
+        year: 2, month: 5, yearLabel: `Year 2, Months 3–5`,
+        coordsTrad: [30.65, 34.42], coordsMidian: [30.65, 34.42],
+        siteTrad: `Wadi el-Rutmi / Kadesh-Barnea oasis (Tell el-Qudeirat)`,
+        siteMidian: `Kadesh-Barnea in the Wilderness of Paran / Zin`,
+        terrain: `Perennial spring oasis at the junction of Paran, Zin, and the Negev`,
+        scriptureRef: `Numbers 13:1–14:45; Numbers 33:18–19`,
+        scriptureQuote: `We came to the land where you sent us; and surely it flows with milk and honey; and this is its fruit. Yet the people who live there are powerful, and the cities are fortified and large.`,
+        summary: `Fourteen months after leaving Egypt, Moses dispatched twelve scouts across Canaan for forty days. Although they returned bearing a massive cluster of grapes from the Valley of Eshcol, ten spies spread panic over fortified walls and the Nephilim. Israel refused to enter, incurring the forty-year wilderness sentence—followed immediately by the disastrous defeat at 1st Hormah.`,
+        isMajor: true,
+        battleId: `bt-2`
+      },
+      {
+        id: `st-16`, num: 16, name: `Rimmon-Perez`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 4, month: 4, yearLabel: `Year 4, Month 4 (Wanderings)`,
+        coordsTrad: [29.40, 34.35], coordsMidian: [29.40, 34.35],
+        siteTrad: `Rarra Rarmun, eastern Sinai / Paran interior`,
+        siteMidian: `Rarra Rarmun, Paran plateau`,
+        terrain: `Arid limestone plateau and seasonal wadi basins`,
+        scriptureRef: `Numbers 33:19–20`,
+        scriptureQuote: `And they set out from Rithmah and encamped at Rimmon-perez.`,
+        summary: `First recorded station of the thirty-eight-year nomadic circuit across the interior plateaus of Paran and the Negev as the Exodus generation passed away.`,
+        isMajor: false
+      },
+      {
+        id: `st-17`, num: 17, name: `Libnah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 6, month: 7, yearLabel: `Year 6, Month 7 (Wanderings)`,
+        coordsTrad: [29.75, 34.18], coordsMidian: [29.75, 34.18],
+        siteTrad: `Wadi el-Beidha or Jebel Libni`,
+        siteMidian: `Wadi el-Beidha`,
+        terrain: `White chalk hills ('Libnah' denotes whiteness)`,
+        scriptureRef: `Numbers 33:20–21`,
+        scriptureQuote: `And they set out from Rimmon-perez and encamped at Libnah.`,
+        summary: `Named for the pale limestone and chalk formations characteristic of the central Sinai uplands.`,
+        isMajor: false
+      },
+      {
+        id: `st-18`, num: 18, name: `Rissah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 8, month: 10, yearLabel: `Year 8, Month 10 (Wanderings)`,
+        coordsTrad: [30.05, 33.98], coordsMidian: [30.05, 33.98],
+        siteTrad: `Jebel Ruisset el-Negin`,
+        siteMidian: `Jebel Ruisset el-Negin`,
+        terrain: `Windswept highland gravel plain`,
+        scriptureRef: `Numbers 33:21–22`,
+        scriptureQuote: `And they set out from Libnah and encamped at Rissah.`,
+        summary: `A central Tih highland station during the early decade of nomadic grazing and manna subsistence.`,
+        isMajor: false
+      },
+      {
+        id: `st-19`, num: 19, name: `Kehelathah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 11, month: 2, yearLabel: `Year 11, Month 2 (Wanderings)`,
+        coordsTrad: [30.26, 34.34], coordsMidian: [30.26, 34.34],
+        siteTrad: `Possibly Kuntillet Ajrud (ancient desert crossroads)`,
+        siteMidian: `Kuntillet Ajrud ridge`,
+        terrain: `Elevated desert hill overlooking caravan tracks`,
+        scriptureRef: `Numbers 33:22–23`,
+        scriptureQuote: `And they set out from Rissah and encamped at Kehelathah.`,
+        summary: `Meaning 'Assembly Place', possibly linked to the strategic desert well and ridge at Kuntillet Ajrud between Sinai and the Negev.`,
+        isMajor: false
+      },
+      {
+        id: `st-20`, num: 20, name: `Mount Shapher`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 13, month: 6, yearLabel: `Year 13, Month 6 (Wanderings)`,
+        coordsTrad: [30.02, 33.58], coordsMidian: [30.02, 33.58],
+        siteTrad: `Jebel el-Shereif, central Tih`,
+        siteMidian: `Jebel el-Shereif`,
+        terrain: `Prominent desert peak ('Mountain of Beauty')`,
+        scriptureRef: `Numbers 33:23–24`,
+        scriptureQuote: `And they set out from Kehelathah and encamped at Mount Shapher.`,
+        summary: `Encampment beneath a prominent limestone massif along the western reaches of the Tih wilderness.`,
+        isMajor: false
+      },
+      {
+        id: `st-21`, num: 21, name: `Haradah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 16, month: 1, yearLabel: `Year 16, Month 1 (Wanderings)`,
+        coordsTrad: [29.74, 33.32], coordsMidian: [29.74, 33.32],
+        siteTrad: `Possibly Ras el-Khorasha`,
+        siteMidian: `Ras el-Khorasha`,
+        terrain: `Rugged desert highland`,
+        scriptureRef: `Numbers 33:24–25`,
+        scriptureQuote: `And they set out from Mount Shapher and encamped at Haradah.`,
+        summary: `Station along the mid-journey circuit across the northern Sinai steppe.`,
+        isMajor: false
+      },
+      {
+        id: `st-22`, num: 22, name: `Makheloth`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 18, month: 9, yearLabel: `Year 18, Month 9 (Wanderings)`,
+        coordsTrad: [29.46, 33.60], coordsMidian: [29.46, 33.60],
+        siteTrad: `Central Paran gathering plain`,
+        siteMidian: `Central Paran plain`,
+        terrain: `Broad gravel plain suitable for tribal assemblies`,
+        scriptureRef: `Numbers 33:25–26`,
+        scriptureQuote: `And they set out from Haradah and encamped at Makheloth.`,
+        summary: `Denoting 'Assemblies', marking one of the periodic congregational encampments near the midpoint of the forty-year period.`,
+        isMajor: false
+      },
+      {
+        id: `st-23`, num: 23, name: `Tahath`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 21, month: 3, yearLabel: `Year 21, Month 3 (Wanderings)`,
+        coordsTrad: [29.24, 33.86], coordsMidian: [29.24, 33.86],
+        siteTrad: `Lower Paran basin (location uncertain)`,
+        siteMidian: `Lower Paran basin`,
+        terrain: `Low-lying desert depression`,
+        scriptureRef: `Numbers 33:26–27`,
+        scriptureQuote: `And they set out from Makheloth and encamped at Tahath.`,
+        summary: `Listed in the Numbers 33 royal-style itinerary record as the camp shifted towards lower wadi basins.`,
+        isMajor: false
+      },
+      {
+        id: `st-24`, num: 24, name: `Terah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 23, month: 8, yearLabel: `Year 23, Month 8 (Wanderings)`,
+        coordsTrad: [29.10, 34.12], coordsMidian: [29.10, 34.12],
+        siteTrad: `Tara umm Haluf or Jebel Taret um-Basis`,
+        siteMidian: `Tara umm Haluf`,
+        terrain: `Dry stony valleys`,
+        scriptureRef: `Numbers 33:27–28`,
+        scriptureQuote: `And they set out from Tahath and encamped at Terah.`,
+        summary: `Encampment during the third decade of wandering as a new generation grew up beneath the pillar of cloud and fire.`,
+        isMajor: false
+      },
+      {
+        id: `st-25`, num: 25, name: `Mithcah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 26, month: 2, yearLabel: `Year 26, Month 2 (Wanderings)`,
+        coordsTrad: [29.55, 34.58], coordsMidian: [29.55, 34.58],
+        siteTrad: `Sweet-water desert well (eastern Paran)`,
+        siteMidian: `Eastern Paran well`,
+        terrain: `Freshwater desert spring`,
+        scriptureRef: `Numbers 33:28–29`,
+        scriptureQuote: `And they set out from Terah and encamped at Mithcah.`,
+        summary: `Named 'Sweetness', probably commemorating potable spring water after arid desert stretches.`,
+        isMajor: false
+      },
+      {
+        id: `st-26`, num: 26, name: `Hashmonah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 28, month: 7, yearLabel: `Year 28, Month 7 (Wanderings)`,
+        coordsTrad: [30.48, 34.15], coordsMidian: [30.48, 34.15],
+        siteTrad: `Qeseimeh, near Wadi el-Hashmim`,
+        siteMidian: `Qeseimeh oasis`,
+        terrain: `Seasonal oasis and scrubland near western Negev`,
+        scriptureRef: `Numbers 33:29–30`,
+        scriptureQuote: `And they set out from Mithcah and encamped at Hashmonah.`,
+        summary: `Located close to Qeseimeh, where perennial groundwater sustains tamarisk and desert pasture.`,
+        isMajor: false
+      },
+      {
+        id: `st-27`, num: 27, name: `Moseroth`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 31, month: 1, yearLabel: `Year 31, Month 1 (Wanderings)`,
+        coordsTrad: [30.36, 34.58], coordsMidian: [30.36, 34.58],
+        siteTrad: `Bir al-Hafir`,
+        siteMidian: `Bir al-Hafir`,
+        terrain: `Desert wells and ancient pastoral basin`,
+        scriptureRef: `Numbers 33:30–31; Deuteronomy 10:6`,
+        scriptureQuote: `And they set out from Hashmonah and encamped at Moseroth.`,
+        summary: `Associated in Deuteronomy 10:6 with Moserah and the priestly succession between Aaron and Eleazar.`,
+        isMajor: false
+      },
+      {
+        id: `st-28`, num: 28, name: `Bene-Jaakan`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 33, month: 5, yearLabel: `Year 33, Month 5 (Wanderings)`,
+        coordsTrad: [30.46, 34.82], coordsMidian: [30.46, 34.82],
+        siteTrad: `Birein near Nitzana ('Wells of the Jaakanites')`,
+        siteMidian: `Birein wells`,
+        terrain: `Deep ancient wells dug along dry riverbeds`,
+        scriptureRef: `Numbers 33:31–32; Deuteronomy 10:6`,
+        scriptureQuote: `And they set out from Moseroth and encamped at Bene-jaakan.`,
+        summary: `Wells belonging to the Horite-Edomite clan of Jaakan on the approach to the Arabah rift.`,
+        isMajor: false
+      },
+      {
+        id: `st-29`, num: 29, name: `Hor-Haggidgad`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 35, month: 9, yearLabel: `Year 35, Month 9 (Wanderings)`,
+        coordsTrad: [30.12, 34.76], coordsMidian: [30.12, 34.76],
+        siteTrad: `Wadi Hadahad`,
+        siteMidian: `Wadi Hadahad`,
+        terrain: `Cleft ravine descending towards the Arabah`,
+        scriptureRef: `Numbers 33:32–33; Deuteronomy 10:7`,
+        scriptureQuote: `And they set out from Bene-jaakan and encamped at Hor-haggidgad.`,
+        summary: `Named 'Cleft of Gidgad', marking the descent along rugged ravines towards the southern Arabah valley.`,
+        isMajor: false
+      },
+      {
+        id: `st-30`, num: 30, name: `Jotbathah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 37, month: 4, yearLabel: `Year 37, Month 4 (Wanderings)`,
+        coordsTrad: [29.85, 34.92], coordsMidian: [29.85, 34.92],
+        siteTrad: `Arabah oasis (Taba / Ein Yotvata region north of Eilat)`,
+        siteMidian: `Arabah flowing-stream oasis`,
+        terrain: `Oasis of acacia trees and flowing desert streams`,
+        scriptureRef: `Numbers 33:33–34; Deuteronomy 10:7`,
+        scriptureQuote: `From Gudgodah they journeyed to Jotbathah, a land with brooks of water.`,
+        summary: `Celebrated in Deuteronomy as 'a land of flowing streams', offering vital fresh water at the southern end of the Arabah rift.`,
+        isMajor: false
+      },
+      {
+        id: `st-31`, num: 31, name: `Abronah`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 38, month: 10, yearLabel: `Year 38, Month 10`,
+        coordsTrad: [29.66, 35.04], coordsMidian: [29.66, 35.04],
+        siteTrad: `'Ain ed-Defiyeh`,
+        siteMidian: `'Ain ed-Defiyeh`,
+        terrain: `Salt-flat margin and acacia savannah`,
+        scriptureRef: `Numbers 33:34–35`,
+        scriptureQuote: `And they set out from Jotbathah and encamped at Abronah.`,
+        summary: `Final waystation in the southern Arabah immediately north of the Red Sea port of Ezion-Geber.`,
+        isMajor: false
+      },
+      {
+        id: `st-32`, num: 32, name: `Ezion-Geber`, phase: 3, phaseName: `Phase III · 38 Years Wandering`,
+        year: 39, month: 6, yearLabel: `Year 39, Month 6`,
+        coordsTrad: [29.46, 34.96], coordsMidian: [29.46, 34.96],
+        siteTrad: `Tell el-Kheleifeh at the northern tip of the Gulf of Aqaba`,
+        siteMidian: `Tell el-Kheleifeh (Gulf of Aqaba head)`,
+        terrain: `Coastal estuary and ancient copper-trade port`,
+        scriptureRef: `Numbers 33:35–36; Deuteronomy 2:8`,
+        scriptureQuote: `And they set out from Abronah and encamped at Ezion-geber.`,
+        summary: `One of the most firmly identified stations of the Exodus itinerary, anchored at the northern head of the Gulf of Aqaba before Israel turned back northwards to Kadesh for the fortieth year.`,
+        isMajor: true
+      },
+      {
+        id: `st-33`, num: 33, name: `Kadesh (Wilderness of Zin)`, phase: 4, phaseName: `Phase IV · Return & Edom`,
+        year: 40, month: 1, yearLabel: `Year 40, Month 1`,
+        coordsTrad: [30.72, 34.48], coordsMidian: [30.72, 34.48],
+        siteTrad: `Tell el-Qudeirat / Ein el-Qudeirat, Wilderness of Zin`,
+        siteMidian: `Tell el-Qudeirat, Wilderness of Zin`,
+        terrain: `Major spring oasis on the border of Edom and the Negev`,
+        scriptureRef: `Numbers 20:1–21; Numbers 33:36–37`,
+        scriptureQuote: `And the people of Israel, the whole congregation, came into the wilderness of Zin in the first month, and the people stayed in Kadesh. And Miriam died there and was buried there.`,
+        summary: `At the opening of the fortieth year, the new generation regrouped at Kadesh. Miriam died here; Moses struck the rock in anger at Meribah (forfeiting entry into Canaan); and Edom refused Israel peaceful transit along the King's Highway.`,
+        isMajor: true
+      },
+      {
+        id: `st-34`, num: 34, name: `Mount Hor`, phase: 4, phaseName: `Phase IV · Return & Edom`,
+        year: 40, month: 5, yearLabel: `Year 40, Month 5 (1st day)`,
+        coordsTrad: [30.32, 35.42], coordsMidian: [30.32, 35.42],
+        siteTrad: `Jebel Harun (near Petra) or Ras el-Khorasha on Edom's border`,
+        siteMidian: `Border of Edom`,
+        terrain: `Twin-peaked sandstone massif overlooking the Arabah`,
+        scriptureRef: `Numbers 20:22–29, 21:1–3, 33:37–41`,
+        scriptureQuote: `And Aaron the priest went up Mount Hor at the command of the Lord and died there, in the fortieth year after the people of Israel had come out of the land of Egypt, on the first day of the fifth month.`,
+        summary: `On the border of Edom, Moses stripped Aaron of his priestly robes and invested his son Eleazar; Israel mourned Aaron thirty days. Nearby, the Canaanite King of Arad attacked Israel's column, prompting Israel's vow and victory at 2nd Hormah.`,
+        isMajor: true,
+        battleId: `bt-3`
+      },
+      {
+        id: `st-35`, num: 35, name: `Zalmonah`, phase: 4, phaseName: `Phase IV · Return & Edom`,
+        year: 40, month: 6, yearLabel: `Year 40, Month 6`,
+        coordsTrad: [30.08, 35.34], coordsMidian: [30.08, 35.34],
+        siteTrad: `'Ain es-Salamani, skirting Edom southwards`,
+        siteMidian: `'Ain es-Salamani`,
+        terrain: `Hot stony corridor flanking the Edomite escarpment`,
+        scriptureRef: `Numbers 21:4–9; Numbers 33:41–42`,
+        scriptureQuote: `From Mount Hor they set out by the way to the Red Sea, to go around the land of Edom. And the people became impatient on the way.`,
+        summary: `Forced to detour southwards around Edom, the people grew discouraged and complained; fiery serpents struck the camp until Moses raised the bronze serpent upon a standard.`,
+        isMajor: false
+      },
+      {
+        id: `st-36`, num: 36, name: `Punon`, phase: 4, phaseName: `Phase IV · Return & Edom`,
+        year: 40, month: 7, yearLabel: `Year 40, Month 7`,
+        coordsTrad: [30.63, 35.49], coordsMidian: [30.63, 35.49],
+        siteTrad: `Khirbat Faynan (ancient copper-smelting centre in Wadi Arabah)`,
+        siteMidian: `Khirbat Faynan`,
+        terrain: `Copper-rich rift valley and spring oasis`,
+        scriptureRef: `Numbers 33:42–43`,
+        scriptureQuote: `And they set out from Zalmonah and encamped at Punon.`,
+        summary: `Ancient Faynan—one of the Levant's foremost Bronze-Age copper mining regions—along the eastern Arabah route turning northwards around Edom.`,
+        isMajor: false
+      },
+      {
+        id: `st-37`, num: 37, name: `Oboth`, phase: 4, phaseName: `Phase IV · Return & Edom`,
+        year: 40, month: 7, yearLabel: `Year 40, Month 7`,
+        coordsTrad: [30.85, 35.28], coordsMidian: [30.85, 35.28],
+        siteTrad: `'Ain el-Weiba or Khirbet Ghweibah`,
+        siteMidian: `'Ain el-Weiba`,
+        terrain: `Desert oasis springs east of the Arabah`,
+        scriptureRef: `Numbers 21:10–11; Numbers 33:43–44`,
+        scriptureQuote: `And the people of Israel set out and encamped at Oboth.`,
+        summary: `Well-watered station approaching the southern border of Moab.`,
+        isMajor: false
+      },
+      {
+        id: `st-38`, num: 38, name: `Iye-Abarim`, phase: 4, phaseName: `Phase IV · Return & Edom`,
+        year: 40, month: 8, yearLabel: `Year 40, Month 8`,
+        coordsTrad: [31.05, 35.64], coordsMidian: [31.05, 35.64],
+        siteTrad: `South-eastern border of Moab near Wadi al-Hasa (Brook Zered)`,
+        siteMidian: `Border of Moab near Wadi al-Hasa`,
+        terrain: `Deep canyon crossing ascending to the Transjordanian plateau`,
+        scriptureRef: `Numbers 21:11–12; Numbers 33:44–45`,
+        scriptureQuote: `And they set out from Oboth and encamped at Iye-abarim, in the wilderness that is opposite Moab, towards the sunrise.`,
+        summary: `Crossing the Brook Zered marked the exact thirty-eighth year after Kadesh-Barnea; all the fighting men of the faithless generation had now passed away (Deut. 2:14).`,
+        isMajor: false
+      },
+      {
+        id: `st-39`, num: 39, name: `Dibon-Gad`, phase: 5, phaseName: `Phase V · Transjordan & Moab`,
+        year: 40, month: 9, yearLabel: `Year 40, Months 9–10`,
+        coordsTrad: [31.48, 35.78], coordsMidian: [31.48, 35.78],
+        siteTrad: `Dhiban, north of the Arnon Gorge (Jordan)`,
+        siteMidian: `Dhiban plateau`,
+        terrain: `Fertile Transjordanian tableland and ancient oak/scrub ridges`,
+        scriptureRef: `Numbers 21:21–35; Numbers 33:45–46`,
+        scriptureQuote: `Israel captured all the cities of the Amorites and occupied them, including Heshbon and all its surrounding settlements.`,
+        summary: `Following the triumphant battles at Jahaz against King Sihon of the Amorites and at Edrei against King Og of Bashan, Israel occupied the entire plateau north of the Arnon—establishing Dibon as a major tribal stronghold.`,
+        isMajor: true,
+        battleId: `bt-4`
+      },
+      {
+        id: `st-40`, num: 40, name: `Almon-Diblathaim`, phase: 5, phaseName: `Phase V · Transjordan & Moab`,
+        year: 40, month: 10, yearLabel: `Year 40, Month 10`,
+        coordsTrad: [31.66, 35.86], coordsMidian: [31.66, 35.86],
+        siteTrad: `Khirbet Deleilat esh-Sherqiyeh or Nitl`,
+        siteMidian: `Moabite plateau north of Dibon`,
+        terrain: `Rolling highland pasturelands`,
+        scriptureRef: `Numbers 33:46–47`,
+        scriptureQuote: `And they set out from Dibon-gad and encamped at Almon-diblathaim.`,
+        summary: `Final plateau camp before ascending the western ridge of the Abarim Mountains overlooking the Dead Sea and Jordan Rift.`,
+        isMajor: false
+      },
+      {
+        id: `st-41`, num: 41, name: `Mount Nebo (Abarim)`, phase: 5, phaseName: `Phase V · Transjordan & Moab`,
+        year: 40, month: 11, yearLabel: `Year 40, Month 11`,
+        coordsTrad: [31.77, 35.73], coordsMidian: [31.77, 35.73],
+        siteTrad: `Mount Nebo / Pisgah (Abarim Range overlooking the Jordan Valley)`,
+        siteMidian: `Mount Nebo / Abarim Range`,
+        terrain: `Limestone escarpment descending sharply into the Jordan Rift`,
+        scriptureRef: `Numbers 33:47–48; Deuteronomy 34:1–8`,
+        scriptureQuote: `Then Moses went up from the plains of Moab to Mount Nebo, to the top of Pisgah, which is opposite Jericho. And the Lord showed him all the land…`,
+        summary: `Encamped amidst the Abarim range where Moses viewed the whole expanse of the Promised Land from Gilead and Dan to the Western Sea and Jericho before his death at 120 years of age.`,
+        isMajor: true
+      },
+      {
+        id: `st-42`, num: 42, name: `Plains of Moab`, phase: 5, phaseName: `Phase V · Transjordan & Moab`,
+        year: 40, month: 12, yearLabel: `Year 40, Months 11–12`,
+        coordsTrad: [31.86, 35.61], coordsMidian: [31.86, 35.61],
+        siteTrad: `Lower Jordan Valley from Beth-jeshimoth to Abel-shittim (opposite Jericho)`,
+        siteMidian: `Plains of Moab along the Jordan River`,
+        terrain: `Warm acacia-lined river plains opposite the walled oasis of Jericho`,
+        scriptureRef: `Numbers 22:1, 31:1–12, 33:48–50`,
+        scriptureQuote: `And they encamped by the Jordan from Beth-jeshimoth as far as Abel-shittim in the plains of Moab.`,
+        summary: `The forty-second and final station of the wilderness itinerary. Here Israel fought the victorious War against Midian, Moses delivered his farewell addresses in Deuteronomy, and Joshua assumed command to cross the Jordan into Canaan.`,
+        isMajor: true,
+        battleId: `bt-6`
+      }
+    ];
+
+    // =========================================================================
+    // APP STATE & PERSISTENCE
+    // =========================================================================
+    const DEFAULT_STATE = {
+      currentYear: 1,
+      currentMonth: 3,
+      routeMode: `traditional`, // 'traditional' | 'midian' | 'compare'
+      markerFilter: `all`,      // 'all' | 'key' | 'battles'
+      fogEnabled: true,
+      selectedType: `station`,  // 'station' | 'battle'
+      selectedId: `st-12`
+    };
+
+    let appState = Object.assign({}, DEFAULT_STATE);
+    let playTimer = null;
+    let map = null;
+    let layerGroups = {
+      coastline: null,
+      rivers: null,
+      terrainSvgLayer: null,
+      routes: null,
+      markers: null,
+      fogLayer: null
+    };
+    let cssTokens = {};
+
+    function readCssTokens() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (name) => s.getPropertyValue(name).trim();
+      cssTokens = {
+        sea: get(`--map-sea`),
+        seaWave: get(`--map-sea-wave`),
+        land: get(`--map-land`),
+        coast: get(`--map-coast`),
+        desert: get(`--map-desert`),
+        dune: get(`--map-dune`),
+        hill: get(`--map-hill`),
+        mountain: get(`--map-mountain`),
+        mountainShadow: get(`--map-mountain-shadow`),
+        mountainPeak: get(`--map-mountain-peak`),
+        burntPeak: get(`--map-burnt-peak`),
+        wadi: get(`--map-wadi`),
+        river: get(`--map-river`),
+        oasis: get(`--map-oasis`),
+        forest: get(`--map-forest`),
+        forestDeep: get(`--map-forest-deep`),
+        regionText: get(`--map-region-text`),
+        fog: get(`--map-fog`),
+        fogEdge: get(`--map-fog-edge`),
+        maskBlack: get(`--mask-black`),
+        maskWhite: get(`--mask-white`),
+        routeTrad: get(`--data-1`),
+        routeMidian: get(`--data-2`),
+        routeLocked: get(`--data-context`),
+        primary: get(`--primary`),
+        tertiary: get(`--tertiary`),
+        error: get(`--error`)
+      };
+    }
+
+    function timeValue(year, month) {
+      return (year - 1) * 12 + month;
+    }
+
+    function isUnlocked(item) {
+      if (!appState.fogEnabled) return true;
+      return timeValue(item.year, item.month) <= timeValue(appState.currentYear, appState.currentMonth);
+    }
+
+    function getUnlockedStations() {
+      return STATIONS.filter(s => isUnlocked(s));
+    }
+
+    function getUnlockedBattles() {
+      return BATTLES.filter(b => isUnlocked(b));
+    }
+
+    async function saveState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (e) {
+        // Ignore persistence failure silently
+      }
+    }
+
+    // =========================================================================
+    // CUSTOM BRONZE-AGE TERRAIN + FOG-OF-WAR SVG LEAFLET LAYER
+    // =========================================================================
+    function createBronzeAgeOverlayLayer() {
+      const TerrainLayer = L.Layer.extend({
+        onAdd: function (targetMap) {
+          this._map = targetMap;
+          const pane = targetMap.getPane(`overlayPane`);
+          this._svg = document.createElementNS(`http://www.w3.org/2000/svg`, `svg`);
+          this._svg.setAttribute(`class`, `leaflet-zoom-hide bronze-terrain-svg`);
+          this._svg.style.pointerEvents = `none`;
+          pane.appendChild(this._svg);
+
+          targetMap.on(`moveend zoomend viewreset`, this._update, this);
+          this._update();
+        },
+        onRemove: function (targetMap) {
+          targetMap.off(`moveend zoomend viewreset`, this._update, this);
+          if (this._svg && this._svg.parentNode) {
+            this._svg.parentNode.removeChild(this._svg);
+          }
+        },
+        _pt: function (lat, lng) {
+          return this._map.latLngToLayerPoint([lat, lng]);
+        },
+        _update: function () {
+          if (!this._map || !this._svg) return;
+          const size = this._map.getSize();
+          const pad = 260;
+          const topLeft = this._map.containerPointToLayerPoint([-pad, -pad]);
+          const w = size.x + pad * 2;
+          const h = size.y + pad * 2;
+
+          L.DomUtil.setPosition(this._svg, topLeft);
+          this._svg.setAttribute(`width`, w);
+          this._svg.setAttribute(`height`, h);
+          this._svg.setAttribute(`viewBox`, `${topLeft.x} ${topLeft.y} ${w} ${h}`);
+
+          const zoom = this._map.getZoom();
+          const scale = Math.pow(2, zoom - 6.5);
+          const clampScale = Math.max(0.65, Math.min(2.2, scale));
+
+          const p = (lat, lng) => this._pt(lat, lng);
+          const polyPts = (coords) => coords.map(c => {
+            const pt = p(c[0], c[1]);
+            return `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+          }).join(` `);
+
+          const pathD = (coords) => coords.map((c, idx) => {
+            const pt = p(c[0], c[1]);
+            return `${idx === 0 ? `M` : `L`}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+          }).join(` `);
+
+          let html = `<defs>
+            <radialGradient id="fogCutoutGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="58%" stop-color="${cssTokens.maskBlack}" stop-opacity="1"/>
+              <stop offset="85%" stop-color="${cssTokens.maskBlack}" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="${cssTokens.maskBlack}" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="desertWashGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="${cssTokens.desert}" stop-opacity="0.72"/>
+              <stop offset="100%" stop-color="${cssTokens.desert}" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="forestWashGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="${cssTokens.forest}" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="${cssTokens.forest}" stop-opacity="0"/>
+            </radialGradient>
+          </defs>`;
+
+          // 1. Desert & Dune Biome Washes
+          const deserts = [
+            { lat: 30.35, lng: 32.95, rx: 105, ry: 55 }, // Shur / Northern Dune Sheet
+            { lat: 29.75, lng: 33.75, rx: 115, ry: 75 }, // Tih / Wilderness of Paran
+            { lat: 30.55, lng: 34.45, rx: 75, ry: 55 },  // Wilderness of Zin
+            { lat: 28.55, lng: 35.65, rx: 115, ry: 85 }, // Midian / NW Arabian Desert
+            { lat: 30.80, lng: 36.25, rx: 95, ry: 110 }  // Eastern Syro-Arabian Steppe
+          ];
+          deserts.forEach(d => {
+            const pt = p(d.lat, d.lng);
+            html += `<ellipse cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" rx="${(d.rx * clampScale).toFixed(1)}" ry="${(d.ry * clampScale).toFixed(1)}" fill="url(#desertWashGrad)"/>`;
+          });
+
+          // 2. Ancient Forests & Scrubland (Nile Delta, Gilead, Bashan, Coastal Sharon/Carmel)
+          const forests = [
+            { lat: 30.92, lng: 31.45, rx: 75, ry: 48, trees: 14 }, // Nile Delta / Goshen
+            { lat: 32.32, lng: 35.78, rx: 52, ry: 55, trees: 13 }, // Forests of Gilead
+            { lat: 32.78, lng: 35.98, rx: 62, ry: 42, trees: 12 }, // Oak woods of Bashan
+            { lat: 32.35, lng: 35.02, rx: 38, ry: 52, trees: 9 },  // Carmel / Sharon scrubland
+            { lat: 31.80, lng: 35.12, rx: 32, ry: 45, trees: 8 }   // Judean hill scrub
+          ];
+          forests.forEach((f, fi) => {
+            const pt = p(f.lat, f.lng);
+            html += `<ellipse cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" rx="${(f.rx * clampScale).toFixed(1)}" ry="${(f.ry * clampScale).toFixed(1)}" fill="url(#forestWashGrad)"/>`;
+            for (let t = 0; t < f.trees; t++) {
+              const ang = (t * 2.399) + fi;
+              const dist = Math.sqrt((t + 0.5) / f.trees);
+              const tx = pt.x + Math.cos(ang) * f.rx * 0.68 * dist * clampScale;
+              const ty = pt.y + Math.sin(ang) * f.ry * 0.68 * dist * clampScale;
+              const r = (3.6 + (t % 3) * 1.1) * Math.min(1.4, clampScale);
+              html += `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${r.toFixed(1)}" fill="${t % 2 === 0 ? cssTokens.forest : cssTokens.forestDeep}" fill-opacity="0.48"/>`;
+            }
+          });
+
+          // 3. Illustrative Sand Dune Ripples
+          const duneClusters = [
+            [30.52, 32.85], [30.38, 33.15], [30.65, 33.42], [29.85, 33.35],
+            [29.55, 33.95], [29.25, 34.18], [28.78, 35.85], [28.35, 35.65],
+            [29.65, 35.85], [30.25, 36.15], [31.25, 36.25]
+          ];
+          duneClusters.forEach(([lat, lng]) => {
+            const pt = p(lat, lng);
+            const s = 11 * clampScale;
+            html += `<path d="M${(pt.x - s).toFixed(1)},${pt.y.toFixed(1)} Q${(pt.x - s * 0.45).toFixed(1)},${(pt.y - s * 0.42).toFixed(1)} ${pt.x.toFixed(1)},${pt.y.toFixed(1)} T${(pt.x + s).toFixed(1)},${pt.y.toFixed(1)}" fill="none" stroke="${cssTokens.dune}" stroke-width="${(1.35 * Math.min(1.3, clampScale)).toFixed(1)}" stroke-linecap="round" opacity="0.85"/>`;
+            html += `<path d="M${(pt.x - s * 0.7).toFixed(1)},${(pt.y + s * 0.45).toFixed(1)} Q${(pt.x - s * 0.25).toFixed(1)},${(pt.y + s * 0.15).toFixed(1)} ${(pt.x + s * 0.2).toFixed(1)},${(pt.y + s * 0.45).toFixed(1)} T${(pt.x + s * 0.9).toFixed(1)},${(pt.y + s * 0.45).toFixed(1)}" fill="none" stroke="${cssTokens.dune}" stroke-width="${(1.1 * Math.min(1.3, clampScale)).toFixed(1)}" stroke-linecap="round" opacity="0.65"/>`;
+          });
+
+          // 4. Inland Seas & Bronze-Age Water Bodies (Dead Sea, Sea of Galilee, Bitter Lakes, Nile Delta Channels, Rivers)
+          const deadSeaCoords = [
+            [31.76, 35.51], [31.72, 35.58], [31.52, 35.56], [31.28, 35.54],
+            [31.12, 35.46], [31.08, 35.37], [31.22, 35.34], [31.48, 35.39], [31.68, 35.46]
+          ];
+          html += `<polygon points="${polyPts(deadSeaCoords)}" fill="${cssTokens.sea}" stroke="${cssTokens.coast}" stroke-width="1.2"/>`;
+
+          const galileeCoords = [
+            [32.89, 35.58], [32.86, 35.64], [32.75, 35.63], [32.71, 35.57], [32.79, 35.52]
+          ];
+          html += `<polygon points="${polyPts(galileeCoords)}" fill="${cssTokens.sea}" stroke="${cssTokens.coast}" stroke-width="1.1"/>`;
+
+          const bitterLakesCoords = [
+            [30.38, 32.35], [30.32, 32.42], [30.18, 32.48], [30.15, 32.39], [30.27, 32.32]
+          ];
+          html += `<polygon points="${polyPts(bitterLakesCoords)}" fill="${cssTokens.sea}" stroke="${cssTokens.coast}" stroke-width="1"/>`;
+
+          // Rivers: Nile Branches, Jordan, Yarmouk, Jabbok, Arnon, Zered
+          const rivers = [
+            [[29.95, 31.25], [30.25, 31.18], [30.55, 31.42], [30.85, 31.72], [31.08, 32.15]], // Pelusiac Nile Branch
+            [[30.25, 31.18], [30.65, 31.10], [31.15, 31.22], [31.45, 31.20]],                   // Damietta Nile Branch
+            [[33.25, 35.62], [32.89, 35.60]],                                                   // Upper Jordan
+            [[32.71, 35.57], [32.48, 35.56], [32.15, 35.54], [31.92, 35.55], [31.76, 35.54]],  // Lower Jordan
+            [[32.30, 36.05], [32.20, 35.82], [32.12, 35.55]],                                   // Jabbok
+            [[31.42, 36.12], [31.46, 35.80], [31.47, 35.56]],                                   // Arnon
+            [[30.92, 35.95], [31.00, 35.68], [31.07, 35.47]]                                    // Brook Zered
+          ];
+          rivers.forEach(r => {
+            html += `<path d="${pathD(r)}" fill="none" stroke="${cssTokens.river}" stroke-width="${(2.1 * Math.min(1.4, clampScale)).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+          });
+
+          // 5. Ancient Wadis (Dashed dry riverbeds)
+          const wadis = [
+            [[30.52, 31.65], [30.55, 32.02], [30.56, 32.30]], // Wadi Tumilat
+            [[29.36, 33.22], [29.28, 33.00], [29.22, 32.91]], // Wadi Gharandel
+            [[28.56, 33.88], [28.62, 33.65], [28.72, 33.32]], // Wadi Feiran
+            [[29.42, 33.92], [29.22, 34.35], [29.03, 34.67]], // Wadi Watir
+            [[30.15, 34.05], [30.65, 34.42], [31.12, 34.02]]  // Wadi el-Arish / Kadesh drainage
+          ];
+          wadis.forEach(w => {
+            html += `<path d="${pathD(w)}" fill="none" stroke="${cssTokens.wadi}" stroke-width="${(1.5 * Math.min(1.3, clampScale)).toFixed(1)}" stroke-dasharray="4 4" stroke-linecap="round"/>`;
+          });
+
+          // 6. Oases (Palms + Emerald Water Pools)
+          const oases = [
+            { lat: 29.28, lng: 33.00, name: `Elim` },
+            { lat: 28.56, lng: 34.83, name: `Tayyeb al-Ism` },
+            { lat: 30.65, lng: 34.42, name: `Kadesh` },
+            { lat: 30.63, lng: 35.49, name: `Punon` },
+            { lat: 31.87, lng: 35.45, name: `Jericho` }
+          ];
+          oases.forEach(o => {
+            const pt = p(o.lat, o.lng);
+            const r = 6.5 * Math.min(1.3, clampScale);
+            html += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${cssTokens.oasis}" fill-opacity="0.28" stroke="${cssTokens.oasis}" stroke-width="1"/>`;
+          });
+
+          // 7. Illustrative Mountain Ranges & Named Key Peaks (Jabal Musa, Jabal al-Lawz, Mount Hor, Mount Nebo, Mount Hermon, Mount Seir)
+          const mountainRanges = [
+            // Southern Sinai Massif
+            [[28.68, 33.72], [28.58, 33.86], [28.539, 33.975], [28.44, 34.08], [28.35, 33.92], [28.72, 34.12]],
+            // Midian Mountains (NW Arabia)
+            [[28.92, 35.22], [28.75, 35.30], [28.654, 35.385], [28.50, 35.44], [28.32, 35.36], [28.15, 35.42]],
+            // Mount Seir / Edom Escarpment
+            [[30.72, 35.56], [30.48, 35.50], [30.32, 35.42], [30.08, 35.38], [29.82, 35.30]],
+            // Abarim / Moab Range
+            [[31.86, 35.72], [31.77, 35.73], [31.58, 35.74], [31.32, 35.72]],
+            // Judean Hill Country
+            [[31.88, 35.18], [31.65, 35.15], [31.42, 35.10], [31.20, 35.02]],
+            // Mount Hermon & Anti-Lebanon
+            [[33.42, 35.85], [33.28, 35.72], [33.15, 35.92]]
+          ];
+
+          mountainRanges.forEach(range => {
+            range.forEach(([lat, lng], idx) => {
+              const pt = p(lat, lng);
+              const mw = (13 + (idx % 2) * 3) * Math.min(1.35, clampScale);
+              const mh = (11 + (idx % 2) * 2.5) * Math.min(1.35, clampScale);
+              html += `<polygon points="${pt.x.toFixed(1)},${(pt.y - mh).toFixed(1)} ${(pt.x - mw).toFixed(1)},${(pt.y + mh * 0.45).toFixed(1)} ${pt.x.toFixed(1)},${(pt.y + mh * 0.45).toFixed(1)}" fill="${cssTokens.mountain}" opacity="0.82"/>`;
+              html += `<polygon points="${pt.x.toFixed(1)},${(pt.y - mh).toFixed(1)} ${pt.x.toFixed(1)},${(pt.y + mh * 0.45).toFixed(1)} ${(pt.x + mw).toFixed(1)},${(pt.y + mh * 0.45).toFixed(1)}" fill="${cssTokens.mountainShadow}" opacity="0.72"/>`;
+            });
+          });
+
+          // Named Hero Peaks
+          const heroPeaks = [
+            { lat: 28.539, lng: 33.975, label: `Jabal Musa (Sinai)`, burnt: false, dy: 24 },
+            { lat: 28.654, lng: 35.385, label: `Jabal al-Lawz / Maqla`, burnt: true, dy: 24 },
+            { lat: 30.32, lng: 35.42, label: `Mount Hor`, burnt: false, dy: 22 },
+            { lat: 31.77, lng: 35.73, label: `Mount Nebo`, burnt: false, dy: -18 },
+            { lat: 33.36, lng: 35.85, label: `Mount Hermon`, burnt: false, dy: 22 }
+          ];
+          heroPeaks.forEach(pk => {
+            const pt = p(pk.lat, pk.lng);
+            const mw = 17 * Math.min(1.35, clampScale);
+            const mh = 15 * Math.min(1.35, clampScale);
+            html += `<polygon points="${pt.x.toFixed(1)},${(pt.y - mh).toFixed(1)} ${(pt.x - mw).toFixed(1)},${(pt.y + mh * 0.45).toFixed(1)} ${pt.x.toFixed(1)},${(pt.y + mh * 0.45).toFixed(1)}" fill="${pk.burnt ? cssTokens.burntPeak : cssTokens.mountain}" stroke="${cssTokens.mountainShadow}" stroke-width="0.8"/>`;
+            html += `<polygon points="${pt.x.toFixed(1)},${(pt.y - mh).toFixed(1)} ${pt.x.toFixed(1)},${(pt.y + mh * 0.45).toFixed(1)} ${(pt.x + mw).toFixed(1)},${(pt.y + mh * 0.45).toFixed(1)}" fill="${pk.burnt ? cssTokens.burntPeak : cssTokens.mountainShadow}"/>`;
+            if (!pk.burnt) {
+              html += `<polygon points="${pt.x.toFixed(1)},${(pt.y - mh).toFixed(1)} ${(pt.x - mw * 0.28).toFixed(1)},${(pt.y - mh * 0.42).toFixed(1)} ${(pt.x + mw * 0.28).toFixed(1)},${(pt.y - mh * 0.42).toFixed(1)}" fill="${cssTokens.mountainPeak}" opacity="0.88"/>`;
+            }
+            html += `<text x="${pt.x.toFixed(1)}" y="${(pt.y + pk.dy).toFixed(1)}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="${(12 * Math.min(1.2, clampScale)).toFixed(1)}" font-weight="700" font-style="italic" fill="${cssTokens.mountainShadow}">${pk.label}</text>`;
+          });
+
+          // 8. Ancient Regional Labels (No modern country names or borders)
+          const regions = [
+            { lat: 30.85, lng: 31.65, text: `GOSHEN`, size: 11 },
+            { lat: 30.35, lng: 32.95, text: `WILDERNESS OF SHUR`, size: 10 },
+            { lat: 29.55, lng: 33.75, text: `WILDERNESS OF PARAN`, size: 11 },
+            { lat: 30.65, lng: 34.85, text: `ZIN & NEGEV`, size: 10 },
+            { lat: 28.42, lng: 35.82, text: `LAND OF MIDIAN`, size: 11 },
+            { lat: 30.25, lng: 35.82, text: `EDOM`, size: 11 },
+            { lat: 31.32, lng: 35.95, text: `MOAB`, size: 11 },
+            { lat: 32.25, lng: 36.12, text: `AMORITES · GILEAD`, size: 10 },
+            { lat: 32.85, lng: 36.22, text: `BASHAN`, size: 11 },
+            { lat: 31.95, lng: 34.95, text: `CANAAN`, size: 12 },
+            { lat: 32.35, lng: 33.25, text: `THE GREAT SEA`, size: 11, sea: true }
+          ];
+          regions.forEach(reg => {
+            const pt = p(reg.lat, reg.lng);
+            html += `<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="${(reg.size * Math.min(1.18, clampScale)).toFixed(1)}" font-weight="700" letter-spacing="2.2" fill="${reg.sea ? cssTokens.coast : cssTokens.regionText}" opacity="${reg.sea ? 0.65 : 0.72}">${reg.text}</text>`;
+          });
+
+          // 9. Bronze-Age Fog-of-War Mask
+          if (appState.fogEnabled) {
+            const unlockedStations = getUnlockedStations();
+            const unlockedBattles = getUnlockedBattles();
+            const radiusPx = 54 * clampScale;
+            let maskCutouts = ``;
+
+            unlockedStations.forEach(st => {
+              if (appState.routeMode === `traditional` || appState.routeMode === `compare`) {
+                const pt = p(st.coordsTrad[0], st.coordsTrad[1]);
+                maskCutouts += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${radiusPx.toFixed(1)}" fill="url(#fogCutoutGrad)"/>`;
+              }
+              if (appState.routeMode === `midian` || appState.routeMode === `compare`) {
+                const pt = p(st.coordsMidian[0], st.coordsMidian[1]);
+                maskCutouts += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${radiusPx.toFixed(1)}" fill="url(#fogCutoutGrad)"/>`;
+              }
+            });
+            unlockedBattles.forEach(bt => {
+              if (appState.routeMode === `traditional` || appState.routeMode === `compare`) {
+                const pt = p(bt.coordsTrad[0], bt.coordsTrad[1]);
+                maskCutouts += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${(radiusPx * 1.15).toFixed(1)}" fill="url(#fogCutoutGrad)"/>`;
+              }
+              if (appState.routeMode === `midian` || appState.routeMode === `compare`) {
+                const pt = p(bt.coordsMidian[0], bt.coordsMidian[1]);
+                maskCutouts += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${(radiusPx * 1.15).toFixed(1)}" fill="url(#fogCutoutGrad)"/>`;
+              }
+            });
+
+            html += `<defs>
+              <mask id="wildernessFogMask" maskContentUnits="userSpaceOnUse">
+                <rect x="${topLeft.x}" y="${topLeft.y}" width="${w}" height="${h}" fill="${cssTokens.maskWhite}"/>
+                ${maskCutouts}
+              </mask>
+            </defs>
+            <rect x="${topLeft.x}" y="${topLeft.y}" width="${w}" height="${h}" fill="${cssTokens.fog}" fill-opacity="0.78" mask="url(#wildernessFogMask)"/>`;
+          }
+
+          // 10. Cartographic Compass Rose in Mediterranean Sea corner
+          const compPt = p(32.55, 31.65);
+          const cr = 22;
+          html += `<g transform="translate(${compPt.x.toFixed(1)}, ${compPt.y.toFixed(1)})" opacity="0.72">
+            <circle cx="0" cy="0" r="${cr}" fill="none" stroke="${cssTokens.coast}" stroke-width="1"/>
+            <circle cx="0" cy="0" r="${cr - 4}" fill="none" stroke="${cssTokens.coast}" stroke-width="0.6" stroke-dasharray="2 2"/>
+            <polygon points="0,-${cr + 5} 4,-4 0,0 -4,-4" fill="${cssTokens.primary}"/>
+            <polygon points="0,${cr + 5} 4,4 0,0 -4,4" fill="${cssTokens.coast}"/>
+            <polygon points="${cr + 5},0 4,4 0,0 4,-4" fill="${cssTokens.coast}"/>
+            <polygon points="-${cr + 5},0 -4,4 0,0 -4,-4" fill="${cssTokens.coast}"/>
+            <text x="0" y="-${cr + 9}" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="700" fill="${cssTokens.coast}">N</text>
+          </g>`;
+
+          this._svg.innerHTML = html;
+        }
+      });
+
+      return new TerrainLayer();
+    }
+
+    // =========================================================================
+    // MAP INITIALISATION & RENDERING
+    // =========================================================================
+    function initMap() {
+      readCssTokens();
+      const mapEl = document.getElementById(`map`);
+      if (!mapEl) return;
+
+      map = L.map(`map`, {
+        center: [30.4, 34.0],
+        zoom: 6,
+        minZoom: 5,
+        maxZoom: 9,
+        zoomControl: false,
+        scrollWheelZoom: false,
+        maxBounds: [[26.2, 29.2], [34.8, 38.4]],
+        maxBoundsViscosity: 0.7
+      });
+
+      map.attributionControl.addAttribution(`Coastlines: Natural Earth 50m (borderless Bronze-Age reconstruction)`);
+
+      layerGroups.coastline = L.layerGroup().addTo(map);
+      layerGroups.terrainSvgLayer = createBronzeAgeOverlayLayer().addTo(map);
+      layerGroups.routes = L.layerGroup().addTo(map);
+      layerGroups.markers = L.layerGroup().addTo(map);
+
+      // Load 50m Natural Earth vector world & DISSOLVE all modern country borders via topojson.merge
+      fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json`)
+        .then(r => r.json())
+        .then(topo => {
+          let mergedGeo = null;
+          try {
+            const validGeoms = topo.objects.countries.geometries.filter(g => g && g.type);
+            mergedGeo = topojson.merge(topo, validGeoms);
+          } catch (err) {
+            mergedGeo = topojson.feature(topo, topo.objects.countries);
+          }
+          L.geoJSON(mergedGeo, {
+            style: {
+              fillColor: cssTokens.land,
+              fillOpacity: 1,
+              color: cssTokens.coast,
+              weight: 1.35
+            },
+            interactive: false
+          }).addTo(layerGroups.coastline);
+
+          map.fitBounds([[27.8, 30.8], [33.4, 36.8]], { padding: [18, 18], maxZoom: 6 });
+          map.invalidateSize();
+          renderMapContent();
+        })
+        .catch(() => {
+          // Graceful fallback landmass polygon if offline
+          const fallbackLand = {
+            type: `Polygon`,
+            coordinates: [[[29, 26], [38, 26], [38, 35], [29, 35], [29, 26]]]
+          };
+          L.geoJSON(fallbackLand, {
+            style: { fillColor: cssTokens.land, fillOpacity: 1, stroke: false },
+            interactive: false
+          }).addTo(layerGroups.coastline);
+          renderMapContent();
+        });
+    }
+
+    function buildPolylinePoints(mode) {
+      const unlocked = getUnlockedStations();
+      if (unlocked.length === 0) return { unlockedPts: [], lockedPts: [] };
+
+      const getCoord = (st) => mode === `midian` ? st.coordsMidian : st.coordsTrad;
+
+      const expandSegment = (arr, isMidian) => {
+        const pts = [];
+        arr.forEach(st => {
+          // On the Midian route between Etham (#3) and Pi-Hahiroth (#4 at Nuweiba), route through central Sinai Wadi Watir
+          if (isMidian && st.num === 4) {
+            pts.push([30.18, 33.10]);
+            pts.push([29.62, 33.85]);
+            pts.push([29.18, 34.48]);
+          }
+          pts.push(getCoord(st));
+        });
+        return pts;
+      };
+
+      const unlockedPts = expandSegment(unlocked, mode === `midian`);
+      const lastUnlocked = unlocked[unlocked.length - 1];
+      const remaining = STATIONS.filter(s => s.num >= lastUnlocked.num);
+      const lockedPts = expandSegment(remaining, mode === `midian`);
+
+      return { unlockedPts, lockedPts };
+    }
+
+    function renderMapContent() {
+      if (!map || !layerGroups.routes || !layerGroups.markers) return;
+      layerGroups.routes.clearLayers();
+      layerGroups.markers.clearLayers();
+
+      // Update terrain + fog mask
+      if (layerGroups.terrainSvgLayer && layerGroups.terrainSvgLayer._update) {
+        layerGroups.terrainSvgLayer._update();
+      }
+
+      // 1. Render Routes
+      if (appState.routeMode === `traditional` || appState.routeMode === `compare`) {
+        const { unlockedPts, lockedPts } = buildPolylinePoints(`traditional`);
+        if (lockedPts.length > 1 && !appState.fogEnabled) {
+          L.polyline(lockedPts, {
+            color: cssTokens.routeLocked,
+            weight: 2,
+            dashArray: `5 6`,
+            opacity: 0.55,
+            interactive: false
+          }).addTo(layerGroups.routes);
+        }
+        if (unlockedPts.length > 1) {
+          L.polyline(unlockedPts, {
+            color: cssTokens.routeTrad,
+            weight: 3.2,
+            opacity: 0.92,
+            lineJoin: `round`,
+            interactive: false
+          }).addTo(layerGroups.routes);
+        }
+      }
+
+      if (appState.routeMode === `midian` || appState.routeMode === `compare`) {
+        const { unlockedPts, lockedPts } = buildPolylinePoints(`midian`);
+        if (lockedPts.length > 1 && !appState.fogEnabled) {
+          L.polyline(lockedPts, {
+            color: cssTokens.routeLocked,
+            weight: 2,
+            dashArray: `5 6`,
+            opacity: 0.55,
+            interactive: false
+          }).addTo(layerGroups.routes);
+        }
+        if (unlockedPts.length > 1) {
+          L.polyline(unlockedPts, {
+            color: cssTokens.routeMidian,
+            weight: 3.2,
+            dashArray: `8 5`,
+            opacity: 0.92,
+            lineJoin: `round`,
+            interactive: false
+          }).addTo(layerGroups.routes);
+        }
+      }
+
+      // 2. Render Station Markers (respecting markerFilter and fog-of-war)
+      const useMidianCoords = appState.routeMode === `midian`;
+      if (appState.markerFilter !== `battles`) {
+        STATIONS.forEach(st => {
+          const unlocked = isUnlocked(st);
+          if (!unlocked && appState.fogEnabled) return;
+          if (appState.markerFilter === `key` && !st.isMajor) return;
+
+          const drawForMode = (coords, isMidianAlt) => {
+            const isSelected = appState.selectedType === `station` && appState.selectedId === st.id;
+            const size = st.isMajor ? 22 : 17;
+            const classes = [
+              `station-pin`,
+              !st.isMajor ? `is-minor` : ``,
+              isMidianAlt ? `is-midian` : ``,
+              !unlocked ? `is-locked` : ``,
+              isSelected ? `is-selected` : ``
+            ].filter(Boolean).join(` `);
+
+            const icon = L.divIcon({
+              className: ``,
+              iconSize: [size, size],
+              iconAnchor: [size / 2, size / 2],
+              html: `<div class="${classes}" style="width:${size}px;height:${size}px;">${st.num}</div>`
+            });
+
+            const marker = L.marker(coords, {
+              icon: icon,
+              zIndexOffset: st.isMajor ? 250 : 100
+            });
+
+            const routeTag = appState.routeMode === `compare` && (st.num >= 4 && st.num <= 14)
+              ? (isMidianAlt ? ` (Midian Theory)` : ` (Sinai Route)`)
+              : ``;
+
+            marker.bindTooltip(`${st.num}. ${st.name}${routeTag}`, {
+              direction: `top`,
+              offset: [0, -10],
+              className: `map-tooltip-label`
+            });
+
+            marker.on(`click`, () => {
+              selectItem(`station`, st.id, false);
+            });
+            marker.addTo(layerGroups.markers);
+          };
+
+          if (appState.routeMode === `compare`) {
+            drawForMode(st.coordsTrad, false);
+            if (st.num >= 4 && st.num <= 14) {
+              drawForMode(st.coordsMidian, true);
+            }
+          } else {
+            drawForMode(useMidianCoords ? st.coordsMidian : st.coordsTrad, useMidianCoords);
+          }
+        });
+      }
+
+      // 3. Render the 6 Battle Markers
+      BATTLES.forEach(bt => {
+        const unlocked = isUnlocked(bt);
+        if (!unlocked && appState.fogEnabled) return;
+
+        const drawBattle = (coords) => {
+          const isSelected = appState.selectedType === `battle` && appState.selectedId === bt.id;
+          const classes = [
+            `battle-pin`,
+            bt.outcome === `Defeat` ? `is-defeat` : ``,
+            !unlocked ? `is-locked` : ``,
+            isSelected ? `is-selected` : ``
+          ].filter(Boolean).join(` `);
+
+          const icon = L.divIcon({
+            className: ``,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+            html: `<div class="${classes}"><span class="battle-pin-inner">&#9876;</span></div>`
+          });
+
+          const marker = L.marker(coords, {
+            icon: icon,
+            zIndexOffset: 500
+          });
+
+          marker.bindTooltip(`${bt.shortName} (${bt.outcome})`, {
+            direction: `top`,
+            offset: [0, -14],
+            className: `map-tooltip-label`
+          });
+
+          marker.on(`click`, () => {
+            selectItem(`battle`, bt.id, false);
+          });
+          marker.addTo(layerGroups.markers);
+        };
+
+        if (appState.routeMode === `compare`) {
+          drawBattle(bt.coordsTrad);
+          if (bt.num === 1) drawBattle(bt.coordsMidian);
+        } else {
+          drawBattle(useMidianCoords ? bt.coordsMidian : bt.coordsTrad);
+        }
+      });
+    }
+
+    // =========================================================================
+    // UI UPDATES: KPIS, DRAWER, TABLES, DIRECTORY, MILESTONES
+    // =========================================================================
+    function getPhaseLabel(year, month) {
+      const tv = timeValue(year, month);
+      if (tv <= timeValue(1, 12)) return `Phase I · Egypt to Sinai`;
+      if (tv <= timeValue(2, 5)) return `Phase II · Sinai to Kadesh`;
+      if (tv <= timeValue(39, 12)) return `Phase III · 38 Years Wandering`;
+      if (tv <= timeValue(40, 8)) return `Phase IV · Return & Edom`;
+      return `Phase V · Transjordan & Moab`;
+    }
+
+    function updateKPIs() {
+      const unlockedStations = getUnlockedStations();
+      const unlockedBattles = getUnlockedBattles();
+      const victories = unlockedBattles.filter(b => b.outcome === `Victory`).length;
+      const defeats = unlockedBattles.filter(b => b.outcome === `Defeat`).length;
+
+      const kpiStations = document.getElementById(`kpi-stations`);
+      const kpiPhase = document.getElementById(`kpi-phase`);
+      const kpiBattles = document.getElementById(`kpi-battles`);
+      const kpiRecord = document.getElementById(`kpi-record`);
+      const kpiDate = document.getElementById(`kpi-date`);
+      const kpiFog = document.getElementById(`kpi-fog-status`);
+      const kpiRoute = document.getElementById(`kpi-route`);
+      const kpiMount = document.getElementById(`kpi-mount`);
+      const statusText = document.getElementById(`map-status-text`);
+
+      if (kpiStations) kpiStations.textContent = `${unlockedStations.length} / 42`;
+      if (kpiPhase) kpiPhase.textContent = getPhaseLabel(appState.currentYear, appState.currentMonth);
+      if (kpiBattles) kpiBattles.textContent = `${unlockedBattles.length} / 6`;
+      if (kpiRecord) kpiRecord.textContent = `${victories} ${victories === 1 ? `Victory` : `Victories`} · ${defeats} ${defeats === 1 ? `Defeat` : `Defeats`}`;
+      if (kpiDate) kpiDate.textContent = `Yr ${appState.currentYear} · Mo ${appState.currentMonth}`;
+      if (kpiFog) kpiFog.textContent = appState.fogEnabled ? `Fog of War Active` : `Full Map Revealed`;
+
+      if (kpiRoute && kpiMount) {
+        if (appState.routeMode === `traditional`) {
+          kpiRoute.textContent = `Traditional Sinai`;
+          kpiMount.textContent = `Mount Sinai: Jabal Musa`;
+        } else if (appState.routeMode === `midian`) {
+          kpiRoute.textContent = `Saudi / Midian`;
+          kpiMount.textContent = `Mount Sinai: Jabal al-Lawz`;
+        } else {
+          kpiRoute.textContent = `Dual Comparison`;
+          kpiMount.textContent = `Jabal Musa vs Jabal al-Lawz`;
+        }
+      }
+
+      if (statusText && unlockedStations.length > 0) {
+        const latest = unlockedStations[unlockedStations.length - 1];
+        statusText.innerHTML = `<strong>Yr ${appState.currentYear}, Mo ${appState.currentMonth}</strong> — ${latest.name} (#${latest.num})`;
+      }
+    }
+
+    function renderDrawer() {
+      const badgesEl = document.getElementById(`drawer-badges`);
+      const titleEl = document.getElementById(`drawer-title`);
+      const subEl = document.getElementById(`drawer-subtitle`);
+      const bodyEl = document.getElementById(`drawer-body`);
+      const prevBtn = document.getElementById(`btn-drawer-prev`);
+      const nextBtn = document.getElementById(`btn-drawer-next`);
+
+      if (!badgesEl || !titleEl || !subEl || !bodyEl) return;
+
+      if (appState.selectedType === `battle`) {
+        const bt = BATTLES.find(b => b.id === appState.selectedId) || BATTLES[0];
+        const outcomeBadge = bt.outcome === `Victory`
+          ? `<span class="badge-emerald">Outcome: Victory</span>`
+          : `<span class="badge-defeat">Outcome: Defeat</span>`;
+
+        badgesEl.innerHTML = `<span class="badge-terracotta">Wilderness Battle ${bt.num} of 6</span>${outcomeBadge}`;
+        titleEl.textContent = bt.name;
+        subEl.textContent = `${bt.yearLabel} · ${bt.locationLabel}`;
+
+        const linkedStation = STATIONS.find(s => s.num === bt.stationNum);
+
+        bodyEl.innerHTML = `
+          <div class="scripture-box">
+            <p class="scripture-quote">“${bt.scriptureQuote}”</p>
+            <div class="scripture-ref">${bt.scriptureRef}</div>
+          </div>
+
+          <div class="detail-facts">
+            <div class="fact-tile">
+              <div class="fact-label">Opponent</div>
+              <div class="fact-value">${bt.opponent}</div>
+            </div>
+            <div class="fact-tile">
+              <div class="fact-label">Aggressor</div>
+              <div class="fact-value">${bt.aggressor}</div>
+            </div>
+            <div class="fact-tile is-wide">
+              <div class="fact-label">Command &amp; Forces</div>
+              <div class="fact-value">${bt.commanders}</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="fact-label" style="margin-bottom:0.35rem;">Tactical &amp; Narrative Account</div>
+            <p class="drawer-prose">${bt.tactics}</p>
+          </div>
+
+          <div>
+            <div class="fact-label" style="margin-bottom:0.35rem;">Historical Significance</div>
+            <p class="drawer-prose">${bt.significance}</p>
+          </div>
+
+          ${linkedStation ? `
+            <div style="padding-top: var(--space-xs);">
+              <button type="button" class="btn btn-emerald" onclick="selectItem('station', '${linkedStation.id}', true)">
+                Inspect Station ${linkedStation.num}: ${linkedStation.name}
+              </button>
+            </div>
+          ` : ``}
+        `;
+
+        if (prevBtn) prevBtn.disabled = bt.num <= 1;
+        if (nextBtn) nextBtn.disabled = bt.num >= 6;
+      } else {
+        const st = STATIONS.find(s => s.id === appState.selectedId) || STATIONS[0];
+        const linkedBattle = st.battleId ? BATTLES.find(b => b.id === st.battleId) : null;
+
+        badgesEl.innerHTML = `
+          <span class="badge-terracotta">Station ${st.num} of 42</span>
+          <span class="badge-emerald">${st.phaseName}</span>
+        `;
+        titleEl.textContent = st.name;
+        subEl.textContent = `${st.yearLabel}`;
+
+        const showDualSite = st.siteTrad !== st.siteMidian;
+        const locationBlock = showDualSite
+          ? `<div class="fact-tile">
+               <div class="fact-label">Traditional Sinai Site</div>
+               <div class="fact-value">${st.siteTrad}</div>
+             </div>
+             <div class="fact-tile">
+               <div class="fact-label">Saudi / Midian Proposal</div>
+               <div class="fact-value">${st.siteMidian}</div>
+             </div>`
+          : `<div class="fact-tile is-wide">
+               <div class="fact-label">Proposed Bronze-Age Location</div>
+               <div class="fact-value">${st.siteTrad}</div>
+             </div>`;
+
+        bodyEl.innerHTML = `
+          <div class="scripture-box">
+            <p class="scripture-quote">“${st.scriptureQuote}”</p>
+            <div class="scripture-ref">${st.scriptureRef}</div>
+          </div>
+
+          <div class="detail-facts">
+            ${locationBlock}
+            <div class="fact-tile is-wide">
+              <div class="fact-label">Wilderness Terrain</div>
+              <div class="fact-value">${st.terrain}</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="fact-label" style="margin-bottom:0.35rem;">Historical &amp; Scriptural Context</div>
+            <p class="drawer-prose">${st.summary}</p>
+          </div>
+
+          ${linkedBattle ? `
+            <div style="padding-top: var(--space-xs);">
+              <button type="button" class="btn btn-primary" onclick="selectItem('battle', '${linkedBattle.id}', true)">
+                Inspect Associated Battle: ${linkedBattle.name} (${linkedBattle.outcome})
+              </button>
+            </div>
+          ` : ``}
+        `;
+
+        if (prevBtn) prevBtn.disabled = st.num <= 1;
+        if (nextBtn) nextBtn.disabled = st.num >= 42;
+      }
+    }
+
+    function renderBattleMilestonesBar() {
+      const container = document.getElementById(`battle-milestones-bar`);
+      if (!container) return;
+      container.innerHTML = BATTLES.map(bt => {
+        const unlocked = isUnlocked(bt);
+        const cls = [
+          `milestone-btn`,
+          unlocked ? `is-unlocked` : ``,
+          bt.outcome === `Defeat` ? `is-defeat` : ``
+        ].filter(Boolean).join(` `);
+        return `<button type="button" class="${cls}" onclick="jumpToBattle('${bt.id}')">
+          <span>${bt.num}. ${bt.shortName}</span>
+          <span>(Yr ${bt.year})</span>
+        </button>`;
+      }).join(``);
+    }
+
+    function renderBattlesTable() {
+      const tbody = document.getElementById(`battles-table-body`);
+      if (!tbody) return;
+      tbody.innerHTML = BATTLES.map(bt => {
+        const isSelected = appState.selectedType === `battle` && appState.selectedId === bt.id;
+        const badge = bt.outcome === `Victory`
+          ? `<span class="badge-emerald">Victory</span>`
+          : `<span class="badge-defeat">Defeat</span>`;
+        return `<tr class="${isSelected ? `is-active-row` : ``}" onclick="jumpToBattle('${bt.id}')">
+          <td><strong>${bt.num}. ${bt.name}</strong></td>
+          <td>${bt.locationLabel}</td>
+          <td style="white-space:nowrap;">Yr ${bt.year}, Mo ${bt.month}</td>
+          <td>${bt.opponent}</td>
+          <td>${bt.aggressor}</td>
+          <td>${badge}</td>
+          <td style="white-space:nowrap;">${bt.scriptureRef}</td>
+        </tr>`;
+      }).join(``);
+    }
+
+    function renderStationsDirectory() {
+      const grid = document.getElementById(`stations-directory`);
+      const searchEl = document.getElementById(`search-station`);
+      const phaseEl = document.getElementById(`filter-phase`);
+      if (!grid) return;
+
+      const query = searchEl ? searchEl.value.trim().toLowerCase() : ``;
+      const phase = phaseEl ? phaseEl.value : `all`;
+
+      const filtered = STATIONS.filter(st => {
+        if (phase !== `all` && String(st.phase) !== phase) return false;
+        if (!query) return true;
+        const haystack = `${st.name} ${st.siteTrad} ${st.siteMidian} ${st.summary} ${st.scriptureRef}`.toLowerCase();
+        return haystack.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1 / -1; padding: var(--space-lg); background: var(--surface-container-low); border-radius: var(--rounded-lg); text-align:center;">
+          No stations matched your search filter. Clear the search query or select All 5 Phases to view all forty-two encampments.
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(st => {
+        const unlocked = isUnlocked(st);
+        const selected = appState.selectedType === `station` && appState.selectedId === st.id;
+        const cls = [
+          `station-card`,
+          selected ? `is-selected` : ``,
+          !unlocked ? `is-locked-card` : ``
+        ].filter(Boolean).join(` `);
+        const battleTag = st.battleId ? ` · &#9876; Battle` : ``;
+        return `<button type="button" class="${cls}" onclick="jumpToStation('${st.id}')">
+          <div class="station-card-top">
+            <span class="station-num">Station ${st.num}${battleTag}</span>
+            <span class="station-date">Yr ${st.year}, Mo ${st.month}${!unlocked ? ` · Locked` : ``}</span>
+          </div>
+          <div class="station-name">${st.name}</div>
+          <div class="station-desc">${appState.routeMode === `midian` ? st.siteMidian : st.siteTrad}</div>
+        </button>`;
+      }).join(``);
+    }
+
+    function syncControlButtons() {
+      const routeIds = {
+        traditional: `btn-route-trad`,
+        midian: `btn-route-midian`,
+        compare: `btn-route-compare`
+      };
+      Object.entries(routeIds).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute(`aria-pressed`, String(appState.routeMode === key));
+      });
+
+      const filterIds = {
+        all: `btn-filter-all`,
+        key: `btn-filter-key`,
+        battles: `btn-filter-battles`
+      };
+      Object.entries(filterIds).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute(`aria-pressed`, String(appState.markerFilter === key));
+      });
+
+      const fogBtn = document.getElementById(`btn-fog-toggle`);
+      if (fogBtn) {
+        fogBtn.setAttribute(`aria-pressed`, String(appState.fogEnabled));
+        fogBtn.textContent = appState.fogEnabled ? `Fog: On` : `Fog: Off`;
+      }
+
+      const slider = document.getElementById(`slider-year`);
+      const numInput = document.getElementById(`input-year`);
+      const monthSel = document.getElementById(`select-month`);
+      if (slider) slider.value = appState.currentYear;
+      if (numInput) numInput.value = appState.currentYear;
+      if (monthSel) monthSel.value = String(appState.currentMonth);
+    }
+
+    function refreshAll() {
+      syncControlButtons();
+      updateKPIs();
+      renderMapContent();
+      renderDrawer();
+      renderBattleMilestonesBar();
+      renderBattlesTable();
+      renderStationsDirectory();
+      saveState();
+    }
+
+    // =========================================================================
+    // INTERACTION HANDLERS (HOISTED FUNCTION DECLARATIONS)
+    // =========================================================================
+    function setRouteMode(mode) {
+      appState.routeMode = mode;
+      refreshAll();
+    }
+
+    function setMarkerFilter(filter) {
+      appState.markerFilter = filter;
+      refreshAll();
+    }
+
+    function toggleFog() {
+      appState.fogEnabled = !appState.fogEnabled;
+      refreshAll();
+    }
+
+    function syncYearFromSlider(val) {
+      const y = Math.max(1, Math.min(40, parseInt(val, 10) || 1));
+      appState.currentYear = y;
+      const numInput = document.getElementById(`input-year`);
+      if (numInput) numInput.value = y;
+      autoSelectLatestUnlocked();
+      refreshAll();
+    }
+
+    function syncYearFromNumber(val) {
+      const y = Math.max(1, Math.min(40, parseInt(val, 10) || 1));
+      appState.currentYear = y;
+      const slider = document.getElementById(`slider-year`);
+      if (slider) slider.value = y;
+      autoSelectLatestUnlocked();
+      refreshAll();
+    }
+
+    function setMonthFromSelect(val) {
+      const m = Math.max(1, Math.min(12, parseInt(val, 10) || 1));
+      appState.currentMonth = m;
+      autoSelectLatestUnlocked();
+      refreshAll();
+    }
+
+    function autoSelectLatestUnlocked() {
+      const unlocked = getUnlockedStations();
+      if (unlocked.length > 0) {
+        const last = unlocked[unlocked.length - 1];
+        appState.selectedType = `station`;
+        appState.selectedId = last.id;
+      }
+    }
+
+    function selectItem(type, id, fly) {
+      appState.selectedType = type;
+      appState.selectedId = id;
+      const item = type === `battle`
+        ? BATTLES.find(b => b.id === id)
+        : STATIONS.find(s => s.id === id);
+
+      if (item && !isUnlocked(item) && appState.fogEnabled) {
+        appState.currentYear = item.year;
+        appState.currentMonth = item.month;
+      }
+
+      if (fly && item && map) {
+        const coords = appState.routeMode === `midian` ? item.coordsMidian : item.coordsTrad;
+        map.flyTo(coords, Math.max(map.getZoom(), 7), { duration: 0.6 });
+      }
+      refreshAll();
+    }
+
+    function jumpToBattle(battleId) {
+      const bt = BATTLES.find(b => b.id === battleId);
+      if (!bt) return;
+      if (!isUnlocked(bt)) {
+        appState.currentYear = bt.year;
+        appState.currentMonth = bt.month;
+      }
+      selectItem(`battle`, battleId, true);
+    }
+
+    function jumpToStation(stationId) {
+      const st = STATIONS.find(s => s.id === stationId);
+      if (!st) return;
+      if (!isUnlocked(st)) {
+        appState.currentYear = st.year;
+        appState.currentMonth = st.month;
+      }
+      selectItem(`station`, stationId, true);
+    }
+
+    function navigateSelected(delta) {
+      if (appState.selectedType === `battle`) {
+        const current = BATTLES.find(b => b.id === appState.selectedId);
+        const nextNum = (current ? current.num : 1) + delta;
+        const target = BATTLES.find(b => b.num === nextNum);
+        if (target) jumpToBattle(target.id);
+      } else {
+        const current = STATIONS.find(s => s.id === appState.selectedId);
+        const nextNum = (current ? current.num : 1) + delta;
+        const target = STATIONS.find(s => s.num === nextNum);
+        if (target) jumpToStation(target.id);
+      }
+    }
+
+    function stepTimeline(delta) {
+      const unlocked = getUnlockedStations();
+      const currentNum = unlocked.length > 0 ? unlocked[unlocked.length - 1].num : 1;
+      const targetNum = Math.max(1, Math.min(42, currentNum + delta));
+      const target = STATIONS.find(s => s.num === targetNum);
+      if (target) {
+        appState.currentYear = target.year;
+        appState.currentMonth = target.month;
+        selectItem(`station`, target.id, true);
+      }
+    }
+
+    function togglePlay() {
+      const label = document.getElementById(`play-label`);
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        if (label) label.textContent = `Play Journey`;
+        return;
+      }
+
+      if (timeValue(appState.currentYear, appState.currentMonth) >= timeValue(40, 12)) {
+        appState.currentYear = 1;
+        appState.currentMonth = 1;
+        appState.fogEnabled = true;
+      }
+
+      if (label) label.textContent = `Pause`;
+      playTimer = setInterval(() => {
+        const unlocked = getUnlockedStations();
+        const curNum = unlocked.length > 0 ? unlocked[unlocked.length - 1].num : 0;
+        if (curNum >= 42) {
+          clearInterval(playTimer);
+          playTimer = null;
+          if (label) label.textContent = `Play Journey`;
+          return;
+        }
+        const nextStation = STATIONS[curNum];
+        if (nextStation) {
+          appState.currentYear = nextStation.year;
+          appState.currentMonth = nextStation.month;
+          appState.selectedType = nextStation.battleId ? `battle` : `station`;
+          appState.selectedId = nextStation.battleId ? nextStation.battleId : nextStation.id;
+          refreshAll();
+        }
+      }, 950);
+    }
+
+    function unlockAllJourney() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        const label = document.getElementById(`play-label`);
+        if (label) label.textContent = `Play Journey`;
+      }
+      appState.currentYear = 40;
+      appState.currentMonth = 12;
+      appState.fogEnabled = false;
+      appState.selectedType = `station`;
+      appState.selectedId = `st-42`;
+      refreshAll();
+      resetMapView();
+    }
+
+    function resetExpeditionStart() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        const label = document.getElementById(`play-label`);
+        if (label) label.textContent = `Play Journey`;
+      }
+      appState.currentYear = 1;
+      appState.currentMonth = 1;
+      appState.fogEnabled = true;
+      appState.selectedType = `station`;
+      appState.selectedId = `st-1`;
+      refreshAll();
+      if (map) {
+        map.flyTo([30.65, 32.1], 7, { duration: 0.6 });
+      }
+    }
+
+    function zoomMapIn() {
+      if (map) map.zoomIn();
+    }
+
+    function zoomMapOut() {
+      if (map) map.zoomOut();
+    }
+
+    function fitUnlockedBounds() {
+      if (!map) return;
+      const unlocked = getUnlockedStations();
+      if (unlocked.length === 0) return;
+      const pts = [];
+      unlocked.forEach(s => {
+        if (appState.routeMode !== `midian`) pts.push(s.coordsTrad);
+        if (appState.routeMode !== `traditional`) pts.push(s.coordsMidian);
+      });
+      if (pts.length === 1) {
+        map.flyTo(pts[0], 7, { duration: 0.5 });
+      } else {
+        map.fitBounds(L.latLngBounds(pts), { padding: [45, 45], maxZoom: 7 });
+      }
+    }
+
+    function resetMapView() {
+      if (!map) return;
+      map.fitBounds([[27.8, 30.8], [33.4, 36.8]], { padding: [18, 18], maxZoom: 6 });
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    async function bootstrapApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appState = Object.assign({}, DEFAULT_STATE, saved);
+          }
+        }
+      } catch (e) {
+        // Proceed with defaults
+      }
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      initMap();
+      refreshAll();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+          window.notebookAppApi.notifyAppReady();
+        }
+      } catch (e) {
+        // Ignore outside host
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, bootstrapApp);
+  </script>
+</body>
+</html>

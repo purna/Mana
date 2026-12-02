@@ -465,6 +465,15 @@
 
   let groundCanvas = null, tileSize = 24, ox = 0, oy = 0;
 
+  /* Geometry is derived from the live canvas rect, so click mapping stays
+   * correct even before the first RAF frame lays the field out. */
+  function geo() {
+    const r = canvas.getBoundingClientRect();
+    const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    const t = Math.max(8, Math.floor(Math.min(w, h - 8) / N));
+    return { tile: t, ox: Math.floor((w - t * N) / 2), oy: Math.floor((h - 8 - t * N) / 2) + 8, rx: r.left, ry: r.top };
+  }
+
   function buildGround() {
     const c = document.createElement('canvas');
     c.width = c.height = N * 24;
@@ -487,10 +496,9 @@
   function draw(ts) {
     if (!sim) return;
     // Fit the square field into the canvas.
-    const w = canvas.width / devicePixelRatio, h = canvas.height / devicePixelRatio;
-    tileSize = Math.floor(Math.min(w, h - 8) / N);
-    ox = Math.floor((w - tileSize * N) / 2);
-    oy = Math.floor((h - 8 - tileSize * N) / 2) + 8;
+    const G2 = geo();
+    const w = canvas.getBoundingClientRect().width, h = canvas.getBoundingClientRect().height;
+    tileSize = G2.tile; ox = G2.ox; oy = G2.oy;
     ctx.save();
     ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
     ctx.fillStyle = '#2a2018'; ctx.fillRect(0, 0, w, h);
@@ -652,8 +660,8 @@
   /* ------------------------------ input ------------------------------- */
 
   function canvasPoint(ev) {
-    const r = canvas.getBoundingClientRect();
-    const x = Math.floor((ev.clientX - r.left - ox) / tileSize), y = Math.floor((ev.clientY - r.top - oy) / tileSize);
+    const G2 = geo();
+    const x = Math.floor((ev.clientX - G2.rx - G2.ox) / G2.tile), y = Math.floor((ev.clientY - G2.ry - G2.oy) / G2.tile);
     return [x, y];
   }
   canvasMove = ev => { hover = canvasPoint(ev); };
@@ -668,7 +676,6 @@
       say('Deploy in the border ring — the foe musters inside.');
       return;
     }
-    if (!sim.warn && opts.mode === 'defend' && sim.waves.length && sim.t < 1) { /* deploy anytime */ }
     const cost = T[tool].c;
     if (sim.res < cost) { say('Not enough reserve points (' + Math.floor(sim.res) + ')'); return; }
     sim.res -= cost;
@@ -898,6 +905,7 @@
     _sim: () => sim,
     _advance: dt => { if (sim && !sim.over && !sim.paused) step(dt); },
     _done: () => ended,
+    _proj: () => geo(),
     /** Simple campaign briefing dialog; cb(win) fires. */
     briefing(cfg, cb) {
       ensureDom();

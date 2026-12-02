@@ -241,11 +241,42 @@ Build success is not proof of mobile usability or balanced survival.
 5. **Simplify the evening.** Introduce faith choices progressively, combine redundant panels, and make food eaten / surplus sold / waste / health change explicit in one summary.
 6. **Protect progression.** Snapshot pickups and randomness; add save migration/versioning and round-trip regression coverage.
 7. **Add longer-term purpose.** Consider a seven-day expedition milestone and household/camp improvements. No upgrades, crafting or campaign promises are committed yet.
+8. **Design and playtest worker-assignment gathering** (section 12). The idle/assignment layer changes the core loop, so it needs its own prototype pass before any further balancing of drains and quotas.
 
-## 12. Change record
+## 12. Worker-assignment gathering — planned, not shipped
+
+**Status: design proposal.** Nothing in this section is implemented. The intent is a Cookie-Clicker-style assignment layer on top of the survival loop: instead of only hand-gathering, the player assigns people to resources and then watches them work.
+
+> Recorded discrepancy: the section 1 scope line still names `Prototypes/Mana_v1/`, but the active playable build containing the “Gathered today” panel, waterskin and wood/stone economy is the isometric edition `v3/index.html`. The scope line should be corrected when this feature lands.
+
+### Core concept
+
+- **Assign people, not clicks.** The player assigns household members / camp citizens to gather roles: **manna, water, wood, stone**. Each assigned worker continuously produces a small rate of that resource per tick, in the spirit of Cookie Clicker's buildings-per-second model.
+- **Doubling up.** Assigning a second (and further) worker to the same resource stacks additional rate. Whether stacking is linear or has diminishing returns is an open balance question; linear is the default assumption until playtesting.
+- **Visible work.** Assigned workers visibly walk to the matching resource node (acacia grove, boulder, water source, manna field), play a gather animation, and carry the amount back to the store. The “Gathered today” panel remains the readout of what arrives.
+- **Depletion and restraint.** Resource nodes are finite: wood regrows slowly, stone does not regrow (matching the existing v3 node rules), and water sources have a limited daily yield. Over-assigning workers drains nodes faster than they recover. A depleted node means assigned workers idle — the rate does not silently fall to a trickle; the player sees the shortage.
+- **Unhappiness.** Working a depleted or over-drawn resource makes people unhappy: murmuring rises, faith penalties accrue, and the existing obedience ladder (Optimal Order → Open Rebellion) shifts toward unrest. Gathering within what the land can sustain keeps the camp content. This makes “how many people should I assign?” the central restraint decision, echoing the Exodus manna rule: take what is needed, not all that is possible.
+
+### Relationship to existing systems
+
+- Worker gathering supplements, and may eventually replace, hand-gathering as the primary food source; the player still decides quotas, reservation and market trades. The existing quota / surplus / waste accounting stays unchanged.
+- Unhappiness feeds the existing murmurer trait, faith statistics and Golden Calf progression rather than introducing a separate happiness meter, unless playtesting shows a visible meter is needed.
+- Build costs (tents, sentry posts, watchtowers) become the wood/stone sink that justifies assignment beyond bare survival.
+
+### Open questions
+
+- Rates per worker per resource, and whether stacking has diminishing returns.
+- Whether water assignment draws from the same limited node yield the player drinks from.
+- Whether manual player gathering remains competitive or becomes the early-game-only phase.
+- How assignment persists in saves (worker counts plus node state must be snapshotted — the existing known limitation about unsnapshotted world pickups applies doubly here).
+- Whether workers can be reassigned freely, or reassignment costs time/effort.
+
+## 13. Change record
 
 **23 October 2026:** Established the modular survival prototype as the sole active reference; replaced the stale sell-everything food model with reserved household meals; added hydration, midday heat, water/shelter utility and early Camp finish; repaired startup wiring, touch release, frame-dependent movement, terrain density/interpolation and clear pickup placement; added DailySounds audio and a Credits dialog; documented verification limits and separated proposals from implemented behaviour.
 
 **23 October 2026 — migration audit:** Repaired particle lifetime/blending settings, conflicting pickup-size options and shared emitters; added Oasis mist and world-rebuild cleanup; restored visible tents/stalls; completed scenery surface placement and time-scaled bird movement; verified local dependency references. Added a predictable daily weather cycle with dawn forecasts and exposure rules. Fourteen regression checks and the production build pass; real-device and multi-day balance testing remain open.
+
+**23 October 2026 — worker-assignment gathering proposal:** Added section 12: a planned Cookie-Clicker-style layer where the player assigns people to gather manna, water, wood and stone, workers visibly collect from finite nodes, doubling up stacks rates, and over-collection depletes the land and raises unhappiness. Design only; nothing implemented. Also recorded that the active build is the isometric edition `v3/index.html`, not the scope line's `Prototypes/Mana_v1/`.
 
 **23 October 2026 — player grounding fix:** Corrected reversed terrain-cache row lookup. PlaneGeometry rows run from positive local Y toward negative local Y; after terrain rotation they run toward increasing world Z. Added regression coverage comparing cached heights with actual rendered-mesh raycasts at 196 positions across four tiles, including slopes and tile edges. All 16 tests and the production build pass.

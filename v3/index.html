@@ -50,7 +50,26 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
 #log{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 122px);max-width:520px;font-size:12px;line-height:1.35;text-shadow:0 1px 3px #000,0 0 10px #000;pointer-events:none}
 #log div{opacity:.92;margin-top:2px}
 #log div:first-child{opacity:.55}
-#actions{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+/* The stage menu: one row of leadership stages, the live one lit. It changes
+   with what is happening — battle and defend appear only when the moment
+   comes, so the menu stays simple the rest of the time. */
+#stageMenu{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto;z-index:34}
+#stageMenu .stage-btn{min-width:96px;max-width:150px;padding:6px 12px 5px;text-align:center;line-height:1.2;
+  background:linear-gradient(180deg,rgba(48,36,20,.96),rgba(28,20,11,.94));
+  border:1px solid rgba(224,173,79,.45);color:#f7e8bf;box-shadow:0 4px 12px #0006}
+#stageMenu .stage-btn b{display:block;font-family:Cinzel,Georgia,serif;font-size:11.5px;letter-spacing:.05em;font-weight:700;text-transform:uppercase}
+#stageMenu .stage-btn small{display:block;font-size:9px;opacity:.72;margin-top:1px}
+#stageMenu .stage-btn:hover{background:linear-gradient(180deg,rgba(72,53,28,.98),rgba(42,30,16,.96));border-color:#f2cc6b}
+#stageMenu .stage-btn.on{background:linear-gradient(135deg,#ffe9a8,#f2cc6b 60%,#d9a844);border-color:#4a2f12;color:#3a2410;box-shadow:0 0 0 2px #4a2f12,0 4px 12px #0008}
+#stageMenu .stage-btn.on small{opacity:.85}
+#stageMenu .stage-btn.urgent{border-color:#e0584a;box-shadow:0 0 0 1px #e0584a99,0 4px 12px #0006;animation:stagePulse 1.6s ease-in-out infinite}
+@keyframes stagePulse{0%,100%{box-shadow:0 0 0 1px #e0584a66,0 4px 12px #0006}50%{box-shadow:0 0 0 3px #e0584a33,0 4px 14px #0007}}
+@media (max-width:760px){
+  #stageMenu{gap:4px}
+  #stageMenu .stage-btn{min-width:0;padding:5px 8px 4px}
+  #stageMenu .stage-btn b{font-size:10px}
+  #stageMenu .stage-btn small{font-size:8px}
+}
 /* Bottom-right camera panel: turn and zoom are view extras, not daily tasks. */
 .view-panel{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);display:flex;flex-direction:column;gap:6px;z-index:34;pointer-events:auto}
 .view-panel button{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;
@@ -88,7 +107,7 @@ button:hover{background:#3a2818;border-color:#e8b84a77}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.38;cursor:default}
 button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid #e8b84a55;border-radius:3px;padding:0 3px;margin-left:3px}
-#actions button{min-width:62px;padding:8px 9px}
+.stage-btn{cursor:pointer;font:inherit;color:#e8dcc4;text-align:center}
 #topBtns{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 63px);display:flex;gap:5px;pointer-events:auto;width:max-content}
 .overlay{position:fixed;inset:0;background:rgba(14,9,5,.84);display:none;align-items:center;justify-content:center;padding:18px;z-index:20;backdrop-filter:blur(2px)}
 .overlay.open{display:flex}
@@ -134,7 +153,6 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
   #compass{width:32px;height:32px}#compassArrow{font-size:16px}
   #resources{bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
   #log{bottom:calc(env(safe-area-inset-bottom,0px) + 148px);font-size:11px}
-  #actions button{min-width:auto;padding:8px;font-size:11px}
   #contextNote{bottom:calc(env(safe-area-inset-bottom,0px) + 110px);font-size:10.5px}
 }
 @media (max-width:560px){
@@ -176,18 +194,6 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   padding:7px 10px 6px;background:linear-gradient(180deg,rgba(38,29,16,.94),rgba(22,16,9,.92));
   border:1px solid rgba(224,173,79,.4);border-radius:10px;box-shadow:0 10px 26px #0007}
 #dailyHud .dh-title{font-family:Cinzel,serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#cbb894;margin-bottom:3px}
-#miniMap{position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 190px);width:206px;
-  padding:7px 10px 9px;background:linear-gradient(180deg,rgba(38,29,16,.94),rgba(22,16,9,.92));
-  border:1px solid rgba(224,173,79,.4);border-radius:10px;box-shadow:0 10px 26px #0007}
-#miniMap .mm-title{font-family:Cinzel,serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#cbb894;margin-bottom:5px}
-#miniMap .mm-grid{display:grid;grid-template-columns:repeat(9,18px);gap:2px;border-radius:6px;
-  background-image:linear-gradient(rgba(46,32,15,.55),rgba(46,32,15,.55)),linear-gradient(rgba(228,186,120,.12),rgba(228,186,120,.12)),url('./assets/graphics/arabia.jpeg');
-  background-size:auto;background-position:center;background-position:30% 36%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(224,173,79,.25)}
-#miniMap .mm-cell{width:18px;height:18px;border-radius:4px;background:rgba(120,100,70,.22);position:relative}
-#miniMap .mm-cell.seen{background:rgba(196,164,112,.5)}
-#miniMap .mm-cell.cur{background:rgba(224,173,79,.5);box-shadow:inset 0 0 0 1.5px rgba(224,173,79,.85)}
-#miniMap .mm-camp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-#miniMap .mm-camp i{width:5px;height:5px;border-radius:1px;background:#f6e7c2;opacity:.95;display:block}
 .dh-row{display:grid;grid-template-columns:12px 1fr auto;gap:7px;align-items:center;font-size:11.5px;margin:2.5px 0;color:#e8dcc4}
 .dh-row span:nth-child(2){font-variant:small-caps;color:#e0cfa8}
 .dh-row b{font-family:Cinzel,serif;color:#f2cc6b;font-size:11.5px}
@@ -252,9 +258,8 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 .chip-btn[hidden]{display:none}
 #rRaidCamp{border-color:#b8472f;background:linear-gradient(180deg,rgba(70,26,16,.95),rgba(40,16,9,.94))}
 
-#actions button{background:linear-gradient(180deg,rgba(48,36,20,.96),rgba(28,20,11,.94));border:1px solid rgba(224,173,79,.45);color:#f7e8bf;box-shadow:0 4px 12px #0006}
-#actions button:hover{background:linear-gradient(180deg,rgba(72,53,28,.98),rgba(42,30,16,.96));border-color:#f2cc6b}
-#actions button kbd{color:#f2cc6b;border-color:rgba(242,204,107,.4)}
+#stageMenu .stage-btn{background:linear-gradient(180deg,rgba(48,36,20,.96),rgba(28,20,11,.94));border:1px solid rgba(224,173,79,.45);color:#f7e8bf;box-shadow:0 4px 12px #0006}
+#stageMenu .stage-btn:hover{background:linear-gradient(180deg,rgba(72,53,28,.98),rgba(42,30,16,.96));border-color:#f2cc6b}
 
 @media (max-width:1050px){
   #journeyHud{max-width:calc(100vw - 470px)}
@@ -941,7 +946,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 @media (pointer:coarse){
   button{min-height:44px}
   .icon-btn{width:44px;height:44px;justify-content:center}
-  #actions button{min-height:44px;padding:9px 10px}
+  .stage-btn{min-height:44px}
   .sheet button.primary,.sheet button.ghost{min-height:44px}
   .report-tab,.about-tab{min-height:44px}
   .raid-card,.raid-specials button{min-height:44px}
@@ -949,7 +954,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 @media (max-height:640px){
   #log{display:none}
   #resources{bottom:calc(env(safe-area-inset-bottom,0px) + 92px);max-width:calc(100vw - 16px)}
-  #actions{bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+  #stageMenu{bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
   #buildBar{bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}
   #buildBar button{padding:3px 6px 2px}
   #contextNote{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
@@ -981,11 +986,6 @@ body.menu-open #hud{opacity:0;pointer-events:none}
       <div class="vital" id="vitalStamina" data-vital="stamina"><span>Energy</span><div class="bar"><i id="bStamina"></i></div><b class="vital-val" id="vStaminaVal">100</b></div>
     </div>
     <div class="hud-extra"><span>Waterskin <b id="rSkin">0</b>/3</span></div>
-  </div>
-
-  <div id="miniMap" class="panel" aria-label="World grids">
-    <div class="mm-title">Land of the journey</div>
-    <div class="mm-grid" id="mmGrid"></div>
   </div>
 
   <div id="dailyHud" class="panel" aria-label="Collected today">
@@ -1033,13 +1033,12 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   <div id="log" aria-live="polite"></div>
   <div id="contextNote"></div>
 
-  <div id="actions" role="toolbar" aria-label="Actions">
-    <button id="btnEat" data-act="eat">Eat <kbd>F</kbd></button>
-    <button id="btnDrink" data-act="drink">Drink <kbd>R</kbd></button>
-    <button id="btnInteract" data-act="interact">Draw water <kbd>E</kbd></button>
-    <button id="btnWait" data-act="wait">Rest 1h</button>
-    <button id="btnCamp" data-act="camp">Camp <kbd>C</kbd></button>
-    <button id="btnSpeed" data-act="speed">×1</button>
+  <div id="stageMenu" role="toolbar" aria-label="Stages of leadership">
+    <button class="stage-btn on" id="stageWalk" data-stage="walk" title="Walk as Moses — click the ground to move (Esc)"><b>Journey</b><small>Walk as Moses · visit Mt Sinai</small></button>
+    <button class="stage-btn" id="stageCamp" data-stage="camp" title="Manage the camp — build and set the watch (C)"><b>Camp</b><small>Tents, watch towers, sentry posts</small></button>
+    <button class="stage-btn" id="stageJudge" data-stage="judge" title="Judge the people at the gate (J)"><b>Judge</b><small>Hear the people at the gate</small></button>
+    <button class="stage-btn" id="stageBattle" data-stage="battle" title="Battle the enemies of Israel" hidden><b>Battle</b><small>The foe stands at hand</small></button>
+    <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend the camp against raiders" hidden><b>Defend</b><small>Raiders in the camp</small></button>
   </div>
   <div id="buildBar" role="toolbar" aria-label="Build and gather">
     <button data-mode="walk" title="Walk as Moses — click the ground to move (Esc)"><b>Walk</b><small>move Moses</small></button>
@@ -3821,6 +3820,7 @@ function spawnFoeCamp(id, near){
       foeCamps.push({ id, x, y, phase:Math.random()*6.28 });
       state.foeCamp = { id, x, y };
       say(`${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)} have pitched their camp nearby. Press E at the red tents for war counsel — ${foe.required.toLocaleString()} fighting men are needed (${armySize().toLocaleString()} mustered).`);
+      updateStageMenu();
       playSfx('hurt', 0.3);
       return;
     }
@@ -3910,6 +3910,7 @@ function applyBattleVictory(foe, fallen){
   state.foesDefeated = [...(state.foesDefeated||[]), foe.id];
   foeCamps = foeCamps.filter(c => c.id !== foe.id);
   state.foeCamp = null;
+  updateStageMenu();
   if (camp) burst(camp.x, camp.y, '#e8b84a', 14);
   say(`Victory! ${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)} are defeated: ${foe.spoils.livestock} flocks and ${foe.spoils.silver} silver are taken as spoil. ${fallen.toLocaleString()} men of Israel fell.`);
   playSfx('coins', 0.35);
@@ -4022,7 +4023,7 @@ function launchSiegeRaid(){
   const scale = 1 + state.stationIndex*0.12 + (state.raiderCamp ? 0.1 : 0);
   const squads = siegeSquadCount(scale);
   const level = Math.min(2, Math.floor(state.stationIndex/3));
-  const menPerSquad = Math.max(8, Math.round(totalPopulation()/Math.max(1,squads)));
+  const menPerSquad = Math.max(8, Math.min(900, Math.round(totalPopulation()/Math.max(1,squads))));
   const title = `Year ${yearOfMonth()} · ${monthName()} — raid on the camp`;
   Siege.briefing({
     title:'Raiders at the camp',
@@ -4042,9 +4043,9 @@ function launchSiegeRaid(){
 /* Resolve what the raiders actually stole from the campaign stores. */
 function applyRaidResult(res, field){
   if (!res){ say('The raid was cut short by other matters.'); recordRaid({ label:'raid', success:false, stolen:0, flocks:0 }); state.pendingSiegeRaid = true; return; }
+  const won = !!res.win;
   const mannaStolen = Math.min(state.manna, Math.round(state.manna * Math.min(1, Math.max(0, (100-res.savedPct)/100))));
   const flocksStolen = Math.round(totalLivestock() * Math.min(1, (res.savedPct==null ? 0 : (100-res.savedPct)/100)));
-  const won = res.win;
   if (mannaStolen) state.manna -= mannaStolen;
   if (flocksStolen){
     const total = totalLivestock();
@@ -4096,6 +4097,7 @@ function tieRaiderCamp(level, mannaLost, flocksLost, won){
 function openRaiderCampRaid(){
   const camp = state.raiderCamp;
   if (state.mode !== 'playing' || !camp) return;
+  const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
   Siege.briefing({
     title:'Raid the raider camp',
     subtitle:'Recover the plunder',
@@ -4103,20 +4105,20 @@ function openRaiderCampRaid(){
     goLabel:'March on the camp'
   }, go => {
     if (!go){ say('You hold the war council short. The raider camp waits.'); return; }
-    const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
     beginSiege({
       mode:'attack', title:'Raid on the raider camp', subtitle:'Recover what was stolen',
-      level: camp.level || 0, reserve: squads*80, menPerSquad, seed: state.raidSeed * 7 + 13
+      level: camp.level || 0, reserve: squads*80, menPerSquad, seed: (state.raidSeed*7 + 13) >>> 0
     }, res => {
       if (!res){ say('The raid broke off.'); return; }
       const fallen = res.playerSquadsLost * (res.menPerSquad||14);
       if (res.win){
+        const popTotal = totalPopulation();
         for (const t of TRIBES){
           const row = state.tribeStats[t.name];
           if (!row) continue;
-          row.livestock = Math.round((row.livestock||0) + camp.flocks * ((row.livestock||0)/Math.max(1,totalLivestock() - camp.flocks)));
+          row.livestock = Math.round((row.livestock||0) + camp.flocks * ((row.population||0)/Math.max(1,popTotal)));
         }
-        state.manna = Math.min(999, state.manna + camp.manna);
+        state.manna = state.manna + camp.manna;
         state.raiderCamp = null;
         state.score += 60;
         if (state.monthTracking){ state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated||0) + 1;
@@ -4141,7 +4143,7 @@ function startSiegeAssault(foe, withStaff){
   const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
   beginSiege({
     mode:'attack', title: 'Battle against ' + foe.name, subtitle: foe.scripture,
-    level, reserve: squads*80 * (withStaff ? 1.35 : 1), menPerSquad,
+    level, reserve: Math.round(squads*80 * (withStaff ? 1.35 : 1)), menPerSquad,
     seed: state.raidSeed * 3 + 101, bless: withStaff
   }, res => {
     if (!res){ say('The battle was called off.'); return; }
@@ -4158,6 +4160,7 @@ function startSiegeAssault(foe, withStaff){
    month first (it takes the field itself), otherwise the monthly raid. */
 function maybeSiegeMonth(){
   if (state.mode !== 'playing') return;
+  if (state.tutorialStep >= 0 && !state.tutorialDone){ state.pendingSiegeRaid = true; return; }
   const sched = SIEGE_BATTLES[yearOfMonth() + '-' + monthOfYear()];
   const already = sched && (state.foesDefeated||[]).includes(sched.foe);
   if (sched && !already){
@@ -5002,6 +5005,7 @@ function closeGateCourt(){
   if (state.mode === 'gate') state.mode = 'playing';
   saveGame();
   updateHud(true);
+  maybeSiegeMonth();
 }
 
 
@@ -5869,6 +5873,7 @@ function spawnRaid(){
     playSfx('hurt', 0.3);
     haptic(35);
     updateRaidIndicator();
+    updateStageMenu();
   }
 }
 
@@ -5913,6 +5918,7 @@ function clearRaiders(msg){
   if (!raiders.length){ state.raidSpawned = false; return; }
   raiders = [];
   state.raidSpawned = false;
+  updateStageMenu();
   if (msg) say(msg);
 }
 
@@ -5979,16 +5985,6 @@ function updateInteraction(){
   }
 
   state.interaction = nearest;
-  const btn = $('btnInteract');
-  if (nearest?.type === 'raider') btn.innerHTML = 'Defend <kbd>E</kbd>';
-  else if (nearest?.type === 'wood') btn.innerHTML = 'Gather wood <kbd>E</kbd>';
-  else if (nearest?.type === 'rock') btn.innerHTML = 'Collect stone <kbd>E</kbd>';
-  else if (nearest?.type === 'foe') btn.innerHTML = 'War council <kbd>E</kbd>';
-  else if (nearest?.type === 'citizen') btn.innerHTML = 'Counsel <kbd>E</kbd>';
-  else if (nearest?.type === 'water') btn.innerHTML = 'Draw water <kbd>E</kbd>';
-  else if (nearest?.type === 'fire') btn.innerHTML = 'Warm <kbd>E</kbd>';
-  else if (nearest?.type === 'market') btn.innerHTML = 'Market <kbd>E</kbd>';
-  else btn.innerHTML = 'Interact <kbd>E</kbd>';
 
   $('contextNote').textContent =
     nearest?.type === 'raider' ? 'Raiders within reach — choose who defends the camp.'
@@ -6203,6 +6199,7 @@ function finishRaid(){
   state.raidSpawned = false;
   const ind = $('raidIndicator');
   if (ind) ind.hidden = true;
+  updateStageMenu();
 }
 
 function resolveRaidDefense(action, tribeName){
@@ -7167,8 +7164,7 @@ function waitHour(){
 
 function setSpeed(speed){
   state.speed = speed;
-  const b = $('btnSpeed');
-  if (b) b.textContent = '×' + speed;
+  $('btnSpeed').textContent = '×' + speed;
 }
 
 /* ---------------------------- interactions --------------------------- */
@@ -10185,10 +10181,12 @@ function drawParticles(){
    rebuild re-draws every piece from the grids after an edit, then the 2D
    overlay canvas paints screen-space feedback above the scene. */
 let barShown = null;
+let stageShown = null;
 function draw(dt = 0){
-  // The build & gather bar only lives on the open field.
+  // The stage menu and the build & gather tools only live on the open field.
   const wantBar = state.mode === 'playing';
   if (barShown !== wantBar){ barShown = wantBar; $('buildBar').style.visibility = wantBar ? 'visible' : 'hidden'; }
+  if (stageShown !== wantBar){ stageShown = wantBar; $('stageMenu').style.visibility = wantBar ? 'visible' : 'hidden'; }
   const px = WT(state.player.x), pz = WT(state.player.y);
   const k = dt > 0 ? Math.min(1, dt*5) : 0;
   if (walkCentred()){
@@ -10222,30 +10220,6 @@ function draw(dt = 0){
 }
 
 /* ------------------------------- HUD --------------------------------- */
-
-function renderMiniMap(){
-  const grid = $('mmGrid');
-  if (!grid || grid.children.length !== GRID_N){
-    grid.innerHTML = '';
-    for (let gz=0; gz<GRID_N; gz++) for (let gx=0; gx<GRID_N; gx++){
-      const cell = document.createElement('div');
-      cell.className = 'mm-cell'; cell.dataset.g = gx+','+gz;
-      grid.appendChild(cell);
-    }
-  }
-  const seen = state.gridSeen || new Set();
-  const cgx = Math.floor(absTileX(CAMP.x)/GSIZE), cgz = Math.floor(absTileY(CAMP.y)/GSIZE);
-  for (const cell of grid.children){
-    const [gx, gz] = cell.dataset.g.split(',').map(Number);
-    const isWin = gx >= windowGX && gx < windowGX+WINDOW_GRIDS && gz >= windowGZ && gz < windowGZ+WINDOW_GRIDS;
-    cell.classList.toggle('cur', isWin);
-    cell.classList.toggle('seen', !isWin && seen.has(cell.dataset.g));
-    let camp = cell.querySelector('.mm-camp');
-    if (gx === cgx && gz === cgz){
-      if (!camp){ camp = document.createElement('div'); camp.className = 'mm-camp'; camp.innerHTML = '<i></i>'; cell.appendChild(camp); }
-    } else if (camp) camp.remove();
-  }
-}
 
 function updateHud(force){
   const now = performance.now();
@@ -10314,11 +10288,9 @@ function updateHud(force){
   $('dhWater').textContent = dt2.water;
   $('dhWood').textContent = dt2.wood;
   $('dhStone').textContent = dt2.stone;
-  renderMiniMap();
-  /* Stack the left rail under the survival card, which now holds the vitals. */
-  const hp = $('hudPanel'), daily = $('dailyHud'), mini = $('miniMap');
+  /* Stack the left rail under the survival card. */
+  const hp = $('hudPanel'), daily = $('dailyHud');
   if (hp && daily) daily.style.top = (hp.offsetTop + hp.offsetHeight + 6) + 'px';
-  if (daily && mini) mini.style.top = (daily.offsetTop + daily.offsetHeight + 6) + 'px';
   /* Faith belongs to the community, so it sits with the camp chips. */
   const rFaith = $('rFaith');
   if (rFaith){
@@ -10352,11 +10324,8 @@ function updateHud(force){
   const raidChip = $('rRaidCamp');
   if (raidChip) raidChip.hidden = !state.raiderCamp;
 
-  $('btnEat').disabled = state.manna < 2;
-  $('btnDrink').disabled = state.waterskin <= 0;
-  $('btnInteract').disabled = !state.interaction;
-  $('btnSpeed').textContent = '×' + state.speed;
   updateBuildBar();
+  updateStageMenu();
 }
 
 /* ------------------------------- map --------------------------------- */
@@ -10555,13 +10524,65 @@ function drawMap(){
 
 /* ------------------------------ input -------------------------------- */
 
+/* ---- The stage menu -------------------------------------------------------
+   The leadership of Moses runs in five stages, and the footer menu changes
+   with them so it always offers what the moment asks and nothing else:
+     1. Journey — walk as Moses, follow the pillar to the next station
+     2. Camp — manage the camp: tents, watch towers, sentry posts
+     3. Judge — hear the people's hard cases at the gate
+     4. Battle — a foe of Israel stands at hand (appears only then)
+     5. Defend — raiders are in the camp (appears only then) */
+function setStage(stage){
+  if (state.mode !== 'playing') return;
+  playSfx('click', 0.15);
+  if (stage === 'walk'){
+    cancelBuild();
+    focusPlayer();
+  } else if (stage === 'camp'){
+    openCamp();
+  } else if (stage === 'judge'){
+    openGateCourt();
+  } else if (stage === 'battle'){
+    openBattle();
+  } else if (stage === 'raid'){
+    openRaidDefense(raiders[0]);
+  }
+  updateStageMenu();
+}
+
+/* Which stage the moment calls for: the walk stage is lit while Moses simply
+   walks; the camp stage glows while the camp panel is open; battle and
+   defend light up urgently whenever their moment comes. */
+function currentStage(){
+  if (raiders.length) return 'raid';
+  if (state.foeCamp && dist(state.player, state.foeCamp) < 10) return 'battle';
+  if (state.mode === 'camp') return 'camp';
+  if (state.mode === 'gate') return 'judge';
+  return 'walk';
+}
+
+function updateStageMenu(){
+  const menu = $('stageMenu');
+  if (!menu) return;
+  const battleBtn = $('stageBattle'), raidBtn = $('stageRaid');
+  // Battle appears when a foe of Israel marches on the camp; defend when
+  // raiders are actually among the tents. The rest of the time the row
+  // keeps its simple three stages.
+  if (battleBtn) battleBtn.hidden = !state.foeCamp;
+  if (raidBtn) raidBtn.hidden = !raiders.length;
+  const stage = currentStage();
+  menu.querySelectorAll('.stage-btn').forEach(b => {
+    b.classList.toggle('on', b.dataset.stage === stage);
+    b.classList.toggle('urgent', (b.dataset.stage === 'battle' && !b.hidden) || (b.dataset.stage === 'raid' && !b.hidden));
+  });
+}
+
 function act(name){
   if (name === 'eat') eat();
   else if (name === 'drink') drink();
   else if (name === 'interact') interact();
   else if (name === 'wait') waitHour();
   else if (name === 'map') openMap();
-  else if (name === 'camp') openCamp();
   else if (name === 'rotL') rotateView(-1);
   else if (name === 'rotR') rotateView(1);
   else if (name === 'zoomIn') zoomView(1.2);
@@ -10569,11 +10590,10 @@ function act(name){
   else if (name === 'speed'){ setSpeed(state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1); updateHud(true); }
 }
 
-$('actions').addEventListener('click', e => {
-  const btn = e.target.closest('button[data-act]');
-  if (!btn) return;
-  playSfx('click', 0.18);
-  act(btn.dataset.act);
+$('stageMenu').addEventListener('click', e => {
+  const btn = e.target.closest('.stage-btn[data-stage]');
+  if (!btn || btn.hidden) return;
+  setStage(btn.dataset.stage);
 });
 
 /* The camera panel shares the same action router. */
@@ -10587,8 +10607,8 @@ $('viewPanel').addEventListener('click', e => {
 /* ---- Remappable keys ----
    Bindings live in app settings, not the journey save, and survive reloads.
    Walk keys stay WASD/arrows; these actions can be remapped in Settings. */
-const DEFAULT_KEYS = { eat:'f', drink:'r', interact:'e', camp:'c', map:'m', rotL:'q', rotR:'x' };
-const KEY_LABELS = { eat:'Eat', drink:'Drink', interact:'Draw / warm / gather / counsel', camp:'Camp & build', map:'Wilderness map', rotL:'Turn view left', rotR:'Turn view right' };
+const DEFAULT_KEYS = { eat:'f', drink:'r', interact:'e', camp:'c', judge:'j', map:'m', rotL:'q', rotR:'x' };
+const KEY_LABELS = { eat:'Eat', drink:'Drink', interact:'Draw / warm / gather / counsel', camp:'Camp & build', judge:'Judge at the gate', map:'Wilderness map', rotL:'Turn view left', rotR:'Turn view right' };
 let keymapListening = null;
 function loadKeymap(){
   try { return { ...DEFAULT_KEYS, ...(JSON.parse(localStorage.getItem('manna-iso-keys-v1')) || {}) }; }
@@ -10600,7 +10620,9 @@ function saveKeymap(){
 }
 function keyLabel(k){ return k.length === 1 ? k.toUpperCase() : k; }
 function updateKeycaps(){
-  const caps = { btnEat:'eat', btnDrink:'drink', btnInteract:'interact', btnCamp:'camp', btnRotL:'rotL', btnRotR:'rotR' };
+  // The stage buttons carry their key hints inline; only the view panel and
+  // the remaining HUD buttons show remappable keycaps.
+  const caps = { btnRotL:'rotL', btnRotR:'rotR' };
   for (const [id, action] of Object.entries(caps)){
     const kbd = $(id)?.querySelector('kbd');
     if (kbd) kbd.textContent = keyLabel(KEYS[action]);
@@ -10690,7 +10712,8 @@ document.addEventListener('keydown', e => {
   else if (key === KEYS.drink) drink();
   else if (key === KEYS.interact) interact();
   else if (key === KEYS.map) openMap();
-  else if (key === KEYS.camp || key === 'b') openCamp();
+  else if (key === KEYS.camp || key === 'b') setStage('camp');
+  else if (key === KEYS.judge || key === 'j') setStage('judge');
   else if (key === KEYS.rotL) rotateView(-1);
   else if (key === KEYS.rotR) rotateView(1);
   else if (state.mode === 'playing' && '45678'.includes(key)) toggleBuildTool({ 4:'tent', 5:'sentry', 6:'tower', 7:'fell', 8:'rock' }[key]);

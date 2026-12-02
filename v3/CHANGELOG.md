@@ -1,5 +1,26 @@
 # MANNA — Changelog
 
+## Unreleased — Tactical siege battles: monthly raids, raider camps and the six wilderness battles
+
+- **Battles are now fought, not rolled**: the war council's "Send the army" and
+  every monthly raid open a tactical battle field (new `js/siege.js`, ported
+  from the desert-siege example): squads deploy from reserve points and reach
+  a per-type stance, raiders loot the granaries and flock pens and flee the
+  field with what they carry, fire spreads with the wind, watchtowers warn and
+  volley, spike trenches slow the foe.
+- **The camp is raided each month** for grain and flocks; losses are real
+  (manna and livestock carved from the stores, casualties across the tribes,
+  raid log and monthly-report tracking kept). What they steal waits in a
+  raider camp — a live **Raider camp** chip lets the player raid them back and
+  recover everything on victory.
+- **The six wilderness battles (map_03 dossier) trigger on schedule**:
+  Rephidim (Y1 M5), First Hormah (Y2 M5), Second Hormah/Arad (Y40 M2), Jahaz
+  (Y40 M4), Edrei (Y40 M6), the War with Midian (Y40 M9). Foes that march out
+  on Israel are defended at the camp; Medic assaults (Hormah, Arad, Midian)
+  are attacks on the foe's city, scaled by army size. Victory pays the same
+  spoils as before (including Sihon→Og chain) and defeats cost faith and men.
+- Save format carries `raiderCamp`/`pendingSiegeRaid` (v4-compatible).
+
 ## Unreleased — Judgement screen: dark theme and tribal feedback
 
 - **Judgement screen restyled to the dark app theme**: the City Gate module no longer renders as a light parchment web page inside the dark court overlay. Its whole token set is remapped in `city-gate/css/city-gate.css` onto the journey's own palette — the sheet gradient, gold primary buttons and pills, parchment text surfaces, green blessings and crimson penalties on dark panels — with Cinzel headings/labels and EB Garamond reading text matching the rest of the HUD.

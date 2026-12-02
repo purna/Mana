@@ -40,3 +40,35 @@ Statuses: Planned, In progress, Implemented (unverified), Verified, Blocked. “
 | Judgement test bench | Verified | `judgement-test.html` boots the game's own City Gate module (selectable court round, petition count and difficulty) with the same `applyGateResult` feedback math; a “What the journey reads” panel mirrors Standing→faith, renown→score, band→harvest/treasury. | Live browser session: fresh term judged, verdicts and journey feedback rendered, related-law modal opens. | Full playtest of all difficulties. |
 | Performance & animation controls | Verified | Settings offers Animations Full/Quiet/Off (Off freezes the scene clock) and High performance Auto/On/Off with a live fps readout; Auto engages below 24 fps for two seconds (pixel ratio 1, shadows off, particles throttled) and recovers above 34 fps. | Live browser session: toggles changed pixel ratio, `sunL.castShadow` and shadow map; auto engage observed at 20 fps. | Device check on a low-end machine. |
 | Remappable controls | Implemented (unverified) | Action keys (eat, drink, interact, camp, map, view turns) live in Settings with click-to-rebind, stolen-binding handling and defaults reset; bindings persist in app settings, not the journey save; action-bar keycaps update live. | Remap to ‘g’, persistence and reset verified in a live browser session. | — |
+
+## Tactical siege battles (js/siege.js)
+
+Status: Implemented (unverified beyond smoke tests)
+
+The siege combat system ported from `examples/desert-siege-13.html`:
+
+- **Monthly raid on the camp** — at each month's close the camp is raided for
+  grain (manna) and flocks: a defend battle on a tactical grid built from the
+  real camp (tents → tents, sentry posts → walls, watchtowers → towers, the
+  tabernacle as the hall, plus four stores sized to the actual manna and
+  livestock). The player deploys squads from a reserve, commands stances
+  (charge/hold/fall back per troop type), and defends the stores against
+  planner-selected approach waves (weakest cover edge first), decoys, arson,
+  fleeing carriers, fire spread on the wind and watchtower warning. Stolen
+  manna/flocks are carved from the real stores; raiders pitch a raider camp
+  with the plunder (state.raiderCamp, persisted in saves) and the player can
+  strike the camp with an attack battle to recover it (Raider camp chip).
+- **The six wilderness battles** arrive in their appointed months (SIEGE_BATTLES
+  in index.html: Rephidim Y1M5, Hormah I Y2M5, Hormah II/Arad Y40M2, Jahaz Y40M4,
+  Edrei Y40M6, War with Midian Y40M9): the foe pitches camp via the existing
+  red-tents war council and the battle is fought as a tactical assault (attack)
+  — or a defense of the camp for foes that march out on Israel — replacing the
+  old single dice roll. Victory applies the foe's spoils through the shared
+  applyBattleVictory path; failure follows applyBattleFailure.
+- Suits squads: victory condition, reserve economics and casualties scale with
+  army/population (menPerSquad capped at 900 men).
+- Battle rolls ride the deterministic raid seed stream (state.raidSeed → mulberry32).
+
+Verification: `npm test` 40/40; `npm run build` passes; live smoke of raid,
+retaliation raid (recovery) and the scheduled Rephidim assault through the war
+council; save round-trip of raiderCamp/pendingSiegeRaid.
