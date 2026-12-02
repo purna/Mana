@@ -2,6 +2,20 @@
 
 ## Unreleased — Stage menu: the footer becomes five stages of leadership; minimap removed
 
+- **Save/load no longer crashes when the weekly system is missing**: if
+  `js/weekly.js` failed to load (`MannaWeekly undefined`) or an old save has no
+  weekly data, the journey resumes with a fresh weekly state instead of
+  throwing `ReferenceError: MannaWeekly is not defined` in `applySaveData`.
+  New-game, save and week-resolution paths are guarded the same way.
+
+- **Boot loader**: the first paint of the page now shows a themed loading card
+  (MANNA title, animated bar, "Gathering the camp…") until `window.load` or a
+  12s fallback, so the parse/compile delay before `boot()` no longer reads as a
+  blank screen (`#bootLoader` markup early in `<body>`, dismissed by
+  `dismissBootLoader()`).
+- **The Wilderness-trials button is gone from the start screen**; the trials
+  remain reachable from the pause panel (`pauseTrials`).
+
 - **The judge panel matches the other sheets** (`city-gate/js/walkthrough.js`):
   the gate court's embedded walkthrough CSS now uses the game's sheet look —
   gold-dim Cinzel kicker, 22px Cinzel step headings, 14px/1.5 body copy with
