@@ -17,7 +17,7 @@
       renown: 0,
       streak: 0,
       bestStreak: 0,
-      difficulty: 'scholar',
+      difficulty: 'casual',
       inventory: { scroll: 0, witness: 0, appeal: 0 },
       stats: { judged: 0, correct: 0, hinted: 0, sessions: 0, perfectSessions: 0, byDomain: {}, byTemplate: {} },
       recent: [],
@@ -82,7 +82,7 @@
     async function save() { try { await storage.set(cfg.storageKey, state); } catch (e) { /* best effort */ } emit('change', state); }
 
     /* ---------- derived values ---------- */
-    function difficulty() { return cfg.difficulties[state.difficulty] || cfg.difficulties.scholar; }
+    function difficulty() { return cfg.difficulties[state.difficulty] || cfg.difficulties.casual; }
     function getBand() {
       const bands = cfg.bands.slice().sort((a, b) => b.min - a.min);
       return bands.filter((b) => state.standing >= b.min)[0] || bands[bands.length - 1];

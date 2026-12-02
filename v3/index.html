@@ -867,6 +867,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 .settings-row span{font-size:13px;color:#e8dcc4}
 .settings-row small{display:block;font-size:10px;color:#a8916a;line-height:1.35;margin-top:2px}
 .settings-row button{min-width:84px;padding:7px 10px;font-size:11px}
+.perf-fps{font-size:12px;font-weight:700;color:#f6e9d0;font-variant-numeric:tabular-nums}
 .settings-note{font-size:11px;color:#a8916a;line-height:1.4;text-align:left;margin:8px 0 0}
 /* Remappable controls in Settings. */
 .keymap-list{display:grid;gap:7px;margin-top:8px;text-align:left}
@@ -1344,7 +1345,9 @@ body.menu-open #hud{opacity:0;pointer-events:none}
         <div class="settings-row"><span>Music<small>The desert ambience.</small></span><button id="setMusic">On</button></div>
         <div class="settings-row"><span>Sound effects<small>Pickups, water, coins and raids.</small></span><button id="setSfx">On</button></div>
         <div class="settings-row"><span>Vibration<small>Short pulses on raids and building.</small></span><button id="setHaptics">On</button></div>
-        <div class="settings-row"><span>Reduced motion<small>Quieter particles and transitions.</small></span><button id="setMotion">Off</button></div>
+        <div class="settings-row"><span>Animations<small>Full — everything animated. Quiet — fewer, softer effects (the old reduced-motion look). Off — a completely still world, HUD and movement only.</small></span><button id="setMotion">Full</button></div>
+ <div class="settings-row"><span>High performance<small>Cuts shadows, render resolution and fancy VFX so the game stays responsive on a struggling computer. Auto steps in by itself when the frame rate sits below 24 fps; Off restores full quality.</small></span><button id="setPerf">Auto</button></div>
+ <div class="settings-row"><span>Frame rate<small>Reads around 60 fps on a healthy machine. If High performance is on Auto it engages itself below 24 fps (shown as “On”).</small></span><span class="perf-fps" id="perfFps">—</span></div>
         <div class="settings-row"><span>Fullscreen<small>Use the whole display.</small></span><button id="setFullscreen">Enter</button></div>
       </div>
       <p class="settings-note">The speaker button is a master mute. Settings here stay independent of the journey and are stored in this browser.</p>
@@ -1524,6 +1527,10 @@ const SAVE_KEY = 'manna-iso-save-v2';
 const SAVE_BACKUP_KEY = 'manna-iso-save-backup-v1';
 const LEGACY_SAVE_KEY = 'manna-iso-save-v1';
 const SETTINGS_KEY = 'manna-iso-settings-v1';
+/* Performance & animation settings (keep the save from line-weighting the
+   governor): motionMode 'full' | 'quiet' | 'off'; perfMode 'auto' | 'on' | 'off';
+   perfActive is the auto/forced engage state read by every frame. */
+let motionMode = 'full', perfMode = 'auto', perfActive = false, perfFpsTimer = 0, perfFpsFrames = 0, perfFpsAcc = 0, perfFpsShown = 0, perfLowStreak = 0;
 const DEFAULT_WORLD_SEED = 20261115;
 const CORE = window.MannaCore;
 
@@ -2219,7 +2226,7 @@ function screenToWorld(sx, sy){
 function viewPivot(){ return W2S(state.player.x, state.player.y); }
 
 function resize(){
-  DPR = Math.min(2, window.devicePixelRatio || 1);
+  DPR = perfActive ? 1 : Math.min(2, window.devicePixelRatio || 1);
   W = window.innerWidth;
   H = window.innerHeight;
   cv.width = Math.floor(W * DPR);
@@ -2240,6 +2247,9 @@ const GROUND_Y = .3, LV = .4, TL = .7, MAXL = 4;
 const D4 = [[0,1],[1,0],[0,-1],[-1,0]];
 const K_TENT = 1, K_SENTRY = 2, K_TOWER = 3, K_TAB = 4, K_PEN = 5;
 let ter = [], TH = [], gtype = [], kind = [], lvl = [], palm = [], dune = [], dunes = [];
+/* Drift direction for dune tiles that lean against a cliff (v8 style): a
+   [dx,dz] per tile pointing at the massif, so mounds pile up on the face. */
+let dcl = [];
 /* Visual ground field: THV holds the mesh height of each tile centre (base
    height plus massif jump) so gyAt matches the rendered surface. mesaG marks
    cliff tiles; sinaiG marks the Mount Sinai massif; TH0V is the base field
@@ -2368,6 +2378,7 @@ function newGrids(){
   dune = Array.from({length:N_MAX}, () => new Int16Array(N_MAX).fill(-1));
   TH = Array.from({length:N_MAX}, () => new Float32Array(N_MAX));
   dunes = [];
+  dcl = [];
 }
 
 function stampPond(cx, cy, r, ring = 1.8){
@@ -2577,6 +2588,43 @@ function placeDunes(r, bandStart = 0){
     dunes.push({ id, cells: cs.map(([c,rr]) => [x0+c, z0+rr]) });
   }
 }
+/* Drifted dunes that butt against cliff bases (Desert Outpost v8 §terrain):
+   stamps on the low sand beside a massif, taller and shovelled toward the
+   rock face. */
+function placeDuneDrifts(r, bandStart = 0){
+  const cb = [];
+  for (let x=0;x<N;x++) for (let z=0;z<N;z++)
+    if (!kind[x][z] && gtype[x][z] === 0 && !palm[x][z] && dune[x][z] < 0
+      && D4.some(([a,b]) => inMap(x+a,z+b) && ter[x+a][z+b] - ter[x][z] >= 2)) cb.push([x,z]);
+  for (const [bx,bz] of cb){
+    if (r() > .5 || dune[bx][bz] >= 0) continue;
+    const pat = DSTAMPS[Math.floor(Math.pow(r(),1.1)*DSTAMPS.length)];
+    const cs = stampCells(pat, Math.floor(r()*4), r() < .5);
+    const x0 = bx-Math.floor(cs[0][0]), z0 = bz-Math.floor(cs[0][1]);
+    if (cs.some(([c,rr]) => {
+      const x = x0+c, z = z0+rr;
+      if (!inMap(x,z) || x < bandStart) return true;
+      return kind[x][z] || gtype[x][z] !== 0 || palm[x][z] || dune[x][z] >= 0 || ter[x][z] !== ter[bx][bz]
+        || Math.hypot(x-CAMP.x, z-CAMP.y) < 8
+        || STATIONS.some(s => Math.hypot(x-s.x, z-s.y) < 4);
+    })) continue;
+    const id = dunes.length;
+    cs.forEach(([c,rr]) => dune[x0+c][z0+rr] = id);
+    dunes.push({ id, cells: cs.map(([c,rr]) => [x0+c, z0+rr]) });
+  }
+}
+/* Drift direction for each dune tile leaning on a cliff, computed at draw
+   time so it survives flattenAt() edits between rebuilds. */
+function refreshDuneDrifts(){
+  dcl = Array.from({length:N_MAX}, () => []);
+  for (let x=0;x<N;x++) for (let z=0;z<N;z++){
+    dcl[x][z] = null;
+    if (dune[x][z] < 0) continue;
+    for (const [a,b] of D4){
+      if (inMap(x+a,z+b) && ter[x+a][z+b] - ter[x][z] >= 2){ dcl[x][z] = [a,b]; break; }
+    }
+  }
+}
 
 /* Build the world: tile grids, ponds, terrain levels, pens, palms and dunes.
    The ground mesh and every piece are drawn from this data afterwards. */
@@ -2664,6 +2712,7 @@ function buildTerrain(translateStations = true){
   placePens(r);
   refreshShoreAndPalms();
   placeDunes(r);
+  placeDuneDrifts(r);
   markGridsSeen();
   rebuildGround();
 }
@@ -2811,6 +2860,7 @@ function extendWorld(newN){
   }
   refreshShoreAndPalms();
   placeDunes(srand(seed ^ oldN), oldN-4);
+  placeDuneDrifts(srand(seed ^ (2*oldN)), oldN-4);
   decorateBand(oldN, newN);
   rebuildGround();
   markRebuild();
@@ -3505,8 +3555,15 @@ function loadAppSettings(){
     if (typeof saved.haptics === 'boolean') state.haptics = saved.haptics;
     if (typeof saved.reducedMotion === 'boolean') state.reducedMotion = saved.reducedMotion;
     if (typeof saved.muted === 'boolean') state.muted = saved.muted;
+    if (saved.motionMode === 'full' || saved.motionMode === 'quiet' || saved.motionMode === 'off') motionMode = saved.motionMode;
+    else if (typeof saved.reducedMotion === 'boolean') motionMode = saved.reducedMotion ? 'quiet' : 'full';
+    if (saved.perfMode === 'auto' || saved.perfMode === 'on' || saved.perfMode === 'off') perfMode = saved.perfMode;
   } catch (_) {}
+  // legacy flag kept in sync for old checks; state.reducedMotion = quiet or off
+  state.reducedMotion = motionMode !== 'full';
+  perfActive = perfMode === 'on';
   applyReducedMotion();
+  applyPerfMode();
   updateMusicToggle();
   updateSettingsUI();
   paintTopIcons();
@@ -3515,12 +3572,53 @@ function saveAppSettings(){
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       music:state.musicOn, sfx:state.sfxOn, haptics:state.haptics,
-      reducedMotion:state.reducedMotion, muted:state.muted
+      reducedMotion:state.reducedMotion, motionMode, perfMode, muted:state.muted
     }));
   } catch (_) {}
 }
 function applyReducedMotion(){
-  document.body.classList.toggle('reduced-motion', !!state.reducedMotion);
+  state.reducedMotion = motionMode !== 'full';
+  document.body.classList.toggle('reduced-motion', state.reducedMotion);
+  document.body.classList.toggle('animations-off', motionMode === 'off');
+}
+function applyPerfMode(){
+  const pr = perfActive ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  if (perfActive !== !!R3._perfOn){ R3._perfOn = perfActive; R3.setPixelRatio(pr); }
+  resize(); // rebuilds both canvases at the right resolution
+  sunL.castShadow = !perfActive;
+  sunL.shadow.mapSize.set(perfActive ? 512 : 2048, perfActive ? 512 : 2048);
+  if (sunL.shadow.map) { sunL.shadow.map.dispose(); sunL.shadow.map = null; }
+  R3.shadowMap.enabled = !perfActive;
+  R3.shadowMap.needsUpdate = true;
+  updateSettingsUI();
+}
+function setMotionMode(mode){
+  motionMode = mode; applyReducedMotion(); saveAppSettings(); updateSettingsUI();
+}
+function cycleMotionMode(){ setMotionMode(motionMode === 'full' ? 'quiet' : motionMode === 'quiet' ? 'off' : 'full'); }
+function cyclePerfMode(){
+  perfMode = perfMode === 'auto' ? 'on' : perfMode === 'on' ? 'off' : 'auto';
+  if (perfMode !== 'auto') perfActive = perfMode === 'on';
+  perfLowStreak = 0; applyPerfMode(); saveAppSettings();
+}
+function perfFrame(dt){
+  perfFpsAcc += dt; perfFpsFrames++; perfFpsTimer += dt;
+  if (perfFpsTimer >= 1){
+    perfFpsShown = Math.round(perfFpsFrames / Math.max(0.001, perfFpsTimer));
+    perfFpsTimer = 0; perfFpsFrames = 0; perfFpsAcc = 0;
+    const fpsEl = $('perfFps');
+    if (fpsEl){
+      const note = perfActive ? (perfMode === 'auto' ? ' · on (auto)' : ' · on') : '';
+      fpsEl.textContent = `${perfFpsShown} fps${note}`;
+      fpsEl.style.color = perfFpsShown < 24 ? '#f87171' : perfActive ? '#f6c453' : '#f6e9d0';
+    }
+    if (perfMode === 'auto'){
+      const low = perfFpsShown < 24;
+      perfLowStreak = low ? perfLowStreak + 1 : 0;
+      if (!perfActive && perfLowStreak >= 2){ perfActive = true; applyPerfMode(); say('High performance on — keeping the frame rate smooth.'); }
+      else if (perfActive && perfFpsShown > 34 && perfLowStreak === 0){ perfActive = false; applyPerfMode(); }
+    }
+  }
 }
 const ICON_SPEAKER = SVG(`<path d="M4 9.5v5h4l5 4.5V5L8 9.5z" fill="#2b1a0c"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" stroke="#2b1a0c" stroke-width="1.7" fill="none" stroke-linecap="round"/>`);
 const ICON_MUTED = SVG(`<path d="M4 9.5v5h4l5 4.5V5L8 9.5z" fill="#2b1a0c"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="#e0584a" stroke-width="2" stroke-linecap="round"/>`);
@@ -3533,7 +3631,8 @@ function updateSettingsUI(){
     ['setMusic', state.musicOn ? 'On' : 'Off'],
     ['setSfx', state.sfxOn !== false ? 'On' : 'Off'],
     ['setHaptics', state.haptics ? 'On' : 'Off'],
-    ['setMotion', state.reducedMotion ? 'On' : 'Off'],
+    ['setMotion', motionMode === 'full' ? 'Full' : motionMode === 'quiet' ? 'Quiet' : 'Off'],
+    ['setPerf', perfMode === 'auto' ? (perfActive ? 'Auto · on' : 'Auto') : perfMode === 'on' ? 'On' : 'Off'],
   ];
   for (const [id, label] of pairs){
     const el = $(id);
@@ -4575,7 +4674,7 @@ async function openGateCourt(){
     gateBootPromise = gateBootPromise || CityGate.boot(document.getElementById('cityGateRoot'), {
       data: window.CityGateData,
       casesPerSession: 2,
-      difficulty: 'scholar',
+      difficulty: 'casual',
       onSessionComplete: applyGateResult,
       onContinue(){ closeGateCourt(); }
     });
@@ -5046,7 +5145,7 @@ function updateFx(dt){
 }
 
 function drawFx(t){
-  if (state.reducedMotion) return;
+  if (state.reducedMotion || perfActive) return;
   for (const p of fx){
     const base = W2S(p.x,p.y);
     const sx = base.x + Math.sin(t*1.4 + p.phase) * p.sway;
@@ -8330,8 +8429,11 @@ function build(){
       if (h < scrubLim) box(gS,.22,.14,.22, bio === 'C' && h > scrubLim*.55 ? 0x8a7a3a : 0x7d8a4a, cx+ox, GROUND_Y+.05, cz+oz);
     }
   }
-  // ---- dunes: multi-tile groups, each tile a mound joined to its neighbours
-  const dcol = [0xdcb67c,0xe3c088,0xd6ad72];
+  // ---- dunes: multi-tile groups, each tile a mound joined to its neighbours;
+  // tiles leaning on a cliff pile higher and drift toward the rock face
+  // (Desert Outpost v8 §terrain), with a pale sun-bleached crest cap.
+  refreshDuneDrifts();
+  const dcol = [0xdcb67c,0xe3c088,0xd6ad72], dcrest = 0xead2a0;
   for (const dn of dunes){
     const col = dcol[dn.id%3];
     const free = (x,z) => inMap(x,z) && !kind[x][z] && !occS.has(x+","+z) && dune[x][z] === dn.id;
@@ -8340,8 +8442,11 @@ function build(){
       let nb = 0;
       for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]])
         if (inMap(x+a,z+b) && dune[x+a][z+b] === dn.id) nb++;
-      const hh = .16+.045*nb, cx = WT(x), cz = WT(z);
-      box(gS,.62,hh,.62,col,cx,GROUND_Y,cz,whash(x,z)*6);
+      const cd = dcl[x][z];
+      const hh = (.16+.045*nb)*(cd ? 1.35 : 1)*(0.92+whash(x+3,z+7)*.16), cx = WT(x), cz = WT(z);
+      box(gS,.62,hh,.62,col,cx+(cd ? cd[0]*.14 : 0),GROUND_Y,cz+(cd ? cd[1]*.14 : 0),whash(x,z)*6);
+      if (cd) box(gS,.46,hh*.9,.46,col,cx+cd[0]*.42,GROUND_Y,cz+cd[1]*.42,whash(z,x)*6);
+      else box(gS,.34,.05,.34,dcrest,cx,GROUND_Y+hh-.01,cz,whash(x,z)*6);
       for (const [a,b] of [[1,0],[0,1],[1,1],[1,-1]])
         if (free(x+a,z+b)) box(gS,.5,hh*.92,.5,col,cx+a/2,GROUND_Y,cz+b/2,whash(x+a,z+b)*6);
     }
@@ -8755,20 +8860,64 @@ function pillarSpawn(p){
   }
   p.age = 0;
 }
-/* The daytime cloud: a column of soft billowing puffs. */
+/* The cloud/fire envelope: a column of billowing puff sprites that climb,
+   swirl and crown out at the top (pillar examples §volumetric layer). By day
+   they read as soft cloud (normal blending); by night the same puffs burn
+   (additive fire) with embers eddying around the column. */
 const pillarCloud = new THREE.Group();
 pillarG.add(pillarCloud);
-const cloudPuffs = [];
-{
-  const cm = new THREE.MeshStandardMaterial({ color:0xdfe8f6, roughness:1, flatShading:true, transparent:true, opacity:.68, emissive:0x8496b8, emissiveIntensity:.3 });
-  [[0,1.2,1.15],[0,2.9,1.05],[.25,4.5,.92],[-.2,6,0.82],[.15,7.4,.72],[-.15,8.8,.62],[0,10.2,.52],[0,11.6,.42]].forEach(([x,y,r],i)=>{
-    const p = new THREE.Mesh(gS, cm);
-    p.position.set(x, y, r*.7);
-    p.scale.set(r, r*.82, r);
-    p.userData = { ph:i*1.7, r };
-    pillarCloud.add(p);
-    cloudPuffs.push(p);
-  });
+/* Billowy puff: a radial blob stacked with off-centre lumps so the silhouette
+   breaks up instead of reading as flat circles. */
+function puffTexBase(){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = 'rgba(0,0,0,0)'; x.fillRect(0,0,128,128);
+  const lumps = [[64,64,52],[38,44,34],[92,50,36],[46,88,32],[86,84,34],[64,32,30],[30,70,24],[98,72,24]];
+  for (const [px,py,pr] of lumps){
+    const gr = x.createRadialGradient(px,py,0,px,py,pr);
+    gr.addColorStop(0,'rgba(255,255,255,.85)'); gr.addColorStop(.65,'rgba(255,255,255,.35)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(px,py,pr,0,6.3); x.fill();
+  }
+  return new THREE.CanvasTexture(c);
+}
+const pillarPuffTex = puffTexBase();
+const pEnv = [];
+function envMk(kind, n){
+  for (let i=0;i<n;i++){
+    const mat = new THREE.SpriteMaterial({ map:pillarPuffTex, transparent:true, opacity:0, depthWrite:false,
+      blending: kind === 'ember' ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const s = new THREE.Sprite(mat); s.visible = false; s.renderOrder = kind === 'ember' ? 3 : 2;
+    pillarCloud.add(s);
+    pEnv.push({ kind, s, mat, age:1e9, life:2, y:.4, vy:1.4, ang:Math.random()*6.28, av:.5, size:1.4, seed:Math.random()*100 });
+  }
+}
+function envSpawn(p){
+  p.age = 0; p.ang = Math.random()*6.28; p.seed = Math.random()*100;
+  if (p.kind === 'column'){
+    p.y = .35 + Math.random()*9.8;
+    p.life = 2.6 + Math.random()*2.2;
+    p.vy = 1.25 + Math.random()*1.15;
+    p.av = (.35 + Math.random()*.55)*(Math.random() > .35 ? 1 : -1);
+    p.size = 1.55 + Math.random()*1.05;
+  } else {
+    p.y = .5 + Math.random()*5;
+    p.life = 1.8 + Math.random()*1.8;
+    p.vy = 1.8 + Math.random()*2.2;
+    p.av = (Math.random()-.5)*2;
+    p.size = .14 + Math.random()*.16;
+  }
+}
+/* Balanced pools: a rich envelope that costs half of the example's; the
+   high-performance mode throttles the spawn rates rather than the pool. */
+envMk('column', 150); envMk('ember', 55);
+const ENV_WIND = .6, ENV_SWIRL = .65;
+/* Column silhouette (v2 example §column radius profile): necked base, bulged
+   mid flanks and a flared crown. */
+function envRadius(hr){
+  if (hr < .18) return 1.5 - hr*2.2;
+  if (hr < .78) return 1.05 + Math.sin((hr-.18)*Math.PI)*.18;
+  const ct = Math.min(1, (hr-.78)/.25);
+  return 1.12 + Math.sin(ct*Math.PI*.85)*1.42;
 }
 /* Ground glow + the real lights. */
 const pillarGround = new THREE.Mesh(new THREE.CircleGeometry(2.6,24), new THREE.MeshBasicMaterial({ color:0xffd9a0, transparent:true, opacity:.18, blending:THREE.AdditiveBlending, depthWrite:false }));
@@ -8782,6 +8931,8 @@ pillarHi.position.y = 5.5;
 pillarG.add(pillarHi);
 let pillarLast = 0;
 const pA = new THREE.Color(1,.92,.55), pB = new THREE.Color(1,.5,.1), pC = new THREE.Color(.55,.06,0), pT = new THREE.Color();
+const pillarEnvTmpA = new THREE.Color(), pillarEnvTmpB = new THREE.Color();
+const pillarEnvWhite = new THREE.Color(0xffffff), pillarEnvGold = new THREE.Color(0xffc847), pillarEnvRed = new THREE.Color(0xff5500);
 function updatePillar(t){
   const s = currentStation();
   if (!s){ pillarG.visible = false; return; }
@@ -8790,9 +8941,63 @@ function updatePillar(t){
   pillarG.position.set(WT(s.x), gyAt(s.x,s.y), WT(s.y));
   pillarTime.value = t;
   pillarFlame.visible = night;
-  pillarCloud.visible = !night;
+  pillarCloud.visible = true;
   const dt = Math.min(.05, Math.max(0, t - pillarLast));
   pillarLast = t;
+  /* The envelope breathes both day and night; the high-performance mode
+     throttles spawn rates instead of dropping the layer entirely. */
+  const mul = perfActive ? .35 : 1;
+  const camDX = CAM.position.x - pillarG.position.x;
+  const camDZ = CAM.position.z - pillarG.position.z;
+  const camL = Math.hypot(camDX, camDZ) || 1;
+  const camNX = camDX/camL, camNZ = camDZ/camL;
+  const _cA = pillarEnvTmpA, _cB = pillarEnvTmpB;
+  for (const p of pEnv){
+    if (p.age >= p.life){
+      const rate = p.kind === 'column' ? 85*Math.pow(mul,.85) : (10 + 18*(night ? 1 : .22))*mul;
+      if (Math.random() < dt*rate) envSpawn(p);
+      else { p.s.visible = false; continue; }
+    }
+    p.age += dt;
+    const q = p.age/p.life;
+    if (q >= 1){ p.s.visible = false; continue; }
+    p.s.visible = true;
+    const useFire = p.kind === 'ember' || night;
+    if (p.kind === 'column'){
+      p.y += p.vy*dt*(0.7 + 0.45*ENV_SWIRL);
+      p.ang += p.av*dt*(0.35 + 0.85*ENV_SWIRL);
+      const hr = Math.min(1.15, p.y/11);
+      const shell = .88 + Math.sin(t*2.4 + p.seed)*.09;
+      const windX = ENV_WIND*Math.pow(hr,1.55)*1.7;
+      const turb = Math.sin(t*2.4 + p.seed)*.18;
+      p.s.position.set(
+        Math.cos(p.ang)*(envRadius(hr)*shell + turb) + windX + camNX*.2,
+        p.y,
+        Math.sin(p.ang)*(envRadius(hr)*shell + turb) + camNZ*.2);
+      const tgtMap = pillarPuffTex;
+      const tgtBlend = useFire ? THREE.AdditiveBlending : THREE.NormalBlending;
+      if (p.mat.blending !== tgtBlend){ p.mat.blending = tgtBlend; p.mat.needsUpdate = true; }
+      _cA.setHex(0xd4dde9).lerp(pillarEnvWhite, .4 + hr*.6); // day cloud
+      _cB.setHex(0xff4e00).lerp(pillarEnvGold, Math.min(1, hr*1.1)); // night fire
+      p.mat.color.copy(_cA).lerp(_cB, night ? 1 : useFire ? .4 : 0);
+      const baseOp = useFire ? .56 : .62;
+      const envCurve = Math.pow(q,.25)*Math.pow(1-q,.65);
+      p.mat.opacity = Math.min(.75, envCurve*1.45*baseOp);
+      const crown = hr > .78 ? 1 + (hr-.78)*1.6 : 1;
+      const sc = p.size*(1.05 + q*.95)*crown;
+      p.s.scale.set(sc, sc*(useFire ? 1.28 : 1.06), 1);
+    } else {
+      // embers eddy around the column and drift with the wind
+      p.y += p.vy*dt*(0.8 + 0.3*ENV_SWIRL);
+      p.ang += p.av*dt;
+      const driftX = ENV_WIND*Math.pow(Math.min(1, p.y/8),1.3)*1.5;
+      const rSpread = .6 + Math.sin(p.seed + t*3)*.45;
+      p.s.position.set(Math.cos(p.ang)*rSpread + driftX, p.y, Math.sin(p.ang)*rSpread);
+      p.mat.color.setHex(0xffb84d).lerp(pillarEnvRed, q);
+      p.mat.opacity = Math.sin(q*Math.PI)*(night ? 1 : .35);
+      p.s.scale.set(p.size, p.size, 1);
+    }
+  }
   if (night){
     const f = .85 + Math.sin(t*11)*.1 + Math.sin(t*23.3)*.07 + Math.random()*.06;
     pillarGlow.material.opacity = .3*f;
@@ -8831,11 +9036,6 @@ function updatePillar(t){
     pillarGround.material.color.set(0xfff2cc);
     pillarGround.material.opacity = .1 + Math.sin(t*1.4)*.04;
     for (const p of pillarP) p.s.visible = false;
-    pillarCloud.rotation.y = t*.1;
-    for (const p of cloudPuffs){
-      const u = p.userData;
-      p.scale.setScalar(u.r*(1 + .07*Math.sin(t*1.3 + u.ph)));
-    }
   }
 }
 /* Manna flakes: small glowing diamonds that bob. */
@@ -9392,7 +9592,7 @@ function animateAmbient(t){
    campfires, torch flicker and idle bobbing running behind the dim overlay. */
 let animT = 0;
 function updateEntities(dt){
-  const step = state.mode === 'playing' ? dt : 0;
+  const step = (state.mode === 'playing' && motionMode !== 'off') ? dt : 0;
   animT += step;
   const t = animT;
   skyAt();
@@ -10236,8 +10436,12 @@ $('setHaptics').addEventListener('click', () => {
   if (state.haptics) haptic(12);
 });
 $('setMotion').addEventListener('click', () => {
-  state.reducedMotion = !state.reducedMotion;
-  applyReducedMotion(); updateSettingsUI(); saveAppSettings();
+  cycleMotionMode();
+  if (state.sfxOn) playSfx('click', 0.2);
+});
+$('setPerf').addEventListener('click', () => {
+  cyclePerfMode();
+  if (state.sfxOn) playSfx('click', 0.2);
 });
 $('setFullscreen').addEventListener('click', async () => {
   try {
@@ -10413,6 +10617,7 @@ function frame(ts){
   syncScreenWake();
   const dt = Math.min(0.05, (ts - last) / 1000 || 0);
   last = ts;
+  perfFrame(dt);
   if (state.mode === 'playing' && ts - lastGridCheck > 700){
     lastGridCheck = ts;
     const pg = playerGridAbs();

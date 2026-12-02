@@ -97,3 +97,96 @@
 .cg-root .cg-kv dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cg-root .cg-log-ok { color: var(--on-tertiary-container); font-weight: 700; }
 .cg-root .cg-log-bad { color: var(--error); font-weight: 700; }
+
+/* ---------- related-law modal (mobile-first, vertical scroll only) ---------- */
+.cg-root .cg-law-modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; }
+.cg-root .cg-law-modal.is-hidden { display: none; }
+@supports (height: 100dvh) { .cg-root .cg-law-modal { height: 100dvh; } }
+
+.cg-root .cg-law-modal-backdrop {
+  position: absolute; inset: 0; background: rgb(15 10 6 / 0.55);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  touch-action: none;
+}
+
+.cg-root .cg-law-modal-panel {
+  position: relative; z-index: 1;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 3.5rem);
+  height: auto;
+  display: flex; flex-direction: column;
+  background: var(--background, #f9f3eb);
+  color: inherit;
+  border: var(--warm-hairline, 1px solid #dfd0be);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -12px 40px rgb(20 12 6 / 0.35);
+  overflow: hidden;
+  margin: 0 0 env(safe-area-inset-bottom, 0px);
+  overscroll-behavior: contain;
+}
+@supports (height: 100dvh) {
+  .cg-root .cg-law-modal-panel { max-height: calc(100dvh - 3.5rem); }
+}
+
+/* on larger screens: centered card instead of bottom sheet */
+@media (min-width: 721px) and (min-height: 560px) {
+  .cg-root .cg-law-modal { align-items: center; }
+  .cg-root .cg-law-modal-panel {
+    border-radius: 14px;
+    max-height: min(78vh, 720px);
+    margin-bottom: 0;
+  }
+}
+
+.cg-root .cg-law-modal-header {
+  flex: none;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--outline-variant, #dfd0be);
+  background: var(--surface-container-low, #f3e9dc);
+}
+.cg-root .cg-law-modal-kicker { margin: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.cg-root .cg-law-modal-title { margin: 2px 0 0; font-size: 1.15rem; line-height: 1.25; overflow-wrap: anywhere; }
+.cg-root .cg-law-modal-sub { margin: 4px 0 0; font-size: 0.82rem; }
+.cg-root .cg-law-modal-x {
+  flex: none; width: 38px; height: 38px; margin: -4px -6px 0 0;
+  border: 1px solid var(--outline-variant, #dfd0be); border-radius: 999px;
+  background: var(--surface-container, #ede0d0); color: inherit;
+  font-size: 1.25rem; line-height: 1; cursor: pointer;
+}
+.cg-root .cg-law-modal-x:active { transform: scale(0.94); }
+
+.cg-root .cg-law-modal-body {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;   /* vertical scrolling only */
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;           /* stops the page behind from rubber-banding */
+  scroll-behavior: smooth;
+  padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  display: grid; gap: 10px; align-content: start;
+  scrollbar-gutter: stable;
+}
+
+.cg-root .cg-law-modal-body .codex-card {
+  border-radius: 12px;
+  margin: 0;
+}
+.cg-root .cg-law-modal-empty {
+  padding: 18px 10px; text-align: center; color: var(--on-surface-variant, #57483f); font-style: italic; margin: 0;
+}
+
+.cg-root .cg-law-modal-footer {
+  flex: none;
+  display: flex; gap: 8px; justify-content: space-between;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--outline-variant, #dfd0be);
+  background: var(--surface-container-low, #f3e9dc);
+}
+.cg-root .cg-law-modal-footer button { flex: 1 1 auto; min-height: 44px; } /* comfortable touch targets */
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-root .cg-law-modal-panel, .cg-root .cg-law-modal-backdrop { transition: none; }
+}
+
+/* lock the page behind the modal while it is open */
+html.cg-law-modal-open, html.cg-law-modal-open body { overflow: hidden !important; }

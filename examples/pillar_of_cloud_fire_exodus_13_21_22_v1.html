@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pillar of Cloud &amp; Fire — Exodus 13:21–22</title>
+<style>
+  :root {
+    --panel: rgba(18, 20, 28, 0.82);
+    --border: rgba(255, 255, 255, 0.1);
+    --fg: #eef1f7;
+    --mut: #9aa4b8;
+    --ac: #f59e0b;
+    --ac-fg: #1a1004;
+    box-sizing: border-box;
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    color: var(--fg);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+    background: #141722;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  /* Header badge */
+  #header {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    left: 14px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    text-align: center;
+    z-index: 10;
+  }
+  #title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+  #verse {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+    margin-top: 2px;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  }
+  #hint {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.55);
+    margin-top: 4px;
+  }
+  /* Controls Panel matching Isometric Campfire aesthetic */
+  #ui {
+    position: fixed;
+    left: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    width: 248px;
+    font-size: 12.5px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    z-index: 20;
+  }
+  .row {
+    display: flex;
+    gap: 6px;
+  }
+  .row + .row {
+    margin-top: 7px;
+  }
+  #ui button {
+    flex: 1;
+    padding: 7px 6px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--fg);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.1s ease;
+  }
+  #ui button:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  #ui button:active {
+    transform: scale(0.97);
+  }
+  #ui button.on {
+    background: var(--ac);
+    color: var(--ac-fg);
+  }
+  #ui label {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 9px;
+    color: var(--mut);
+    font-size: 12px;
+  }
+  #ui label span {
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  #ui input[type=range] {
+    width: 100%;
+    margin: 4px 0 0 0;
+    accent-color: var(--ac);
+    cursor: pointer;
+  }
+  @media (max-width: 520px) {
+    #ui {
+      left: 10px;
+      right: 10px;
+      width: auto;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      padding: 11px 12px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div id="header">
+    <div id="title">Pillar of Cloud &amp; Fire</div>
+    <div id="verse">“By day in a pillar of cloud… and by night in a pillar of fire” — Exodus 13:21–22</div>
+    <div id="hint">Drag to rotate · Scroll or pinch to zoom</div>
+  </div>
+
+  <div id="ui">
+    <div class="row">
+      <button id="btnDay" class="on">☀ Day (Cloud)</button>
+      <button id="btnNight">🔥 Night (Fire)</button>
+    </div>
+    <div class="row">
+      <button id="mS" class="on">Stylized</button>
+      <button id="mR">Realistic</button>
+    </div>
+
+    <label>Day ↔ Night <span id="vt">Day</span></label>
+    <input id="t" type="range" min="0" max="1" step="0.01" value="0">
+
+    <label>Height / Scale <span id="vh">1.0</span></label>
+    <input id="h" type="range" min="0.5" max="1.6" step="0.05" value="1.0">
+
+    <label>Swirl Speed <span id="vs">1.0</span></label>
+    <input id="s" type="range" min="0" max="2.5" step="0.05" value="1.0">
+
+    <label>Wind Drift <span id="vw">0.2</span></label>
+    <input id="w" type="range" min="-1" max="1" step="0.05" value="0.2">
+
+    <div class="row" style="margin-top: 10px;">
+      <button id="rot" class="on">Auto-rotate</button>
+    </div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+  // ---------------------------------------------------------------------------
+  // 1. RENDERER, SCENE & ISOMETRIC ORTHOGRAPHIC CAMERA
+  // ---------------------------------------------------------------------------
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -80, 120);
+
+  let zoom = 1.0;
+  let ang = Math.PI / 4;
+  let autoRotate = true;
+  let styleMode = 'S'; // 'S' = Stylized, 'R' = Realistic
+
+  // Controls state (t: 0 = Day Cloud, 1 = Night Fire)
+  const ctl = {
+    t: 0.0,
+    targetT: 0.0,
+    h: 1.0,
+    s: 1.0,
+    w: 0.2
+  };
+
+  function placeCam() {
+    const d = 28;
+    const elev = Math.atan(1 / Math.SQRT2); // Classic 35.264° true isometric angle
+    const lookY = 4.6 * Math.pow(ctl.h, 0.65);
+    cam.position.set(
+      Math.cos(ang) * d * Math.cos(elev),
+      d * Math.sin(elev) + lookY * 0.7,
+      Math.sin(ang) * d * Math.cos(elev)
+    );
+    cam.lookAt(0, lookY, 0);
+  }
+
+  function resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const aspect = w / h;
+    // Frame tall vertical pillar cleanly on both landscape and portrait viewports
+    const baseSize = 9.2 / zoom * (aspect < 1 ? (1 / aspect) * 0.72 : 1.0);
+    renderer.setSize(w, h);
+    cam.left = -baseSize * aspect;
+    cam.right = baseSize * aspect;
+    cam.top = baseSize;
+    cam.bottom = -baseSize;
+    cam.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------------------------------------------------------------------------
+  // 2. LIGHTING (SMOOTHLY INTERPOLATED BETWEEN DAY AND NIGHT)
+  // ---------------------------------------------------------------------------
+  const hemiLight = new THREE.HemisphereLight(0xfff4dc, 0xb88652, 0.85);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff3d6, 1.15);
+  sunLight.position.set(9, 16, 7);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 1024;
+  sunLight.shadow.mapSize.height = 1024;
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 42;
+  const sd = 8;
+  sunLight.shadow.camera.left = -sd;
+  sunLight.shadow.camera.right = sd;
+  sunLight.shadow.camera.top = sd;
+  sunLight.shadow.camera.bottom = -sd;
+  sunLight.shadow.bias = -0.001;
+  scene.add(sunLight);
+
+  // Pillar internal illumination (casts warm firelight across the desert at night)
+  const pillarLightLow = new THREE.PointLight(0xff7b1c, 0, 22, 1.4);
+  pillarLightLow.position.set(0, 2.2, 0);
+  scene.add(pillarLightLow);
+
+  const pillarLightHigh = new THREE.PointLight(0xff9e3d, 0, 26, 1.3);
+  pillarLightHigh.position.set(0, 6.8, 0);
+  scene.add(pillarLightHigh);
+
+  // ---------------------------------------------------------------------------
+  // 3. SINAI DESERT ISOMETRIC TILE BASE & ENCAMPMENT SCALE PROPS
+  // ---------------------------------------------------------------------------
+  function createDesertTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+
+    // Warm golden Sinai sand base
+    ctx.fillStyle = '#d7ad6d';
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Wind-swept dune ripples
+    for (let y = 0; y < 256; y += 6) {
+      const wave = Math.sin(y * 0.14) * 10;
+      ctx.fillStyle = (y % 12 === 0) ? 'rgba(248, 224, 175, 0.24)' : 'rgba(176, 126, 66, 0.20)';
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= 256; x += 16) {
+        ctx.lineTo(x, y + Math.sin((x + wave) * 0.05) * 2.5);
+      }
+      ctx.lineTo(256, y + 3);
+      ctx.lineTo(0, y + 3);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Fine sand grain speckles
+    for (let i = 0; i < 1800; i++) {
+      const shade = 150 + ((Math.random() * 85) | 0);
+      ctx.fillStyle = `rgba(${shade}, ${shade - 32}, ${shade - 78}, 0.35)`;
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    return tex;
+  }
+
+  // Top desert sand slab
+  const desertMat = new THREE.MeshLambertMaterial({ map: createDesertTexture() });
+  const desertTile = new THREE.Mesh(new THREE.BoxGeometry(10, 0.42, 10), desertMat);
+  desertTile.position.y = -0.21;
+  desertTile.receiveShadow = true;
+  scene.add(desertTile);
+
+  // Darker sandstone bedrock plinth underneath
+  const bedrockMat = new THREE.MeshLambertMaterial({ color: 0x5c3c24 });
+  const bedrock = new THREE.Mesh(new THREE.BoxGeometry(10.35, 0.45, 10.35), bedrockMat);
+  bedrock.position.y = -0.64;
+  scene.add(bedrock);
+
+  // Subtle scorched / sacred earth circle directly beneath the pillar
+  const sacredGround = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.65, 1.85, 0.03, 20),
+    new THREE.MeshLambertMaterial({ color: 0x8f6b43 })
+  );
+  sacredGround.position.y = 0.015;
+  sacredGround.receiveShadow = true;
+  scene.add(sacredGround);
+
+  // Desert sandstone boulders & scattered pebbles
+  const rockMat = new THREE.MeshLambertMaterial({ color: 0x9c6e44, flatShading: true });
+  const boulderCoords = [
+    [-3.7, -3.5, 0.55], [-4.1, -2.8, 0.34], [3.8, -3.6, 0.48],
+    [3.5, 3.7, 0.52], [4.1, 3.1, 0.3], [-3.6, 3.8, 0.42]
+  ];
+  boulderCoords.forEach(([x, z, s]) => {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
+    rock.position.set(x, s * 0.52, z);
+    rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    rock.scale.set(1.15, 0.78, 0.95);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    scene.add(rock);
+  });
+
+  for (let i = 0; i < 28; i++) {
+    const s = 0.06 + Math.random() * 0.09;
+    const pebble = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
+    const a = Math.random() * Math.PI * 2;
+    const r = 2.0 + Math.random() * 2.5;
+    pebble.position.set(Math.cos(a) * r, s * 0.45, Math.sin(a) * r);
+    pebble.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+    scene.add(pebble);
+  }
+
+  // Tiny desert scrub bushes for scale
+  const scrubMat = new THREE.MeshLambertMaterial({ color: 0x6b7c46, flatShading: true });
+  [[-3.2, -3.9], [3.9, -2.9], [-4.0, 2.7], [2.9, 4.0], [4.2, 0.6]].forEach(([x, z]) => {
+    const bush = new THREE.Group();
+    for (let j = 0; j < 3; j++) {
+      const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 + Math.random() * 0.08, 0), scrubMat);
+      tuft.position.set((Math.random() - 0.5) * 0.16, 0.1, (Math.random() - 0.5) * 0.16);
+      tuft.castShadow = true;
+      bush.add(tuft);
+    }
+    bush.position.set(x, 0, z);
+    scene.add(bush);
+  });
+
+  // Small Israelite encampment tents & tiny campfires around the perimeter to establish massive scale
+  const tentMat = new THREE.MeshLambertMaterial({ color: 0xdfd3be, flatShading: true });
+  const tentTrimMat = new THREE.MeshLambertMaterial({ color: 0x7d4925, flatShading: true });
+  const campFireLights = [];
+
+  function createTent(x, z, rotY, scale) {
+    const g = new THREE.Group();
+    // Ridge tent prism using a 3-sided cylinder
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.52, 3), tentMat);
+    body.rotation.z = Math.PI / 2;
+    body.rotation.y = Math.PI / 2;
+    body.scale.set(1.15, 1.0, 0.9);
+    body.position.y = 0.13;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.266, 0.266, 0.12, 3), tentTrimMat);
+    stripe.rotation.z = Math.PI / 2;
+    stripe.rotation.y = Math.PI / 2;
+    stripe.scale.set(1.15, 1.0, 0.9);
+    stripe.position.y = 0.13;
+    g.add(stripe);
+
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    g.scale.setScalar(scale);
+    scene.add(g);
+  }
+
+  const tentLayout = [
+    [-2.8, 2.3, 0.7, 1.0], [-2.2, 3.1, 0.5, 0.9], [-3.4, 1.6, 0.9, 0.95],
+    [2.6, 2.5, -0.8, 1.0], [3.3, 1.9, -0.6, 0.88], [2.1, 3.3, -1.0, 0.92],
+    [2.7, -2.4, -2.3, 0.95], [-2.6, -2.5, 2.2, 0.95]
+  ];
+  tentLayout.forEach(([x, z, r, s]) => createTent(x, z, r, s));
+
+  // Tiny glowing camp hearth near tents (glows softly at night)
+  [[-2.6, 2.65], [2.75, 2.75]].forEach(([x, z]) => {
+    const ember = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.07, 0),
+      new THREE.MeshBasicMaterial({ color: 0xff6a1a })
+    );
+    ember.position.set(x, 0.05, z);
+    scene.add(ember);
+    campFireLights.push(ember);
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4. MONUMENTAL PILLAR OF CLOUD & FIRE (STYLIZED 3D + VOLUMETRIC PARTICLES)
+  // ---------------------------------------------------------------------------
+  const pillarRoot = new THREE.Group();
+  scene.add(pillarRoot);
+
+  // Stylized group holds sculpted low-poly cloud billows, glowing core, and spiral flame ribbons
+  const stylizedGroup = new THREE.Group();
+  pillarRoot.add(stylizedGroup);
+
+  // A) Luminous Inner Core Column
+  const coreGeo = new THREE.CylinderGeometry(0.45, 0.75, 11.2, 14, 12, true);
+  coreGeo.translate(0, 5.6, 0);
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: 0xfff8e6,
+    transparent: true,
+    opacity: 0.45,
+    side: THREE.DoubleSide
+  });
+  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  stylizedGroup.add(coreMesh);
+
+  // B) Sculpted Low-Poly Billowing Cloud/Fire Tiers (Rising all the way from base to crown)
+  const cloudPuffs = [];
+  const TIERS = 18;
+  for (let i = 0; i < TIERS; i++) {
+    const ratio = i / (TIERS - 1); // 0 at base -> 1 at top crown
+    const y = 0.35 + ratio * 10.6;
+
+    // Classic biblical pillar silhouette: wide swirling base, slender towering shaft, majestic anvil/crown top
+    let tierRadius;
+    if (ratio < 0.18) {
+      tierRadius = 1.45 - ratio * 2.6; // Wide ground base billowing out
+    } else if (ratio < 0.78) {
+      tierRadius = 0.92 + Math.sin((ratio - 0.18) * Math.PI) * 0.14; // Towering vertical column
+    } else {
+      const crownT = (ratio - 0.78) / 0.22;
+      tierRadius = 0.95 + Math.sin(crownT * Math.PI * 0.85) * 1.15; // Majestic spreading cloud crown
+    }
+
+    const countInTier = ratio > 0.78 ? 7 : 5;
+    for (let j = 0; j < countInTier; j++) {
+      const angle = (j / countInTier) * Math.PI * 2 + i * 0.65;
+      const puffSize = (0.48 + Math.random() * 0.26) * (ratio > 0.8 ? 1.25 : 1.0);
+      const geo = new THREE.IcosahedronGeometry(puffSize, 1);
+
+      // Slightly organic vertex displacement for sculpted stylized look
+      const pos = geo.attributes.position;
+      for (let v = 0; v < pos.count; v++) {
+        const vx = pos.getX(v), vy = pos.getY(v), vz = pos.getZ(v);
+        const n = 1 + 0.14 * Math.sin(vx * 5 + i) * Math.cos(vz * 5 + j);
+        pos.setXYZ(v, vx * n, vy * n * 0.88, vz * n);
+      }
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshLambertMaterial({
+        color: 0xffffff,
+        emissive: 0x000000,
+        flatShading: true
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      stylizedGroup.add(mesh);
+
+      cloudPuffs.push({
+        mesh,
+        mat,
+        baseY: y,
+        ratio,
+        tierRadius,
+        angle,
+        puffSize,
+        speed: (0.65 + (1 - ratio) * 0.45) * (i % 2 === 0 ? 1 : -0.85),
+        phase: Math.random() * Math.PI * 2,
+        bobAmp: 0.12 + Math.random() * 0.12
+      });
+    }
+  }
+
+  // C) Swirling Flame / Wind Vortex Ribbons wrapping around the pillar
+  const ribbons = [];
+  const RIBBON_COUNT = 5;
+  for (let r = 0; r < RIBBON_COUNT; r++) {
+    const points = [];
+    const segs = 36;
+    const startAngle = (r / RIBBON_COUNT) * Math.PI * 2;
+    const heightSpan = 9.8 + (r % 2) * 1.1;
+    for (let s = 0; s <= segs; s++) {
+      const f = s / segs;
+      const py = 0.3 + f * heightSpan;
+      const rad = (f < 0.18 ? 1.65 - f * 2.5 : 1.18 + (f > 0.8 ? (f - 0.8) * 3.5 : 0));
+      const theta = startAngle + f * Math.PI * 4.2;
+      points.push(new THREE.Vector3(Math.cos(theta) * rad, py, Math.sin(theta) * rad));
+    }
+    const curve = new THREE.CatmullRomCurve3(points);
+    const tubeGeo = new THREE.TubeGeometry(curve, 44, 0.11, 5, false);
+    const tubeMat = new THREE.MeshBasicMaterial({
+      color: 0xff922b,
+      transparent: true,
+      opacity: 0.0
+    });
+    const ribbonMesh = new THREE.Mesh(tubeGeo, tubeMat);
+    stylizedGroup.add(ribbonMesh);
+    ribbons.push({
+      mesh: ribbonMesh,
+      mat: tubeMat,
+      speed: 1.4 + r * 0.22,
+      phase: r * 1.3
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. VOLUMETRIC PARTICLE SYSTEM (CLOUD PUFFS, RISING FLAMES & EMBERS)
+  // ---------------------------------------------------------------------------
+  function makeRadialTexture(stops, turbulent) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    stops.forEach(([stop, col]) => g.addColorStop(stop, col));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+
+    if (turbulent) {
+      for (let i = 0; i < 6; i++) {
+        const px = 14 + Math.random() * 36;
+        const py = 14 + Math.random() * 36;
+        const sg = ctx.createRadialGradient(px, py, 0, px, py, 14);
+        sg.addColorStop(0, 'rgba(255,255,255,0.32)');
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, 64, 64);
+      }
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  const cloudSpriteTex = makeRadialTexture([
+    [0.0, 'rgba(255,255,255,0.95)'],
+    [0.5, 'rgba(255,255,255,0.45)'],
+    [1.0, 'rgba(255,255,255,0.0)']
+  ], true);
+
+  const fireSpriteTex = makeRadialTexture([
+    [0.0, 'rgba(255,255,255,1.0)'],
+    [0.4, 'rgba(255,255,255,0.6)'],
+    [1.0, 'rgba(255,255,255,0.0)']
+  ], false);
+
+  const sparkTex = makeRadialTexture([
+    [0.0, 'rgba(255,255,255,1.0)'],
+    [0.55, 'rgba(255,255,255,0.85)'],
+    [1.0, 'rgba(255,255,255,0.0)']
+  ], false);
+
+  const particles = [];
+  function createPool(kind, count) {
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: kind === 'column' ? cloudSpriteTex : sparkTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.visible = false;
+      pillarRoot.add(sprite);
+      particles.push({
+        sprite,
+        mat,
+        kind,
+        age: 1e9,
+        life: 1,
+        angle: Math.random() * Math.PI * 2,
+        radius: 0.8,
+        y: 0,
+        vy: 1,
+        angularVel: 1,
+        size: 1,
+        seed: Math.random() * 100
+      });
+    }
+  }
+
+  createPool('column', 240);
+  createPool('ember', 75);
+
+  function spawnParticle(p) {
+    p.age = 0;
+    p.angle = Math.random() * Math.PI * 2;
+    if (p.kind === 'column') {
+      // Spawn mostly near bottom or along shaft so column stays continuously dense
+      const spawnBand = Math.random();
+      p.y = spawnBand < 0.55 ? Math.random() * 1.4 : Math.random() * 8.5;
+      p.life = 2.6 + Math.random() * 2.2;
+      p.vy = 2.4 + Math.random() * 1.6;
+      p.angularVel = (1.1 + Math.random() * 1.1) * (Math.random() < 0.5 ? 1 : -0.6);
+      p.size = 1.25 + Math.random() * 0.95;
+    } else {
+      // Embers (night) or golden dust motes (day)
+      p.y = 0.2 + Math.random() * 7.5;
+      p.radius = 0.8 + Math.random() * 1.4;
+      p.life = 2.0 + Math.random() * 2.4;
+      p.vy = 1.2 + Math.random() * 1.8;
+      p.angularVel = (Math.random() - 0.5) * 2.2;
+      p.size = 0.12 + Math.random() * 0.12;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. UI CONTROLS & INPUT HANDLING
+  // ---------------------------------------------------------------------------
+  const btnDay = document.getElementById('btnDay');
+  const btnNight = document.getElementById('btnNight');
+  const btnStylized = document.getElementById('mS');
+  const btnRealistic = document.getElementById('mR');
+  const btnRot = document.getElementById('rot');
+
+  const sliderT = document.getElementById('t');
+  const sliderH = document.getElementById('h');
+  const sliderS = document.getElementById('s');
+  const sliderW = document.getElementById('w');
+
+  const valT = document.getElementById('vt');
+  const valH = document.getElementById('vh');
+  const valS = document.getElementById('vs');
+  const valW = document.getElementById('vw');
+
+  function updateTimeLabels(tVal) {
+    if (tVal < 0.2) valT.textContent = 'Day';
+    else if (tVal > 0.8) valT.textContent = 'Night';
+    else if (tVal < 0.5) valT.textContent = 'Dusk';
+    else valT.textContent = 'Twilight';
+
+    btnDay.classList.toggle('on', tVal < 0.5);
+    btnNight.classList.toggle('on', tVal >= 0.5);
+  }
+
+  btnDay.onclick = () => {
+    ctl.targetT = 0.0;
+  };
+  btnNight.onclick = () => {
+    ctl.targetT = 1.0;
+  };
+
+  sliderT.oninput = () => {
+    ctl.t = ctl.targetT = parseFloat(sliderT.value);
+    updateTimeLabels(ctl.t);
+  };
+  sliderH.oninput = () => {
+    ctl.h = parseFloat(sliderH.value);
+    valH.textContent = ctl.h.toFixed(1);
+  };
+  sliderS.oninput = () => {
+    ctl.s = parseFloat(sliderS.value);
+    valS.textContent = ctl.s.toFixed(1);
+  };
+  sliderW.oninput = () => {
+    ctl.w = parseFloat(sliderW.value);
+    valW.textContent = ctl.w.toFixed(1);
+  };
+
+  function setStyleMode(m) {
+    styleMode = m;
+    btnStylized.classList.toggle('on', m === 'S');
+    btnRealistic.classList.toggle('on', m === 'R');
+    stylizedGroup.visible = (m === 'S');
+  }
+  btnStylized.onclick = () => setStyleMode('S');
+  btnRealistic.onclick = () => setStyleMode('R');
+
+  btnRot.onclick = () => {
+    autoRotate = !autoRotate;
+    btnRot.classList.toggle('on', autoRotate);
+  };
+
+  // Pointer drag rotation & wheel / pinch zoom
+  let isDragging = false;
+  let lastX = 0;
+  let activePointers = new Map();
+  let lastPinchDist = 0;
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      isDragging = true;
+      lastX = e.clientX;
+      autoRotate = false;
+      btnRot.classList.remove('on');
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist > 0) {
+        zoom = Math.min(2.4, Math.max(0.55, zoom * (dist / lastPinchDist)));
+        resize();
+      }
+      lastPinchDist = dist;
+    } else if (isDragging && activePointers.size === 1) {
+      ang -= (e.clientX - lastX) * 0.009;
+      lastX = e.clientX;
+    }
+  });
+
+  function clearPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = 0;
+    if (activePointers.size === 0) isDragging = false;
+  }
+  window.addEventListener('pointerup', clearPointer);
+  window.addEventListener('pointercancel', clearPointer);
+
+  renderer.domElement.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoom = Math.min(2.4, Math.max(0.55, zoom * (e.deltaY > 0 ? 0.93 : 1.07)));
+    resize();
+  }, { passive: false });
+
+  // ---------------------------------------------------------------------------
+  // 7. COLOR PALETTES & ANIMATION LOOP
+  // ---------------------------------------------------------------------------
+  // Sky background colors (Day Sinai sky -> Twilight -> Night starry sky)
+  const bgTopDay = new THREE.Color(0x3a7bd5);
+  const bgMidDay = new THREE.Color(0x88c0e8);
+  const bgBotDay = new THREE.Color(0xf4dec0);
+
+  const bgTopNight = new THREE.Color(0x060914);
+  const bgMidNight = new THREE.Color(0x11182c);
+  const bgBotNight = new THREE.Color(0x231819);
+
+  // Cloud vs Fire colors
+  const cloudBaseCol = new THREE.Color(0xd8dfe8);
+  const cloudLitCol = new THREE.Color(0xfffaf0);
+  const cloudEmissive = new THREE.Color(0x1a1e26);
+
+  const fireBaseCol = new THREE.Color(0xff4500);
+  const fireTipCol = new THREE.Color(0xffbe3b);
+  const fireEmissive = new THREE.Color(0xff5e14);
+
+  const tmpColA = new THREE.Color();
+  const tmpColB = new THREE.Color();
+  const tmpColC = new THREE.Color();
+
+  let lastTime = performance.now();
+  let elapsed = 0;
+
+  function animate(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    elapsed += dt;
+
+    // Smoothly interpolate Day <-> Night transition
+    if (Math.abs(ctl.targetT - ctl.t) > 0.0005) {
+      ctl.t += (ctl.targetT - ctl.t) * Math.min(1, dt * 4.5);
+      sliderT.value = ctl.t.toFixed(2);
+      updateTimeLabels(ctl.t);
+    }
+    const nightAmt = ctl.t; // 0 = Day, 1 = Night
+
+    // Update sky background gradient
+    tmpColA.copy(bgTopDay).lerp(bgTopNight, nightAmt);
+    tmpColB.copy(bgMidDay).lerp(bgMidNight, nightAmt);
+    tmpColC.copy(bgBotDay).lerp(bgBotNight, nightAmt);
+    document.body.style.background =
+      `radial-gradient(ellipse at 50% 42%, #${tmpColC.getHexString()} 0%, #${tmpColB.getHexString()} 52%, #${tmpColA.getHexString()} 100%)`;
+
+    // Update camera orbit
+    if (autoRotate) {
+      ang += dt * 0.16;
+    }
+    placeCam();
+
+    // Update scene lighting for Day (sunlit) vs Night (moonlit + blazing firelight)
+    hemiLight.intensity = 0.88 * (1 - nightAmt) + 0.22 * nightAmt;
+    hemiLight.color.setHex(0xfff4dc).lerp(new THREE.Color(0x3a4c7a), nightAmt);
+    hemiLight.groundColor.setHex(0xb88652).lerp(new THREE.Color(0x1c1410), nightAmt);
+
+    sunLight.intensity = 1.15 * (1 - nightAmt) + 0.16 * nightAmt;
+    sunLight.color.setHex(0xfff3d6).lerp(new THREE.Color(0x7c98d6), nightAmt);
+
+    const flicker = 0.9 + Math.sin(elapsed * 11) * 0.08 + Math.sin(elapsed * 23.5) * 0.05;
+    pillarLightLow.intensity = nightAmt * 3.4 * flicker * Math.pow(ctl.h, 0.5);
+    pillarLightHigh.intensity = nightAmt * 2.4 * flicker * Math.pow(ctl.h, 0.5);
+    pillarLightHigh.position.y = 6.8 * ctl.h;
+
+    // Campfire hearths glow brightly at night
+    campFireLights.forEach((ember, idx) => {
+      ember.visible = nightAmt > 0.15;
+      ember.scale.setScalar(0.8 + Math.sin(elapsed * 9 + idx * 2) * 0.25);
+    });
+
+    // Scale overall pillar height
+    pillarRoot.scale.set(1, ctl.h, 1);
+
+    // Update Stylized 3D Pillar Components
+    if (styleMode === 'S') {
+      // Core column color & glow
+      coreMat.color.copy(cloudLitCol).lerp(new THREE.Color(0xfff099), nightAmt);
+      coreMat.opacity = (0.35 + nightAmt * 0.45) * (0.92 + Math.sin(elapsed * 7) * 0.08);
+      coreMesh.position.x = ctl.w * 0.35;
+
+      // Sculpted billowing cloud/fire puffs
+      for (let i = 0; i < cloudPuffs.length; i++) {
+        const p = cloudPuffs[i];
+        const spin = elapsed * p.speed * ctl.s + p.phase;
+        const windOffset = ctl.w * Math.pow(p.ratio, 1.35) * 1.45;
+
+        const rPulse = p.tierRadius + Math.sin(elapsed * 2.4 + p.phase) * 0.12;
+        p.mesh.position.set(
+          Math.cos(p.angle + spin) * rPulse + windOffset,
+          p.baseY + Math.sin(elapsed * 2.1 + p.phase) * p.bobAmp,
+          Math.sin(p.angle + spin) * rPulse
+        );
+
+        const sPulse = 1 + Math.sin(elapsed * 3.0 + p.phase) * 0.09 + nightAmt * 0.06 * Math.sin(elapsed * 12 + p.phase);
+        p.mesh.scale.setScalar(sPulse);
+        p.mesh.rotation.y = spin * 0.6;
+
+        // Blend material from sunlit ivory/gold cloud (Day) to blazing orange/gold fire (Night)
+        tmpColA.copy(cloudBaseCol).lerp(cloudLitCol, 0.35 + p.ratio * 0.65);
+        tmpColB.copy(fireBaseCol).lerp(fireTipCol, 0.25 + (1 - p.ratio) * 0.55 + 0.2 * Math.sin(elapsed * 8 + p.phase));
+        p.mat.color.copy(tmpColA).lerp(tmpColB, nightAmt);
+
+        tmpColC.copy(cloudEmissive).lerp(fireEmissive, nightAmt);
+        p.mat.emissive.copy(tmpColC);
+        p.mat.emissiveIntensity = nightAmt * (0.75 + 0.25 * Math.sin(elapsed * 10 + p.phase));
+      }
+
+      // Vortex ribbons (subtle wind wisps by day, roaring flame spirals by night)
+      for (let r = 0; r < ribbons.length; r++) {
+        const rb = ribbons[r];
+        rb.mesh.rotation.y = elapsed * rb.speed * ctl.s + rb.phase;
+        rb.mesh.position.x = ctl.w * 0.6;
+        rb.mat.opacity = 0.08 * (1 - nightAmt) + 0.78 * nightAmt;
+        rb.mat.color.setHex(0xffffff).lerp(new THREE.Color(0xff9e2c), nightAmt);
+      }
+    }
+
+    // Update Volumetric Particle System (Active in both modes, denser in Realistic mode)
+    const isRealistic = (styleMode === 'R');
+    const columnSpawnRate = isRealistic ? 58 : 16;
+    const emberSpawnRate = nightAmt > 0.2 ? (isRealistic ? 22 : 12) : (isRealistic ? 8 : 3);
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (p.age > p.life) {
+        const rate = p.kind === 'column' ? columnSpawnRate : emberSpawnRate;
+        if (Math.random() < dt * rate) {
+          spawnParticle(p);
+        } else {
+          p.sprite.visible = false;
+          continue;
+        }
+      }
+
+      p.age += dt;
+      const lifeT = p.age / p.life;
+      if (lifeT >= 1) {
+        p.sprite.visible = false;
+        continue;
+      }
+
+      p.sprite.visible = true;
+      p.y += p.vy * dt;
+      p.angle += p.angularVel * ctl.s * dt;
+
+      const heightNorm = Math.min(1, p.y / 11.0);
+      const windX = ctl.w * Math.pow(heightNorm, 1.3) * 1.6;
+
+      if (p.kind === 'column') {
+        // Follow the pillar's tapered silhouette
+        let targetRad;
+        if (heightNorm < 0.18) targetRad = 1.5 - heightNorm * 2.8;
+        else if (heightNorm < 0.78) targetRad = 0.95;
+        else targetRad = 0.95 + ((heightNorm - 0.78) / 0.22) * 1.35;
+
+        const radialSpread = targetRad * (0.45 + 0.55 * Math.sin(p.seed));
+        p.sprite.position.set(
+          Math.cos(p.angle) * radialSpread + windX,
+          p.y,
+          Math.sin(p.angle) * radialSpread
+        );
+
+        // Swap texture & blending between Cloud (Normal) and Fire (Additive)
+        const useFire = nightAmt >= 0.5;
+        const targetMap = useFire ? fireSpriteTex : cloudSpriteTex;
+        const targetBlend = useFire ? THREE.AdditiveBlending : THREE.NormalBlending;
+        if (p.mat.map !== targetMap) {
+          p.mat.map = targetMap;
+          p.mat.blending = targetBlend;
+          p.mat.needsUpdate = true;
+        }
+
+        // Color & opacity envelope
+        const fade = Math.sin(Math.min(1, lifeT * 2.4) * (Math.PI / 2)) * (1 - lifeT);
+        if (!useFire) {
+          const shade = 0.86 + 0.14 * Math.sin(p.seed);
+          p.mat.color.setRGB(shade, shade * 0.98, shade * 0.94);
+          p.mat.opacity = fade * (isRealistic ? 0.52 : 0.24) * (1 - nightAmt * 0.6);
+        } else {
+          tmpColA.setRGB(1.0, 0.85, 0.35).lerp(new THREE.Color(0xff4800), lifeT);
+          p.mat.color.copy(tmpColA);
+          p.mat.opacity = fade * (isRealistic ? 0.62 : 0.32) * nightAmt;
+        }
+
+        const scaleFactor = p.size * (0.85 + heightNorm * 0.75) * (isRealistic ? 1.25 : 0.95);
+        p.sprite.scale.set(scaleFactor, scaleFactor * (useFire ? 1.25 : 1.0), 1);
+      } else {
+        // Rising embers (night) or sunlit desert dust motes (day)
+        p.radius += dt * 0.25;
+        p.sprite.position.set(
+          Math.cos(p.angle) * p.radius + windX,
+          p.y,
+          Math.sin(p.angle) * p.radius
+        );
+        p.mat.blending = THREE.AdditiveBlending;
+        const twinkle = 0.65 + 0.35 * Math.sin(elapsed * 16 + p.seed);
+        if (nightAmt > 0.3) {
+          p.mat.color.setRGB(1.0, 0.55 - lifeT * 0.3, 0.12);
+          p.mat.opacity = (1 - lifeT) * twinkle * nightAmt * 0.95;
+        } else {
+          p.mat.color.setRGB(1.0, 0.94, 0.76);
+          p.mat.opacity = (1 - lifeT) * twinkle * (1 - nightAmt) * 0.55;
+        }
+        p.sprite.scale.set(p.size, p.size, 1);
+      }
+    }
+
+    renderer.render(scene, cam);
+    requestAnimationFrame(animate);
+  }
+
+  window.onload = function() {
+    resize();
+    placeCam();
+    requestAnimationFrame(animate);
+  };
+})();
+</script>
+</body>
+</html>

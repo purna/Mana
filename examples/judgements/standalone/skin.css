@@ -1,0 +1,142 @@
+/* Desert Outpost v8 look & feel for the City Gate judgement module.
+   Loaded after city-gate.base.css; re-tokens the Material variables to the
+   v8 desert palette and removes the emoji / serif look. */
+
+/* ---------- desert tokens (light) ---------- */
+.cg-root {
+  --background: #f6ead2;
+  --surface-container-low: #fbf3e1;
+  --surface-container: #f3e6cb;
+  --surface-container-high: #eddcbc;
+
+  --on-surface: #3a2a1c;
+  --on-surface-variant: #7a624b;
+
+  --outline: #b8a583;
+  --outline-variant: #e3d3b2;
+
+  --primary: #b8472f;
+  --on-primary: #fff7e8;
+  --primary-container: #f8e3d5;
+  --on-primary-container: #7c2c14;
+  --primary-border-warm: #cf8f70;
+
+  --secondary: #8f6a24;
+  --tertiary: #3f6f6a;
+  --tertiary-container: #ddefe9;
+  --on-tertiary-container: #125249;
+  --tertiary-border: #b6d8d0;
+
+  --error: #b82929;
+  --error-container: #fae4da;
+  --on-error-container: #7a1b1b;
+  --error-border: #e0b0b0;
+
+  --warning-container: #f7ecd4;
+  --on-warning-container: #6b4914;
+
+  --brass-light: #e0cbae;
+  --brass-mid: #b5893e;
+
+  --data-1: #b8472f;
+  --data-2: #3f6f6a;
+
+  /* v8 typography: system UI, no external webfonts (removes font swap jank) */
+  --font-headline: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-label: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --rounded: 8px;
+  --rounded-lg: 12px;
+  --rounded-arch: 12px 12px 5px 5px;
+
+  --soft-shadow: 0 4px 14px rgb(58 42 28 / 0.08);
+  --soft-shadow-raised: 0 8px 24px rgb(58 42 28 / 0.12);
+  --brass-gradient: linear-gradient(90deg, var(--brass-light), var(--brass-mid), var(--brass-light));
+}
+
+/* ---------- dark mode (matches v8 dark tokens) ---------- */
+@media (prefers-color-scheme: dark) {
+  .cg-root {
+    --background: #2c2018;
+    --surface-container-low: #352820;
+    --surface-container: #3d2e24;
+    --surface-container-high: #46352a;
+
+    --on-surface: #f6e9d6;
+    --on-surface-variant: #c9b394;
+
+    --outline: #6f5843;
+    --outline-variant: #55412f;
+
+    --primary: #d96a4d;
+    --on-primary: #2c2018;
+    --primary-container: #4c2a1e;
+    --on-primary-container: #f6c9b4;
+    --primary-border-warm: #7a4430;
+
+    --secondary: #caa24a;
+    --tertiary: #6fa39c;
+    --tertiary-container: #234a44;
+    --on-tertiary-container: #c3e6de;
+    --tertiary-border: #2f5d55;
+
+    --error: #e28585;
+    --error-container: #4a2424;
+    --on-error-container: #f4cfcf;
+    --error-border: #6e3838;
+
+    --warning-container: #4a3a20;
+    --on-warning-container: #efd9a0;
+
+    --brass-light: #6b5a3c;
+    --brass-mid: #c9a45c;
+
+    --data-1: #d96a4d;
+    --data-2: #6fa39c;
+  }
+}
+
+/* ---------- look & feel ---------- */
+.cg-root {
+  background:
+    radial-gradient(120% 90% at 15% -10%, rgb(255 250 234 / 0.55), transparent 60%),
+    var(--background);
+}
+@media (prefers-color-scheme: dark) {
+  .cg-root { background: var(--background); }
+}
+
+.cg-root .arch-card,
+.cg-root .panel-card,
+.cg-root .codex-card {
+  border-radius: var(--rounded-lg);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+/* buttons: v8 pill feel + immediate press feedback */
+.cg-root .btn-primary,
+.cg-root .btn-secondary,
+.cg-root .nav-pill,
+.cg-root .option-btn,
+.cg-root .chip-btn {
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, transform 0.06s ease;
+}
+.cg-root .btn-primary:active,
+.cg-root .nav-pill:active:not([disabled]),
+.cg-root .option-btn:active:not(:disabled),
+.cg-root .cg-wager-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.cg-root .option-btn.is-selected {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.cg-root .option-btn:disabled { cursor: not-allowed; }
+
+/* chips row */
+.cg-root .citation-chip { border-radius: 999px; }
+
+/* icon sizing: svgs replace emoji, never blow up line height */
+.cg-root svg { flex: none; }

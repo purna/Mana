@@ -17,7 +17,7 @@
     const cfg = engine.cfg, data = engine.data;
     const $ = (n) => root.querySelector('[data-cg="' + n + '"]');
     const $$ = (n) => Array.prototype.slice.call(root.querySelectorAll('[data-cg="' + n + '"]'));
-    const ui = { view: 'bench', selected: null, wager: 'cautious', summary: null, codexFocus: null, caseKey: null, timer: null, resetArmed: false };
+    const ui = { view: 'bench', selected: null, wager: 'cautious', summary: null, codexFocus: null, caseKey: null, timer: null, resetArmed: false, lawOpen: false, lawReturnFocus: null };
 
     /* ---------- helpers ---------- */
     function codexLocked() {
@@ -26,6 +26,53 @@
     }
     function setHidden(el, hide) { if (el) el.classList.toggle('is-hidden', !!hide); }
     function fmtTime(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+    /* ---------- related-law modal ----------
+     * A focused sheet showing only the statutes tied to the current petition.
+     * Mobile-first: bottom sheet on phones, centred card on desktop; the body
+     * scrolls vertically only, and background scrolling is locked. */
+    let lawReturnFocus = null;
+    function openLawModal(codexIds) {
+      const modal = $('law-modal'), body = $('law-modal-body'), sub = $('law-modal-sub');
+      if (!modal || !body) return;
+      ui.lawOpen = true;
+      lawReturnFocus = root.contains(document.activeElement) ? document.activeElement : null;
+      const c = engine.currentCase();
+      $('law-modal-title').textContent = 'Related Law';
+      sub.textContent = c ? 'Statutes for “' + c.title + '”' : 'Entries from the Mosaic Codex';
+      const ids = codexIds && codexIds.length ? codexIds : null;
+      const list = ids ? data.codex.filter((x) => ids.indexOf(x.id) !== -1) : [];
+      setModalBody(body, list, !!ids && !list.length);
+      setHidden(modal, false);
+      document.documentElement.classList.add('cg-law-modal-open'); /* lock page scroll */
+      const x = modal.querySelector('.cg-law-modal-x');
+      if (x) { try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } }
+    }
+    function setModalBody(body, list, none) {
+      const html = none || !list.length
+        ? '<p class="cg-law-modal-empty">No related statutes recorded for this petition.</p>'
+        : list.map((x) =>
+          '<article class="codex-card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center;"><span class="' + (x.jurisdiction.indexOf('Karet') !== -1 ? 'badge-brass' : 'badge-emerald') + '">' + esc(x.jurisdiction) +
+          '</span><span class="input-label" style="margin:0;">' + esc(x.category) + '</span></div><h3 class="codex-card-title">' + esc(x.offence) + '</h3><p style="margin:0;font-weight:600;color:var(--on-primary-container);">' + esc(x.penalty) +
+          '</p><p style="margin:0;font-size:.9rem;color:var(--on-surface-variant);">' + esc(x.rationale) + '</p><div class="citation-row" style="margin:auto 0 0;padding-top:6px;">' + x.citations.map((c) => '<span class="citation-chip">' + esc(c) + '</span>').join('') + '</div></article>').join('');
+      if (body.__cgLaw !== html) { body.innerHTML = html; body.__cgLaw = html; }
+      body.scrollTop = 0; /* always open at the top of the statutes */
+    }
+    function closeLawModal() {
+      const modal = $('law-modal');
+      if (!modal || !ui.lawOpen) return;
+      ui.lawOpen = false;
+      setHidden(modal, true);
+      document.documentElement.classList.remove('cg-law-modal-open');
+      const back = lawReturnFocus;
+      lawReturnFocus = null;
+      if (back && root.contains(back) && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); } }
+    }
+    function openFullCodex() {
+      closeLawModal();
+      ui.codexFocus = engine.currentCase() ? engine.currentCase().codex.slice() : null;
+      switchView('codex');
+    }
 
     /* ---------- views ---------- */
     function switchView(v) {
@@ -353,11 +400,13 @@
       $('appeal-yes').onclick = () => { engine.useAppeal(); ui.selected = null; renderAll(); };
       $('appeal-no').onclick = () => { engine.declineAppeal(); renderAll(); };
       $('next').onclick = () => { const r = engine.next(); if (r && r.status === 'complete') ui.summary = r.result; ui.selected = null; renderAll(); };
-      $('inspect').onclick = () => { const c = engine.currentCase(); ui.codexFocus = c ? c.codex.slice() : null; ui.view = 'codex'; switchView('codex'); };
+      $('inspect').onclick = () => { const c = engine.currentCase(); openLawModal(c ? c.codex : null); };
       $('export').onclick = exportCsv;
       $('reset').onclick = () => { if (!ui.resetArmed) { ui.resetArmed = true; renderRecord(); return; } ui.resetArmed = false; engine.reset(); ui.summary = null; renderAll(); renderRecord(); };
       engine.on('sessionStart', () => { ui.summary = null; renderAll(); });
       engine.on('reset', () => { ui.summary = null; renderAll(); });
+      $('law-modal-close').onclick = closeLawModal;
+      $('law-modal-codex').onclick = openFullCodex;
       switchView('bench'); renderAll();
     }
 
