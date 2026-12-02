@@ -664,26 +664,38 @@
     if (sim.paused) { sim.paused = false; return; }
     const [x, y] = canvasPoint(ev);
     if (!inG(x, y) || sim.g[x + y * N]) return;
+    if (sim.mode === 'attack' && !(x <= 2 || y <= 2 || x >= N - 3 || y >= N - 3)) {
+      say('Deploy in the border ring — the foe musters inside.');
+      return;
+    }
     if (!sim.warn && opts.mode === 'defend' && sim.waves.length && sim.t < 1) { /* deploy anytime */ }
     const cost = T[tool].c;
     if (sim.res < cost) { say('Not enough reserve points (' + Math.floor(sim.res) + ')'); return; }
     sim.res -= cost;
-    const q = mkq('D', tool, x + .5, y + .5);
+    // In defend mode the player commands the camps defenders (side D);
+    // in attack mode the player is the assaulting side (side A).
+    const side = sim.mode === 'attack' ? 'A' : 'D';
+    const q = mkq(side, tool, x + .5, y + .5);
     q.hx = x + .5; q.hy = y + .5;
+    if (side === 'A') q.adv = sim.blessOrder ? true : false;
     sim.sq.push(q);
   }
 
   function stance(st) {
     if (!sim) return;
+    const ps = sim.mode === 'attack' ? 'A' : 'D';
     if (st === 'fire') {
-      sim.sq.forEach(q => { if (q.side === 'D' && q.t === 'archer') q.fire = !q.fire; });
-      say('Fire arrows ' + (sim.sq.some(q => q.side === 'D' && q.t === 'archer' && q.fire) ? 'readied' : 'doused'));
+      sim.sq.forEach(q => { if (q.side === ps && q.t === 'archer') q.fire = !q.fire; });
+      say('Fire arrows ' + (sim.sq.some(q => q.side === ps && q.t === 'archer' && q.fire) ? 'readied' : 'doused'));
       return;
     }
     sim.sq.forEach(q => {
-      if (q.side === 'D' && (q.t === tool)) { q.st = st; if (st === 'back') { q.hx = q.x; q.hy = q.y; } else if (q.hx === undefined) { q.hx = q.x; q.hy = q.y; } }
+      if (q.side !== ps || q.t !== tool) return;
+      if (ps === 'A') { q.adv = st === 'charge'; return; }
+      q.st = st;
+      if (st === 'back') { q.hx = q.x; q.hy = q.y; } else if (q.hx === undefined) { q.hx = q.x; q.hy = q.y; }
     });
-    say(T[tool].n + ' now ' + (st === 'guard' ? 'hold fast' : st === 'charge' ? 'charging' : 'falling back'));
+    say(T[tool].n + ' now ' + (st === 'charge' ? 'marching on the camp' : st === 'guard' ? 'hold fast' : 'falling back'));
   }
 
   /* ---------------------------- lifecycle ----------------------------- */
