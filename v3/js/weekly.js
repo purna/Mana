@@ -61,7 +61,6 @@
       week: Math.max(1, Math.floor(startWeek)),
       tracks: createCampTracks(),
       weeksFedStreak: 0,
-      lastReport: null,
       gameOver: null, // { track, title } when a condition score reached zero
     };
   }
@@ -165,10 +164,11 @@
     }
 
     const report = buildReport(w, e, deltas);
-    w.lastReport = report;
     w.week = w.week + 1;
 
-    const state = { ...w, tracks: { ...w.tracks }, lastReport: { ...report }, gameOver };
+    // The working state carries the report separately (result.report), so the
+    // serialised weekly state stays save-round-trip clean.
+    const state = { ...w, tracks: { ...w.tracks }, gameOver };
     return { state, report, gameOver };
   }
 
@@ -214,8 +214,7 @@
 
   function hydrateWeekly(data) {
     if (!data || typeof data !== 'object') return createWeeklyState();
-    const w = createWeeklyState(Math.max(1, Math.floor(Number(data.week) || 1)));
-    w.week = 1; // createWeeklyState increments nothing; set explicitly below
+    const w = createWeeklyState();
     w.week = Math.max(1, Math.floor(Number(data.week) || 1));
     const src = data.tracks && typeof data.tracks === 'object' ? data.tracks : {};
     for (const [key] of TRACK_DEFS) {
@@ -225,12 +224,12 @@
     return w;
   }
 
+    /* Serialised working state (lastReport is derived, never persisted). */
   function serialize(weekly) {
     return {
       week: Math.max(1, Math.floor(Number(weekly?.week) || 1)),
       tracks: { ...createCampTracks(), ...(weekly?.tracks && typeof weekly.tracks === 'object' ? weekly.tracks : {}) },
       weeksFedStreak: Math.max(0, Math.floor(Number(weekly?.weeksFedStreak) || 0)),
-      lastReport: weekly?.lastReport && typeof weekly.lastReport === 'object' ? { ...weekly.lastReport } : null,
     };
   }
 

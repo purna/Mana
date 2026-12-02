@@ -1485,6 +1485,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 <script src="plugins/three.min.js"></script>
 <script src="js/iso-core.js"></script>
 <script src="js/siege.js"></script>
+<script src="js/weekly.js"></script>
 <script src="js/location-map.js"></script>
 <script src="city-gate/data/bundle.js"></script>
 <script src="city-gate/fragment.js"></script>
@@ -3195,7 +3196,7 @@ const state = {
   interaction:null, lastHud:0, started:false, endShown:false,
   focusStation:null,
   worldSeed: DEFAULT_WORLD_SEED, worldN: N0, blueprints:[null,null,null], raidLog:[], raidSeed:1,
-  tribeRoles: seedTribeRoles(), roleDay: 0,
+  tribeRoles: seedTribeRoles(), roleDay: 0, weekly:null,
   layoutEdit:null, layoutUndo:[], layoutRedo:[], trial:null, haptics:true, sharedJourney:null
 };
 
@@ -3313,6 +3314,7 @@ function resetState(){
   state.trial = null; state.layoutEdit = null; state.layoutUndo = []; state.layoutRedo = [];
   state.blueprints = [null, null, null]; state.raidLog = []; state.raidSeed = 1;
   state.tribeRoles = seedTribeRoles(); state.roleDay = 0; state.leviBlessDay = 0; state.judgesYear = 0; state.pendingJudges = false;
+  state.weekly = MannaWeekly.createWeeklyState();
   state.worldSeed = state.sharedJourney?.seed || DEFAULT_WORLD_SEED;
   beginMonthTracking(); beginYearTracking();
   state.raidSpawned = false; state.buildMode = null; state.clickMode = 'walk'; state.mouseWorld = null;
@@ -5038,6 +5040,7 @@ function resolveTribeDay(){
 
 function endDay(){
   const monthEnd = state.day % DAYS_PER_MONTH === 0;
+  const daysShort = state.monthTracking ? (state.monthTracking.daysShort || 0) : 0;
   // Track how many days of this week-month the camp was fed.
   if (state.monthTracking){
     if (state.campFed) state.monthTracking.daysFed = (state.monthTracking.daysFed || 0) + 1;
@@ -5091,6 +5094,7 @@ function endDay(){
   // Growth is reckoned once, at the end of the seven-day month.
   let report = null;
   if (monthEnd){
+    const wt = state.monthTracking || { daysFed:0, daysShort:0 };
     const daysFed = state.monthTracking ? (state.monthTracking.daysFed || 0) : 0;
     const healthy = daysFed >= DAYS_PER_MONTH && state.faith >= 50 && state.campWater > 0;
     const struggling = daysFed <= Math.floor(DAYS_PER_MONTH/2) || state.campWater <= 0 || state.faith < 25;
@@ -5130,6 +5134,31 @@ function endDay(){
       state.yearTracking.stations += Math.max(0, state.stationIndex - t.stations);
       state.yearTracking.months++;
       if ((t.daysFed || 0) >= DAYS_PER_MONTH) state.yearTracking.monthsFed++;
+    }
+    // Weekly campaign resolution: the week is one camp management turn.
+    // Condition tracks (health, food, water, faith, order) move for explained
+    // reasons; any track reaching zero ends the campaign.
+    if (window.MannaWeekly){
+      const weekEvents = MannaWeekly.normalizeWeekEvents({
+        daysShort: daysShort,
+        thirsty: state.campWater <= 0,
+        sick: state.sick || 0,
+        tribeRebellions: wt.tribeRebellions || 0,
+        raids: wt.raids || 0,
+        raidersDefeated: wt.raidersDefeated || 0,
+        stolen: (wt.stolen || 0) + (wt.flocksLost || 0),
+        battles: wt.battles || 0,
+        battlesWon: wt.battlesWon || 0,
+      });
+      const wres = MannaWeekly.resolveWeek(state.weekly, weekEvents);
+      state.weekly = wres.state;
+      if (wres.gameOver){
+        const trackName = wres.gameOver.track;
+        endGame(false, `The week ends in failure because ${trackName === 'food' ? 'the people starved' : trackName === 'water' ? 'the camp died of thirst' : trackName === 'health' ? 'the people are broken' : trackName === 'faith' ? 'the people lost all faith' : 'the camp fell into open unrest'}.`);
+        return;
+      } else if (daysShort > 0 || wt.tribeRebellions > 0){
+        say(wres.report.notes.join(' '));
+      }
     }
     // The camp is raided each month for grain and flocks (raid battle):
     // the assault arrives as soon as the report closes.
@@ -7643,6 +7672,7 @@ function savePayload(){
     blueprints:state.blueprints, raidLog:state.raidLog, raidSeed:state.raidSeed,
     tribeRoles:state.tribeRoles, roleDay:state.roleDay, leviBlessDay:state.leviBlessDay,
     judgesYear:state.judgesYear,
+    weekly:state.weekly ? MannaWeekly.saveWeekly(state.weekly) : null,
     haptics:state.haptics !== false, sfxOn:state.sfxOn !== false, reducedMotion:!!state.reducedMotion
   };
 }
@@ -7880,6 +7910,7 @@ function applySaveData(data){
   $('tutorialPanel').hidden = true;
   state.tutorialStep = -1; state.tutorialDone = true;
   state.monthOffenders = Array.isArray(data.monthOffenders) ? data.monthOffenders : [];
+  state.weekly = MannaWeekly.hydrateWeekly(data.weekly);
   state.monthTracking = data.monthTracking && typeof data.monthTracking === 'object' ? data.monthTracking : null;
   state.yearTracking = data.yearTracking && typeof data.yearTracking === 'object' ? data.yearTracking : null;
   if (!state.monthTracking) beginMonthTracking();

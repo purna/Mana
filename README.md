@@ -1,30 +1,44 @@
 # MANNA — Forty Years in the Wilderness
 
-An Exodus-inspired wilderness survival and colony-sim game.
+An Exodus-inspired wilderness survival, settlement-management and campaign game. Lead the Israelites through the wilderness under Moses, sustain and grow the people and flocks, manage resources, defend the camp and complete the journey to take possession of the Holy Land.
 
-## Versions
+## Current version — v3 (live)
 
-- `v1/` — the original Three.js game: Moses, the Pillar of Cloud/Fire, manna, water, stations, camp, market and survival systems.
-- `v2/` — the current isometric edition, built as a self-contained 2D canvas game with a parchment HUD, twelve tribe population/livestock stats, a colony-sim slice, building and night raids.
+`v3/` is the **live game**. GitHub Pages publishes the active implementation from `v3/`:
 
-## Run
+- **Play:** https://purna.github.io/Mana/
+- **Source:** [v3/](v3/)
+- **Feature inventory:** [v3/FEATURES.md](v3/FEATURES.md)
+- **Product source of truth:** [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md)
+- **Weekly campaign implementation plan:** [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+
+### What v3 is
+
+A Three.js/WebGL isometric edition with three connected ways to play over one campaign state:
+
+1. **Camp layout** — arrange tents, tribal quarters, the Tabernacle area, sentries and watchtowers in the isometric world.
+2. **People and work** — manage tribes, stores and the camp workforce; the target design makes weekly job assignments the main management turn.
+3. **Play as Moses** — explore the world, follow the Pillar of Cloud/Fire, consult with God and people, and take part in story events.
+
+Designed around weekly management turns with month and year milestones, shared camp condition tracks (health, hunger, thirst, faith, order/peace), judgement of the people, raider defence, camp migration and named battles — See [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md) for the full direction and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the implementation status.
+
+Military Muster is separate from civilian job allocation.
+
+### v3 development
 
 ```bash
+cd v3
 npm install
-npm run dev
-```
-
-Or run a version directly:
-
-```bash
-cd v2
-npm run dev
-```
-
-## Verification
-
-```bash
-cd v2
+npm run dev      # http://localhost:5173
 npm test
 npm run build
 ```
+
+The Pages build workflow runs `npm run build:pages`, which builds `v3/` and publishes its output.
+
+## Historical versions
+
+- `v1/` — the original Three.js game: Moses, the Pillar of Cloud/Fire, manna, water, stations, camp, market and survival systems.
+- `v2/` — the isometric edition prototype, built as a self-contained 2D canvas game with a parchment HUD, twelve tribe population/livestock stats, a colony-sim slice, building and night raids.
+
+Both are retained for reference only; do not assume they are the live build.

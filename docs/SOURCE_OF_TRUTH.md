@@ -272,6 +272,8 @@ The weekly management system is ready only when tests and a playable browser run
 
 ## 15. Change record
 
+**2 December 2026 — weekly foundation implementation:** Added the shared weekly campaign core (`v3/js/weekly.js`): the five camp condition tracks (health, food, water, faith, order), a deterministic weekly resolver with an explained report, and campaign-over when any track reaches zero. Wired into the weekly resolution in `v3/index.html` and the save payload, covered by `v3/tests/weekly.test.mjs`. HUD/report surfaces for the tracks are still to build.
+
 **2 December 2026 — documentation consolidation:** The previous draft of the weekly-campaign direction, the pre-campaign design notes and the library integration plan items were moved to `docs/archive/2026-12-02-weekly-campaign-docs/`. `SOURCE_OF_TRUTH.md` and `IMPLEMENTATION_PLAN.md` in `docs/` are the only authoritative documents.
 
 **2 December 2026 — weekly campaign direction:** Established v3 as the active live implementation; defined three connected interfaces (camp placement, workforce management and direct Moses play); changed the main management turn to weeks while retaining months and years as milestones; set the campaign objective as sustaining and growing the people and flocks to take possession of the Holy Land. Added shared camp condition tracks, weekly work/rotation, judgement, raider defence, migration and battle integration requirements. This is a design/documentation update, not a claim that all target mechanics are implemented.
