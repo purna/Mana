@@ -95,8 +95,8 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 .overlay.open{display:flex}
 .sheet{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:linear-gradient(180deg,#2b1d12,#1d130c);border:1px solid #e8b84a66;border-radius:14px;padding:22px 24px;box-shadow:0 20px 60px #000a;text-align:center}
 .sheet.wide{width:min(980px,100%)}
-.gate-sheet{width:min(1100px,100%);max-height:calc(100dvh - 30px)}
-#cityGateRoot{max-height:calc(100dvh - 190px);overflow:auto;margin-top:10px}
+.gate-sheet{width:min(1100px,100%);max-height:calc(100dvh - 30px);display:flex;flex-direction:column}
+#cityGateRoot{flex:1 1 auto;min-height:0;max-height:none;overflow:hidden;margin-top:10px;display:flex}
 #rolesOverlay .sheet{max-width:980px}
 .sheet h1,.sheet h2{font-family:Cinzel,serif;color:var(--gold);margin:0 0 6px;letter-spacing:.05em}
 .sheet h1{font-size:clamp(28px,6vw,44px);text-shadow:0 0 30px #e8b84a33}
@@ -1493,6 +1493,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 <script src="city-gate/js/engine.js"></script>
 <script src="city-gate/js/ui.js"></script>
 <script src="city-gate/js/boot.js"></script>
+<script src="city-gate/js/walkthrough.js"></script>
 <script>
 'use strict';
 
@@ -4956,14 +4957,19 @@ async function openGateCourt(){
   updateHud(true);
   if (window.CityGate && !gateApi){
     const gateRoot = document.getElementById('cityGateRoot');
-    if (window.CityGateFragment && !gateRoot.innerHTML.trim()) gateRoot.innerHTML = window.CityGateFragment;
-    gateBootPromise = gateBootPromise || CityGate.boot(document.getElementById('cityGateRoot'), {
+    /* Compact walkthrough court: one step on screen at a time (assemble →
+       petition → verdict → adjourn); nothing else, so it all fits without
+       scrolling. Drives the same engine as the full bench. */
+    gateRoot.innerHTML = '';
+    gateRoot.style.maxHeight = 'none';
+    gateRoot.style.overflow = 'visible';
+    gateBootPromise = gateBootPromise || CityGate.Walkthrough ? CityGate.Walkthrough.boot(gateRoot, {
       data: window.CityGateData,
       casesPerSession: 2,
       difficulty: 'casual',
       onSessionComplete: applyGateResult,
       onContinue(){ closeGateCourt(); }
-    });
+    }) : (function(){ throw new Error('CityGate.Walkthrough missing'); })();
     try { gateApi = await gateBootPromise; }
     catch (e){ console.warn('City Gate failed to load', e); }
   }

@@ -1,0 +1,17 @@
+
+
+## Weekly campaign direction — planned, not shipped
+
+The following rows describe the agreed target design. Keep them **Planned** until implementation and tests exist.
+
+| Feature / area | Status | Acceptance criteria | Evidence / checks | Next action |
+|---|---|---|---|---|
+| Weekly campaign calendar | Planned | Week is the main management turn; month/year remain milestones; initial configurable calendar is four weeks per month and 48 weeks per year. | Design decision recorded in `docs/SOURCE_OF_TRUTH.md`; current month/year progression remains baseline. | Audit current calendar and weekly-watch trigger. |
+| Three shared gameplay interfaces | Planned (integration) | Camp placement, civilian workforce management and direct Moses play read/write one campaign state and preserve the current week when switching. | Existing camp editor, citizen systems and Moses controls are present; full shared-state acceptance is not yet demonstrated. | Map current state ownership and UI entry points. |
+| Camp condition tracks | Planned | Health, hunger, thirst, faith and order/peace are visible camp-wide tracks; any track at zero ends the campaign with an explanation. | Existing personal vitals and faith/order systems are partial foundations, not proof of the full camp model. | Add shared state fields and weekly report. |
+| Weekly workforce assignments | Planned | Allocate people to manna/quail, water, wood, stone, watch and rest; no over-allocation; show forecast output. | Existing citizens gather resources and weekly watch behaviour exists; full player-controlled assignment loop is not verified. | Separate civilian job allocation from military Muster; audit citizen AI. |
+| Work rotation and fatigue | Planned | Repeated heavy work increases fatigue/unhappiness; rotation and rest improve recovery/order; depleted nodes constrain output. | Existing citizen traits/murmuring are foundations only. | Add fatigue/job history and deterministic resolver tests. |
+| Population and flock growth | Planned (integration) | Weekly gains/losses depend on camp condition, stores, events and raids; growth increases future demand; population gates labour/army. | Population/flock data and raid losses already exist; unified weekly growth model is not verified. | Map current population/flock fields and formulas. |
+| Judgement and grievances | Planned (integration) | Player judgements update shared faith/order; unresolved issues can increase unrest. | City Gate/Judgement test bench exists but journey feedback needs shared-state integration. | Connect verdicts to weekly state and add tests. |
+| Holy Land campaign victory | Planned (integration) | Complete the established journey and final battles to take possession of the Holy Land before year 40. | Eight stations, named battles and year-40 ending exist; final objective wording/ownership mechanics need validation. | Audit final station and victory flow. |
+| Migration sustainability | Planned (extension) | Pillar movement triggers safe pack/re-pitch; scarcity can prompt a story-valid move; no population, stores or assignment loss. | Camp migration and save round-trip exist. | Test migration with future workforce state. |
