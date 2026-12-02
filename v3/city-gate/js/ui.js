@@ -38,7 +38,8 @@
       ui.lawOpen = true;
       lawReturnFocus = root.contains(document.activeElement) ? document.activeElement : null;
       const c = engine.currentCase();
-      $('law-modal-title').textContent = 'Related Law';
+      const titleEl = modal.querySelector('.cg-law-modal-title');
+      if (titleEl) titleEl.textContent = 'Related Law';
       sub.textContent = c ? 'Statutes for “' + c.title + '”' : 'Entries from the Mosaic Codex';
       const ids = codexIds && codexIds.length ? codexIds : null;
       const list = ids ? data.codex.filter((x) => ids.indexOf(x.id) !== -1) : [];
@@ -255,25 +256,22 @@
     }
 
     function feedbackHtml(c, v) {
-      let head, outcome;
-      if (v.timedOut) { head = 'The Hour Has Passed'; outcome = { title: 'Justice Delayed', effect: 'The elders could wait no longer and the petitioners left without a ruling; delay itself becomes a grievance at the gate.' }; }
-      else if (v.accurate) { head = 'Righteous Ruling'; outcome = c.blessing; }
-      else if (v.appealed && v.rawCorrect) { head = 'Appeal Granted'; outcome = c.blessing; }
-      else { head = 'Flawed Ruling'; outcome = c.penalties[v.chosenId]; }
+      /* Kept deliberately short: the issue, the magistrate's choice, and what
+       * the Torah required — everything else lives in the Codex (button below). */
+      let head;
+      if (v.timedOut) head = 'The Hour Has Passed';
+      else if (v.accurate) head = 'Righteous Ruling';
+      else if (v.appealed && v.rawCorrect) head = 'Appeal Granted';
+      else head = 'Flawed Ruling';
       const pos = v.standingDelta >= 0;
       let h = '<h3 class="feedback-heading">' + head + '</h3>' +
-        '<p><span class="cg-delta ' + (pos ? 'is-pos' : 'is-neg') + '">Standing ' + sign(v.standingDelta) + '</span> · <span class="cg-delta is-pos">Renown +' + v.renown + '</span> · Standing now ' + v.standing + '</p>' +
-        '<ul class="cg-breakdown">' + v.breakdown.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ul>' +
-        '<p class="communal-outcome"><span class="outcome-label">National effect · ' + esc(outcome.title) + '.</span> ' + esc(outcome.effect) + '</p>';
-      if (!v.rawCorrect || v.timedOut) h += '<p><strong>The correct ruling:</strong> ' + esc(v.correctLabel) + '</p>';
-      if (v.trap) h += '<p class="cg-trap-note">' + esc(cfg.defaults.trapNotes[v.trap] || '') + '</p>';
-      if (v.bribed) h += '<p class="cg-trap-note"><strong>Bribe taken.</strong> Word of the silver spreads through the town.</p>';
-      h += '<p class="rationale-text"><strong>Why the Torah rules this way.</strong> ' + esc(c.rationale) + '</p>' +
-        '<div class="citation-row">' + c.citations.map((x) => '<span class="citation-chip">' + esc(x) + '</span>').join('') + '</div>';
-      const chips = [];
-      v.earned.forEach((k) => chips.push('<span class="badge-emerald">' + cfg.powerups[k].icon + ' Earned: ' + esc(cfg.powerups[k].label) + '</span>'));
-      v.newBadges.forEach((b) => chips.push('<span class="badge-brass">★ ' + esc(b.label) + ' of ' + esc(b.category) + '</span>'));
-      if (chips.length) h += '<div class="cg-earned">' + chips.join('') + '</div>';
+        '<p><span class="cg-delta ' + (pos ? 'is-pos' : 'is-neg') + '">Standing ' + sign(v.standingDelta) + '</span> · <span class="cg-delta is-pos">Renown +' + v.renown + '</span></p>' +
+        '<p><strong>The issue:</strong> ' + esc(v.title) + '</p>' +
+        '<p><strong>Your ruling:</strong> ' + esc(v.chosenLabel || 'No ruling given') + '</p>';
+      if (!v.rawCorrect || v.timedOut) {
+        h += '<p><strong>The Torah\u2019s ruling:</strong> ' + esc(v.correctLabel) + '</p>' +
+          '<p class="rationale-text">' + esc(c.rationale) + '</p>';
+      }
       return h;
     }
 

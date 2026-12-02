@@ -79,24 +79,6 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
 .view-panel button svg{width:19px;height:19px;display:block}
 .view-panel button:hover{background:linear-gradient(135deg,#fff2c9,#eed59d 60%,#dfbf82);transform:translateY(-1px)}
 .view-panel button:active{transform:translateY(1px)}
-/* Build & gather bar (Desert Outpost tools): floats above the action bar. */
-#buildBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 52px);display:flex;gap:5px;z-index:34;pointer-events:none;max-width:min(96vw,660px);flex-wrap:wrap;justify-content:center}
-#buildBar button{pointer-events:auto}
-#buildBar button{min-width:64px;padding:5px 9px 4px;border-radius:8px;line-height:1.15;
-  background:linear-gradient(135deg,#f7e8bf 0%,#e7cd91 60%,#d4b374 100%);
-  border:2px solid #6b4a1f;color:#4a2f12;box-shadow:0 4px 10px #0006,inset 0 0 0 1px #fff4d2aa}
-#buildBar button b{display:block;font-family:Cinzel,Georgia,serif;font-size:10.5px;letter-spacing:.03em;font-weight:700}
-#buildBar button small{display:block;font-size:8.5px;opacity:.8}
-#buildBar button kbd{color:#4a2f12;border-color:#4a2f1255;margin-left:0;font-size:9px}
-#buildBar button:hover{background:linear-gradient(135deg,#fff2c9,#eed59d 60%,#dfbf82);transform:translateY(-1px)}
-#buildBar button.on{background:linear-gradient(135deg,#ffe9a8,#f2cc6b 60%,#d9a844);box-shadow:0 0 0 2px #4a2f12,0 4px 12px #0008;transform:translateY(-1px)}
-#buildBar button:disabled{opacity:.45;cursor:default;transform:none}
-@media (max-width:760px){
-  #buildBar{bottom:calc(env(safe-area-inset-bottom,0px) + 56px);gap:4px}
-  #buildBar button{min-width:0;padding:4px 7px 3px}
-  #buildBar button b{font-size:9.5px}
-  #buildBar button small{font-size:8px}
-}
 @media (max-width:760px){
   .view-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
   .view-panel button{width:36px;height:36px}
@@ -554,8 +536,6 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 @media (max-width:760px){.vital{grid-template-columns:54px 1fr 24px}.vital-val{font-size:10px}}
 #bCampWater{background:linear-gradient(90deg,#2f6f94,#6fb6d8);box-shadow:0 0 6px rgba(111,182,216,.25)}
 /* Contextual gather tools dim until their resource is nearby. */
-#buildBar button.far{opacity:.38;filter:saturate(.55)}
-#buildBar button.far:hover{opacity:.75;filter:none}
 .raid-indicator{
   position:absolute;z-index:39;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;
   padding:5px 9px;border-radius:999px;background:rgba(100,22,16,.94);border:1px solid #ff8a6a;
@@ -955,8 +935,6 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   #log{display:none}
   #resources{bottom:calc(env(safe-area-inset-bottom,0px) + 92px);max-width:calc(100vw - 16px)}
   #stageMenu{bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
-  #buildBar{bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}
-  #buildBar button{padding:3px 6px 2px}
   #contextNote{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   .trial-panel{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
 }
@@ -1040,14 +1018,6 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <button class="stage-btn" id="stageBattle" data-stage="battle" title="Battle the enemies of Israel" hidden><b>Battle</b><small>The foe stands at hand</small></button>
     <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend the camp against raiders" hidden><b>Defend</b><small>Raiders in the camp</small></button>
   </div>
-  <div id="buildBar" role="toolbar" aria-label="Build and gather">
-    <button data-mode="walk" title="Walk as Moses — click the ground to move (Esc)"><b>Walk</b><small>move Moses</small></button>
-    <button data-tool="tent" title="Build a tent (4)"><b>Tent</b><small>5 wood</small></button>
-    <button data-tool="sentry" title="Build a sentry post (5)"><b>Sentry post</b><small>4 wood · 2 stone</small></button>
-    <button data-tool="tower" title="Build a watchtower (6)"><b>Watch tower</b><small>6 wood · 6 stone</small></button>
-    <button data-tool="fell" title="Fell a palm for wood (7)"><b>Fell tree</b><small>+3 wood</small></button>
-    <button data-tool="rock" title="Collect stone from a boulder (8)"><b>Collect rocks</b><small>+3 stone</small></button>
-  </div>
   <div id="viewPanel" class="view-panel" role="toolbar" aria-label="View controls">
     <button id="btnRotL" data-act="rotL" title="Turn the view left (Q)" aria-label="Turn view left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5a6.5 6.5 0 1 1-1.4 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4.4l.4 4.6 4.4-.9z" fill="currentColor"/></svg></button>
     <button id="btnZoomIn" data-act="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
@@ -1100,7 +1070,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <p class="center" style="color:var(--dim);font-size:13px">Each month is a turn; twelve months make a year. Reach all eight stations before the fortieth year ends.</p>
     <div class="keys">
       <span><b>WASD</b> / arrows — walk</span><span><b>F</b> — eat</span><span><b>R</b> — drink</span>
-      <span><b>E</b> — draw / warm / gather / counsel</span><span><b>C</b> — camp &amp; build</span><span><b>M</b> — map</span><span><b>Esc</b> — pause</span>
+      <span><b>E</b> — draw / warm / gather / counsel</span><span><b>C</b> — camp &amp; build</span><span><b>J</b> — judge at the gate</span><span><b>M</b> — map</span><span><b>Esc</b> — pause</span>
     </div>
     <div class="menuBtns">
       <button class="primary" id="menuBegin">Begin the Exodus</button>
@@ -3201,7 +3171,7 @@ function buildDecor(){
 /* ------------------------------ state -------------------------------- */
 
 /* Bump APP_VERSION every time a new build ships; it shows bottom-left. */
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 
 const state = {
   mode:'menu', day:1, hour:5.25, stationIndex:0, visited:new Set(), routeLog:[],
@@ -3847,9 +3817,11 @@ function openBattle(){
 function closeBattle(){
   $('battleOverlay').classList.remove('open');
   if (state.mode === 'battle') state.mode = 'playing';
+  updateStageMenu();
 }
 
 function renderBattle(){
+  updateStageMenu();
   const camp = state.foeCamp;
   if (!camp) return;
   const foe = FOES[camp.id];
@@ -5005,6 +4977,7 @@ function closeGateCourt(){
   if (state.mode === 'gate') state.mode = 'playing';
   saveGame();
   updateHud(true);
+  updateStageMenu();
   maybeSiegeMonth();
 }
 
@@ -5987,7 +5960,7 @@ function updateInteraction(){
   state.interaction = nearest;
 
   $('contextNote').textContent =
-    nearest?.type === 'raider' ? 'Raiders within reach — choose who defends the camp.'
+    nearest?.type === 'raider' ? 'Raiders within reach — press E to choose who defends the camp.'
     : nearest?.type === 'wood' ? `Acacia wood: ${nearest.node.wood} remaining.`
     : nearest?.type === 'rock' ? `A boulder — ${nearest.node.stone} stone remaining.`
     : nearest?.type === 'foe' ? `${FOES[state.foeCamp?.id]?.name || 'The enemy'} camped near the camp — press E for war counsel.`
@@ -5996,6 +5969,7 @@ function updateInteraction(){
     : nearest?.type === 'fire' ? 'The campfire — warm yourself and recover.'
     : nearest?.type === 'market' ? 'The market stall — trade surplus manna and tithe silver.'
     : '';
+  updateStageMenu();
 }
 
 function attackRaider(r){
@@ -6127,6 +6101,7 @@ function renderRaidLog(){
 }
 
 function renderRaidDefense(){
+  updateStageMenu();
   const { count, foe } = raidPressure();
   const towers = structures.filter(s => s.kind === 'tower').length;
   const loss = expectedRaidLoss();
@@ -6192,6 +6167,7 @@ function closeRaidDefense(){
   $('raidOverlay').classList.remove('open');
   if (state.mode === 'raid') state.mode = 'playing';
   state.raidDefense = null;
+  updateStageMenu();
 }
 
 function finishRaid(){
@@ -6354,11 +6330,13 @@ function openCamp(){
   $('buildBanner').hidden = true;
   updateCampUI();
   $('campOverlay').classList.add('open');
+  updateStageMenu();
 }
 function closeCamp(){
   $('campOverlay').classList.remove('open');
   if (state.mode === 'camp') state.mode = 'playing';
   if (state.buildMode) showBuildBanner();
+  updateStageMenu();
 }
 
 function unrestColor(u){
@@ -6640,6 +6618,7 @@ function pasteMusterPlan(targetName, sourceName = musterCopyFrom){
 }
 
 function updateCampUI(){
+  updateStageMenu();
   const hoard = totalHoard();
   const sentries = structures.filter(s => s.kind === 'sentry').length;
   const towers = structures.filter(s => s.kind === 'tower').length;
@@ -6773,34 +6752,14 @@ function toggleBuildTool(kind){
   if (state.buildMode === kind) cancelBuild();
   else startBuild(kind);
 }
+/* The build & gather tools are reached from the stage menu (Camp) and the
+   4-8 keys; while placing, the floating banner tells Moses what to click. */
 function updateBuildBar(){
-  document.querySelectorAll('#buildBar button').forEach(b => {
-    const kind = b.dataset.tool;
-    b.classList.toggle('on', state.buildMode === kind);
-    if (kind === 'tent' || kind === 'sentry' || kind === 'tower') b.disabled = !canAfford(kind);
-  });
-  // Contextual gather tools: palms and boulders light up only when Moses is
-  // close to them, so the bar stays quiet when there is nothing to gather.
-  const p = state.player, pi = Math.floor(p.x), pj = Math.floor(p.y);
-  let palmNear = false;
-  for (let j = pj-4; j <= pj+4 && !palmNear; j++)
-    for (let i = pi-4; i <= pi+4 && !palmNear; i++)
-      if (palmAt(i,j)) palmNear = true;
-  const rockNear = rockNodes.some(n => n.stone > 0 && Math.hypot(n.x-p.x, n.y-p.y) < 4.5);
-  const fellBtn = document.querySelector('#buildBar button[data-tool="fell"]');
-  if (fellBtn) fellBtn.classList.toggle('far', !palmNear);
-  const rockBtn = document.querySelector('#buildBar button[data-tool="rock"]');
-  if (rockBtn) rockBtn.classList.toggle('far', !rockNear);
-  const walkBtn = document.querySelector('#buildBar button[data-mode="walk"]');
-  if (walkBtn) walkBtn.classList.toggle('on', state.clickMode === 'walk' && !state.buildMode);
-  document.getElementById('buildBar')?.classList.toggle('walking', state.clickMode === 'walk' && !state.buildMode);
+  // The old floating tool bar is gone; the stage menu carries the stages and
+  // the camp panel carries the build buttons. Kept as a hook for placement
+  // affordances and called wherever the bar used to refresh.
+  updateStageMenu();
 }
-$('buildBar').addEventListener('click', e => {
-  const w = e.target.closest('button[data-mode="walk"]');
-  if (w){ cancelBuild(); focusPlayer(); return; }
-  const b = e.target.closest('button[data-tool]');
-  if (b) toggleBuildTool(b.dataset.tool);
-});
 
 function costOf(kind){
   const c = BUILD_COSTS[kind] || {};
@@ -7164,7 +7123,6 @@ function waitHour(){
 
 function setSpeed(speed){
   state.speed = speed;
-  $('btnSpeed').textContent = '×' + speed;
 }
 
 /* ---------------------------- interactions --------------------------- */
@@ -10180,12 +10138,10 @@ function drawParticles(){
 /* One full frame: the camera tracks Moses through the 3D world, a queued
    rebuild re-draws every piece from the grids after an edit, then the 2D
    overlay canvas paints screen-space feedback above the scene. */
-let barShown = null;
 let stageShown = null;
 function draw(dt = 0){
-  // The stage menu and the build & gather tools only live on the open field.
+  // The stage menu only lives on the open field; overlays carry their own UI.
   const wantBar = state.mode === 'playing';
-  if (barShown !== wantBar){ barShown = wantBar; $('buildBar').style.visibility = wantBar ? 'visible' : 'hidden'; }
   if (stageShown !== wantBar){ stageShown = wantBar; $('stageMenu').style.visibility = wantBar ? 'visible' : 'hidden'; }
   const px = WT(state.player.x), pz = WT(state.player.y);
   const k = dt > 0 ? Math.min(1, dt*5) : 0;
@@ -10578,16 +10534,10 @@ function updateStageMenu(){
 }
 
 function act(name){
-  if (name === 'eat') eat();
-  else if (name === 'drink') drink();
-  else if (name === 'interact') interact();
-  else if (name === 'wait') waitHour();
-  else if (name === 'map') openMap();
-  else if (name === 'rotL') rotateView(-1);
+  if (name === 'rotL') rotateView(-1);
   else if (name === 'rotR') rotateView(1);
   else if (name === 'zoomIn') zoomView(1.2);
   else if (name === 'zoomOut') zoomView(1/1.2);
-  else if (name === 'speed'){ setSpeed(state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1); updateHud(true); }
 }
 
 $('stageMenu').addEventListener('click', e => {

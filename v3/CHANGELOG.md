@@ -1,5 +1,24 @@
 # MANNA — Changelog
 
+## Unreleased — Stage menu: the footer becomes five stages of leadership; minimap removed
+
+- **The footer is now a stage menu** (`#stageMenu`): Journey (walk as Moses,
+  visit Mt Sinai), Camp (tents, watch towers, sentry posts), Judge (the gate
+  court), plus Battle and Defend buttons that only appear when a foe of Israel
+  stands at hand or raiders are in the camp — and pulse urgently then. The old
+  dual rows (actions bar + floating build & gather bar) are gone; the Camp
+  panel's Build section and the 4-8 keys still drive placement, and the
+  contextual E action covers drawing, gathering, counselling and war councils.
+  New `setStage()`/`updateStageMenu()`/`currentStage()` in the inline script;
+  the lit stage follows the live game state every frame.
+- **Judge is a first-class stage**: a menu button and a remappable `J` key open
+  the gate court directly (previously reachable only after the monthly report
+  or from the pause menu).
+- **The Land-of-the-journey minimap is removed**: the `#miniMap` panel, its
+  grid rendering (`renderMiniMap()`) and its CSS are gone; the wilderness map
+  (M) remains the one map of the journey.
+- Version bumped to 2.4.0.
+
 ## Unreleased — Tactical siege battles: monthly raids, raider camps and the six wilderness battles
 
 - **Battles are now fought, not rolled**: the war council's "Send the army" and
