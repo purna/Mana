@@ -946,6 +946,18 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 </style>
 </head>
 <body class="menu-open">
+
+<!-- Boot loader: painted before any heavy script finishes parsing, dismissed by
+     boot() once the camp is ready. Styled here so it needs no further CSS. -->
+<div id="bootLoader" style="position:fixed;inset:0;z-index:60;background:#23180f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s;padding:20px;text-align:center">
+  <div style="font-family:Cinzel,serif;font-size:clamp(30px,7vw,52px);color:#e8b84a;letter-spacing:.08em;text-shadow:0 0 24px rgba(232,184,74,.28)">MANNA</div>
+  <div style="font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#cbb894">Forty Years in the Wilderness</div>
+  <div style="width:min(260px,72vw);height:5px;border-radius:3px;background:rgba(0,0,0,.5);border:1px solid rgba(232,184,74,.28);overflow:hidden">
+    <div id="bootLoaderBar" style="width:36%;height:100%;border-radius:3px;background:linear-gradient(90deg,#b98c34,#f4c95e);animation:bootbar 1.15s ease-in-out infinite alternate"></div>
+  </div>
+  <div id="bootLoaderText" style="font-size:11px;color:#cbb894">Gathering the camp…</div>
+  <style>@keyframes bootbar{from{transform:translateX(-90%)}to{transform:translateX(210%)}}</style>
+</div>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="c" aria-label="The wilderness camp"></canvas>
 <input id="saveImport" type="file" accept="application/json,.json" hidden>
@@ -1076,7 +1088,6 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <div class="menuBtns">
       <button class="primary" id="menuBegin">Begin the Exodus</button>
       <button class="ghost" id="menuContinue" hidden>Continue Year 1</button>
-      <button class="ghost" id="menuTrials">Wilderness trials</button>
     </div>
     <div id="saveHint"></div>
   </div>
@@ -10859,7 +10870,7 @@ cv.addEventListener('wheel', e => {
 
 $('menuBegin').addEventListener('click', startGame);
 $('menuContinue').addEventListener('click', loadGame);
-$('menuTrials').addEventListener('click', openTrials);
+$('pauseTrials').addEventListener('click', openTrials);
 $('trialsClose').addEventListener('click', closeTrials);
 $('trialList').addEventListener('click', e => {
   const btn = e.target.closest('[data-trial]');
@@ -11143,6 +11154,19 @@ function frame(ts){
   draw(dt);
   requestAnimationFrame(frame);
 }
+
+function dismissBootLoader(){
+  const bar = document.getElementById('bootLoader');
+  if (!bar) return;
+  bar.style.opacity = '0';
+  bar.style.pointerEvents = 'none';
+  setTimeout(() => bar.remove(), 500);
+  barsDismissed = true;
+}
+var barsDismissed = false;
+window.addEventListener('load', dismissBootLoader);
+window.addEventListener('error', () => { if (!barsDismissed) dismissBootLoader(); });
+setTimeout(dismissBootLoader, 12000); /* never strand the player on the loader */
 
 function boot(){
   const vEl = $('appVersion');

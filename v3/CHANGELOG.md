@@ -2,6 +2,12 @@
 
 ## Unreleased — Stage menu: the footer becomes five stages of leadership; minimap removed
 
+- **The judge panel matches the other sheets** (`city-gate/js/walkthrough.js`):
+  the gate court's embedded walkthrough CSS now uses the game's sheet look —
+  gold-dim Cinzel kicker, 22px Cinzel step headings, 14px/1.5 body copy with
+  the sheet's parchment text colour, and 13px Cinzel buttons with the same
+  padding rhythm instead of the smaller grey-styled local variant.
+
 - **The footer is now a stage menu** (`#stageMenu`): Journey (walk as Moses,
   visit Mt Sinai), Camp (tents, watch towers, sentry posts), Judge (the gate
   court), plus Battle and Defend buttons that only appear when a foe of Israel

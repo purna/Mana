@@ -37,8 +37,8 @@
 .cgw-chip b{color:var(--cgw-gold)}
 .cgw-spacer{flex:1}
 .cgw-root select{background:#2b1d12;color:var(--cgw-ink);border:1px solid var(--cgw-line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
-.cgw-root button{font-family:Cinzel,serif;font-weight:700;letter-spacing:.06em;font-size:12px;text-transform:uppercase;
-  border:0;border-radius:8px;cursor:pointer;padding:9px 16px;color:#241708}
+.cgw-root button{font-family:Cinzel,serif;font-weight:700;letter-spacing:.06em;font-size:13px;text-transform:uppercase;
+  border:0;border-radius:8px;cursor:pointer;padding:11px 18px;color:#241708}
 .cgw-btn-gold{background:linear-gradient(180deg,#e8b84a,#c9932f)}
 .cgw-btn-ghost{background:transparent;color:var(--cgw-gold);border:1px solid var(--cgw-line)}
 .cgw-btn-ghost:hover{background:rgba(232,184,74,.1)}
@@ -51,13 +51,13 @@
 .cgw-stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:auto;
   border:1px solid var(--cgw-line);border-radius:12px;background:rgba(0,0,0,.25);padding:12px 14px}
 .cgw-root .is-hidden{display:none !important}
-.cgw-kicker{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--cgw-dim);margin:0 0 6px}
-.cgw-stage h3{font-family:Cinzel,serif;font-size:17px;color:var(--cgw-gold);margin:0}
-.cgw-stage p{margin:4px 0;font-size:14.5px;line-height:1.45}
+.cgw-kicker{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cgw-gold-dim,#b98c34);margin:0 0 8px}
+.cgw-stage h3{font-family:Cinzel,serif;font-size:22px;color:var(--cgw-gold);margin:0}
+.cgw-stage p{margin:9px 0;font-size:14px;line-height:1.5;color:#e8dcc4}
 .cgw-muted{color:var(--cgw-dim)} .cgw-small{font-size:12.5px}
 .cgw-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .cgw-petition{border:1px solid var(--cgw-line);border-radius:10px;padding:8px 11px;background:rgba(0,0,0,.25);margin:6px 0}
-.cgw-stage p{margin:3px 0}
+.cgw-petition p{margin:0}
 .cgw-pressure{border:1px dashed var(--cgw-amber,#e8a04a);border-radius:10px;padding:7px 12px;color:var(--cgw-amber,#e8a04a);font-size:13.5px;margin:8px 0}
 .cgw-badge{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid var(--cgw-line);color:var(--cgw-gold);margin:0 6px 4px 0}
 .cgw-badge.ok{color:var(--cgw-sage);border-color:rgba(157,187,116,.5)}
@@ -84,7 +84,7 @@
 .cgw-verdict{border-radius:10px;padding:8px 12px;margin:6px 0;border:1px solid var(--cgw-line)}
 .cgw-verdict.is-blessing{border-color:rgba(157,187,116,.6);background:rgba(157,187,116,.08)}
 .cgw-verdict.is-penalty{border-color:rgba(224,90,74,.6);background:rgba(224,90,74,.08)}
-.cgw-verdict h4{font-family:Cinzel,serif;margin:0 0 4px;font-size:15px}
+.cgw-verdict h4{font-family:Cinzel,serif;margin:0 0 4px;font-size:18px}
 .cgw-verdict.is-blessing h4{color:var(--cgw-sage)} .cgw-verdict.is-penalty h4{color:var(--cgw-red)}
 .cgw-hint{border:1px solid var(--cgw-line);border-radius:10px;padding:6px 11px;font-size:13px;background:rgba(0,0,0,.25);margin:6px 0}
 .cgw-up{color:var(--cgw-sage);font-weight:700} .cgw-down{color:var(--cgw-red);font-weight:700}
