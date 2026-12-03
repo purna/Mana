@@ -3,9 +3,9 @@
 Updated: 2 December 2026  
 Live game: https://purna.github.io/Mana/  
 Repository: https://github.com/purna/Mana  
-Active implementation: `v3/` (the Pages workflow builds `v3/` and publishes its output).
+Active implementation: `v4/` (the Pages workflow builds `v4/` and publishes its output).
 
-> This document defines the current product direction. `v3/FEATURES.md` remains the implementation inventory. A feature marked Planned here is not shipped merely because an older prototype or experiment exists. This replaces the previous daily, solo-wanderer game loop as the active design.
+> This document defines the current product direction. `v4/FEATURES.md` remains the implementation inventory. A feature marked Planned here is not shipped merely because an older prototype or experiment exists. This replaces the previous daily, solo-wanderer game loop as the active design.
 
 ## 1. The game
 
@@ -202,7 +202,7 @@ Do not replace the established Exodus journey with a generic procedural conquest
 
 ## 11. Existing systems to preserve
 
-The redesign builds on the current v3 implementation rather than starting again.
+The redesign builds on the current v4 implementation rather than starting again.
 
 Preserve and integrate:
 
@@ -224,9 +224,9 @@ Preserve and integrate:
 
 ## 12. Current implementation versus target design
 
-| Area | Current v3 baseline | Target direction |
+| Area | Current v4 baseline | Target direction |
 |---|---|---|
-| Published build | Pages workflow publishes `v3/` | Continue developing v3 as the live game |
+| Published build | Pages workflow publishes `v4/` | Continue developing v4 as the live game |
 | World | Three.js/WebGL isometric scene | Preserve; no legacy tilemap rewrite |
 | Camp placement | Layout editor and structures | Keep as one of the three core interfaces |
 | People | Visible citizen agents, tribe data, gathering and camp traits | Expand into clear weekly workforce assignments and rotation |
@@ -236,7 +236,7 @@ Preserve and integrate:
 | Raids/battles | Tactical raids, recovery and named battles exist | Make results depend on shared population, flocks, faith, supplies and defences |
 | Destination | Eight stations and year-40 campaign ending exist | Make final victory explicitly mean taking possession of the Holy Land |
 
-Do not mark a target feature as implemented until code and tests demonstrate it. `v3/FEATURES.md` is the detailed status tracker.
+Do not mark a target feature as implemented until code and tests demonstrate it. `v4/FEATURES.md` is the detailed status tracker.
 
 ## 13. Technical and data principles
 
@@ -268,12 +268,14 @@ The weekly management system is ready only when tests and a playable browser run
 - Monthly and yearly milestones occur at configured calendar boundaries.
 - The eight stations, named battles, forty-year deadline and final Holy Land victory remain functional.
 - Save/load round-trips the complete weekly state, assignments, calendar, migration state and deterministic random state.
-- Existing v3 tests, new weekly simulation tests and production build pass.
+- Existing v4 tests, new weekly simulation tests and production build pass.
 
 ## 15. Change record
 
-**2 December 2026 — weekly foundation implementation:** Added the shared weekly campaign core (`v3/js/weekly.js`): the five camp condition tracks (health, food, water, faith, order), a deterministic weekly resolver with an explained report, and campaign-over when any track reaches zero. Wired into the weekly resolution in `v3/index.html` and the save payload, covered by `v3/tests/weekly.test.mjs`. HUD/report surfaces for the tracks are still to build.
+**3 December 2026 — v4 becomes the live implementation:** The active game code in `v4/` replaced `v3/` as the live implementation; the Pages build workflow (`npm run build:pages`) now builds `v4/` and publishes its output to `dist/`. `v3/` is retained for reference only.
+
+**2 December 2026 — weekly foundation implementation:** Added the shared weekly campaign core (`v4/js/weekly.js`): the five camp condition tracks (health, food, water, faith, order), a deterministic weekly resolver with an explained report, and campaign-over when any track reaches zero. Wired into the weekly resolution in `v4/index.html` and the save payload, covered by `v4/tests/weekly.test.mjs`. HUD/report surfaces for the tracks are still to build.
 
 **2 December 2026 — documentation consolidation:** The previous draft of the weekly-campaign direction, the pre-campaign design notes and the library integration plan items were moved to `docs/archive/2026-12-02-weekly-campaign-docs/`. `SOURCE_OF_TRUTH.md` and `IMPLEMENTATION_PLAN.md` in `docs/` are the only authoritative documents.
 
-**2 December 2026 — weekly campaign direction:** Established v3 as the active live implementation; defined three connected interfaces (camp placement, workforce management and direct Moses play); changed the main management turn to weeks while retaining months and years as milestones; set the campaign objective as sustaining and growing the people and flocks to take possession of the Holy Land. Added shared camp condition tracks, weekly work/rotation, judgement, raider defence, migration and battle integration requirements. This is a design/documentation update, not a claim that all target mechanics are implemented.
+**2 December 2026 — weekly campaign direction:** Established v4 as the active live implementation; defined three connected interfaces (camp placement, workforce management and direct Moses play); changed the main management turn to weeks while retaining months and years as milestones; set the campaign objective as sustaining and growing the people and flocks to take possession of the Holy Land. Added shared camp condition tracks, weekly work/rotation, judgement, raider defence, migration and battle integration requirements. This is a design/documentation update, not a claim that all target mechanics are implemented.

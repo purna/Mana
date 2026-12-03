@@ -2,6 +2,18 @@
 
 ## Unreleased — Stage menu: the footer becomes five stages of leadership; minimap removed
 
+- **New journeys open with a starting provision** ('the plunder of Egypt',
+  Exodus 12:35-36): 24 manna (≈ the first week's quota), camp water 40, 16 wood
+  and 10 stone — enough to build a watchtower and sentry posts before the first
+  night raids. A note in the journey log points to Camp → Build. Shared
+  journeys keep their own lean start (stone now zeroed for them too).
+- **Investigated the 'assigned roles but nothing collected' report**: the hero
+  role-yield path works (verified through muster → dusk in the headless
+  browser — crews yield manna/water/wood at dusk, minus the quota eaten).
+  What read as 'nothing collected' was the zero starting stores; dusk yields
+  were entirely consumed by the quota. The starting provision now gives the
+  player room to build first.
+
 - **Save/load no longer crashes when the weekly system is missing**: if
   `js/weekly.js` failed to load (`MannaWeekly undefined`) or an old save has no
   weekly data, the journey resumes with a fresh weekly state instead of

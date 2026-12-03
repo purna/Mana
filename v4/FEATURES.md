@@ -1,0 +1,74 @@
+# MANNA — Feature tracker
+
+Statuses: Planned, In progress, Implemented (unverified), Verified, Blocked. “Verified” means an automated test or a recorded manual check proves it.
+
+| Feature / area | Status | Acceptance criteria | Evidence / checks | Next action |
+|---|---|---|---|---|
+| 40-year Exodus campaign | Implemented (unverified) | Eight stations in order; reaching the pillar completes a station; final station wins; year 40 before completion ends the run. | `tests/journey.test.mjs` covers arrival, blessing, advance and victory; `npm run build` passes. | Manual browser run through station 1 and day-end. |
+| Pillar of Cloud & Fire | Implemented (unverified) | Pillar stands at the next station, glides onward, becomes fire at night, remains visible through fog, and drives the compass. | Pillar test verifies target movement and cloud/fire switch; build passes. | Visual check for scale/colour in the running scene. |
+| Survival vitals | Implemented (unverified) | Wellbeing, fed, water, warmth, stamina and faith update; starvation/dehydration/cold damage wellbeing; rest/food restore. | Survival tuning test; existing hydration/weather tests pass. | Browser check of HUD updates and death at zero. |
+| Survival actions | Implemented (unverified) | Eat manna (F), drink (R), draw water/warm at fire (E), sprint (Shift), with mobile buttons. | Static reference check; action methods implemented. | Manual check of each action and mobile buttons. |
+| Living camp | Implemented (unverified) | Camp has tents, fire, market stalls and a crowd of Israelites; camp needs persist. | Scene creation path in `SceneManager.createCampPeople`. | Visual/performance check. |
+| Journey HUD & compass | Implemented (unverified) | Year, station, distance, cardinal direction and rotating pillar arrow update in motion. | Guidance math covered by journey tests; DOM references validated. | Browser check at several headings. |
+| Story / station UI | Implemented (unverified) | Prologue, station scripture/narrative/blessing modal, victory and ending modals. | HTML references exist; UI methods implemented. | Manual check of each modal. |
+| Save/load v2 | Implemented (unverified) | New vitals/journey fields save and load; v1 saves merge forward. | Existing save migration and reference tests pass. | Save in play, reload, continue. |
+| Audio & credits | Implemented (unverified) | Music/SFX toggle works; credits accessible. | Existing audio/credits path retained. | Manual mute/volume check. |
+| Core economy loop | Implemented (unverified) | Reserve food, sell/buy surplus, evening temptations, Sabbath. | Existing survival tests pass. | Manual playtest. |
+| Tribes & households | Implemented (unverified) | Tribe/household tuning affects speed, quota, spawn count, starting resources. | `js/tribes.json` valid; existing tests. | Balance pass after play. |
+| Weather | Verified | Four-day forecast cycle, heat/wind/rain effects, shelter, Sabbath rest. | `tests/migration.test.mjs` weather tests pass. | — |
+| Terrain/collision grounding | Verified | Cached surface height matches rendered tiles; collisions resolve without NaN. | Existing terrain/collision tests pass. | — |
+| 1 km terrain streaming | Implemented (unverified) | 3×3 sections stream around the player; heights ground the player, stations and pickups; real DEM fallback. | `tests/terrain.test.mjs`; build passes. | Browser check with real tiles/CORS. |
+| Wadi Rum biome scatter | Implemented (unverified) | Palms, acacias, tamarisk, shrubs, boulders, outcrops, wadis and massifs populate sections. | Terrain tests verify vegetation and wadi/massif generation. | Visual/performance check. |
+| Explored map & JSON tiles | Implemented (unverified) | Visited 1 km sections are recorded, drawn with fog-of-war and real satellite imagery, saved, and cached as JSON records. | `tests/map.test.mjs`; build passes. | Browser map/save check. |
+| Moses movement & Walk refocus | Verified | Moses spawns on free ground south of the tabernacle fence (was trapped inside the blocked K_TAB footprint); selecting Walk clears the pan offset and glides the camera in close on him; zoom animates toward its target. | `placePlayerAtCamp` used by all spawn paths; smoke-tested in a live browser session (fresh start, save load, walking, Walk-button zoom); 40 tests + build pass. | Playtest exploring away from camp. |
+| PWA update prompt | Verified | Updated service workers wait behind a “Reload” banner; the shell only swaps when the player accepts. | `sw.js` message flow + registration verified in a live browser session (banner shown with a waiting worker); accept flow re-bound outside registration timing with a fallback skip-waiting. | — |
+| Resource-flight feedback | Implemented (unverified) | Gathered manna/wood visibly fly to the camp stores with arrival feedback; reduced motion falls back to text pops. | `spawnFlight/updateFlights/drawFlights` wired into manna, wood and citizen deposits; smoke-tested in a live browser session. | Visual polish pass. |
+| Camp layout editor polish | Implemented (unverified) | Moves snap to a half-tile grid, footprint preview shows blocking reasons live, and undo/redo covers moves and blueprint restores. | Layout banner/redo smoke-tested in a live browser session; static ref check passes. | Full click-through pass. |
+| Raid scout intel & coverage | Implemented (unverified) | Raid panel shows approach quadrants (exposed marking), expected losses on failure and per-option costs; HUD/Camp show an always-visible coverage chip. | Rendered raid scout panel smoke-tested in a live browser session (`raidersApproach`, `expectedRaidLoss`, `coverageStatus`). | Playtest of raid outcomes. |
+| Determinism (terrain/save/raids) | Verified | Same terrain seed replays identical heights; saves round-trip; raid rolls follow a deterministic LCG stream. | `tests/determinism.test.mjs` (4 tests). | — |
+| Mobile share-sheet export | Implemented (unverified) | Exporting a save uses the Web Share sheet where files can be shared, otherwise falls back to a JSON download. | Fallback path smoke-tested in a live browser session; Web Share path needs a real device. | Device check. |
+| Runtime GLB integration | Planned | Load GLBs with procedural fallback/colliders. | Procedural geometry still used. | Integrate GLTFLoader and validate scale/origin. |
+| Rocks & stone gathering | Implemented (unverified) | Six boulder nodes in the wilderness yield stone (no regen); stone feeds sentry/tower builds; stone flights to stores. | `gatherStone`, `rockNodes`, HUD stone chip verified in a live browser session. | Balance pass on node yields. |
+| Tribal quarters (Numbers 2) | Implemented (unverified) | Twelve tribes pitch tents around the tabernacle — Levi inner ring, Judah/Joseph/Reuben/Dan quadrants — with tribe pennants and per-tribe tent counts in Camp. | `buildDecor` quarter layout verified in a live browser session. | Visual pass at other stations. |
+| Tabernacle | Implemented (unverified) | Linen court with gate, tent of meeting and bronze altar with fire/smoke drawn at camp centre; building inside the court is blocked. | `drawTabernacle` + court exclusion verified in a live browser session. | — |
+| Camp migration | Implemented (unverified) | When an area is harvested out, the camp packs up (defenses into the watch store) and re-pitches at a new site; the site persists in saves. | Migration round-trip verified in a live browser session; `camp:{x,y}` restored by `applySaveData`. | Playtest of week-end trigger pacing. |
+| Army & named battles | Implemented (unverified) | Amalekites (Ex 17), Sihon, Og and Midianites (Num 21/31) camps spawn along the journey; battles open a war council (send army / Moses & staff / withdraw) with deterministic rolls, spoils and casualties. | Battle overlay verified in a live browser session; rolls ride the raid seed stream (`MannaCore.rollRaid`). | Playtest of all four foes. |
+| Weekly watch | Implemented (unverified) | Defenses strike at each week’s start back into the watch store; the player re-places towers/sentries free of cost, making “set the watch” a weekly task. | `strikeDefenses` + muster chip verified in a live browser session. | — |
+| Isometric view system | Verified | Desert-Outpost-style camera: quarter-turn yaw rotation (Q/X or bottom-right panel), wheel/button zoom, drag-to-pan with click suppression; the 3D scene rotates through the WebGL camera; WASD stays screen-relative. | Rotation, zoom, drag-pan and click-to-walk verified in a live browser session. | Full click-through at zoom extremes. |
+| Desert Outpost world engine (WebGL) | Verified | The world renders through a Three.js orthographic camera on `#gl` (terrain, camp, landmarks, pillar, entities); the legacy tilemap renderer and its grids are removed; click/build targeting raycasts via `screenToWorld`; camp rebuilds via `build()`/`markRebuild()` on month, arrival, migration and structure changes; day/night sky keyframes light the scene. | Live browser session: terrain/camp/Tabernacle render, tents fire at night, pillar of fire, Sinai/Rephidim/shore landmarks, manna and node pickups, build/layout/save-load round-trip; `npm test` 40/40; `npm run build` passes. | Playtest raids/battles and later stations under the new renderer. |
+| Muster redesign | Verified | Overview table first (no side rail); clicking a tribe opens its page with a left-hand tribe rail, deploy slider and labelled per-role cells with hand-drawn icons. | Rail hiding, row navigation and remap verified in a live browser session; `npm test` 40/40. | — |
+| Judgement test bench | Verified | `judgement-test.html` boots the game's own City Gate module (selectable court round, petition count and difficulty) with the same `applyGateResult` feedback math; a “What the journey reads” panel mirrors Standing→faith, renown→score, band→harvest/treasury. | Live browser session: fresh term judged, verdicts and journey feedback rendered, related-law modal opens. | Full playtest of all difficulties. |
+| Performance & animation controls | Verified | Settings offers Animations Full/Quiet/Off (Off freezes the scene clock) and High performance Auto/On/Off with a live fps readout; Auto engages below 24 fps for two seconds (pixel ratio 1, shadows off, particles throttled) and recovers above 34 fps. | Live browser session: toggles changed pixel ratio, `sunL.castShadow` and shadow map; auto engage observed at 20 fps. | Device check on a low-end machine. |
+| Remappable controls | Implemented (unverified) | Action keys (eat, drink, interact, camp, map, view turns) live in Settings with click-to-rebind, stolen-binding handling and defaults reset; bindings persist in app settings, not the journey save; action-bar keycaps update live. | Remap to ‘g’, persistence and reset verified in a live browser session. | — |
+
+## Tactical siege battles (js/siege.js)
+
+Status: Implemented (unverified beyond smoke tests)
+
+The siege combat system ported from `examples/desert-siege-13.html`:
+
+- **Monthly raid on the camp** — at each month's close the camp is raided for
+  grain (manna) and flocks: a defend battle on a tactical grid built from the
+  real camp (tents → tents, sentry posts → walls, watchtowers → towers, the
+  tabernacle as the hall, plus four stores sized to the actual manna and
+  livestock). The player deploys squads from a reserve, commands stances
+  (charge/hold/fall back per troop type), and defends the stores against
+  planner-selected approach waves (weakest cover edge first), decoys, arson,
+  fleeing carriers, fire spread on the wind and watchtower warning. Stolen
+  manna/flocks are carved from the real stores; raiders pitch a raider camp
+  with the plunder (state.raiderCamp, persisted in saves) and the player can
+  strike the camp with an attack battle to recover it (Raider camp chip).
+- **The six wilderness battles** arrive in their appointed months (SIEGE_BATTLES
+  in index.html: Rephidim Y1M5, Hormah I Y2M5, Hormah II/Arad Y40M2, Jahaz Y40M4,
+  Edrei Y40M6, War with Midian Y40M9): the foe pitches camp via the existing
+  red-tents war council and the battle is fought as a tactical assault (attack)
+  — or a defense of the camp for foes that march out on Israel — replacing the
+  old single dice roll. Victory applies the foe's spoils through the shared
+  applyBattleVictory path; failure follows applyBattleFailure.
+- Suits squads: victory condition, reserve economics and casualties scale with
+  army/population (menPerSquad capped at 900 men).
+- Battle rolls ride the deterministic raid seed stream (state.raidSeed → mulberry32).
+
+Verification: `npm test` 40/40; `npm run build` passes; live smoke of raid,
+retaliation raid (recovery) and the scheduled Rephidim assault through the war
+council; save round-trip of raiderCamp/pendingSiegeRaid.

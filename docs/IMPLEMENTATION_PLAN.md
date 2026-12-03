@@ -2,7 +2,7 @@
 
 Updated: 2 December 2026  
 Authority: [Source of Truth](SOURCE_OF_TRUTH.md)  
-Active app: `v3/`
+Active app: `v4/`
 
 This plan turns the agreed weekly campaign direction into small, testable implementation slices. It is incremental: retain the current game and its three interfaces; do not replace the world renderer or build a separate prototype that later has to be merged.
 
@@ -17,7 +17,7 @@ This plan turns the agreed weekly campaign direction into small, testable implem
 ## Phase 0 — baseline and state audit
 
 - [ ] Record the current state schema, save version and all existing population, tribe, flock, food, water, wood, stone, faith, order, camp-layout, army and calendar fields.
-- [ ] Trace existing month advancement, weekly watch reset, camp raid, migration and named-battle triggers in `v3/index.html` and supporting modules.
+- [ ] Trace existing month advancement, weekly watch reset, camp raid, migration and named-battle triggers in `v4/index.html` and supporting modules.
 - [ ] Identify which citizen-agent behaviours already produce manna/wood and how they interact with stores.
 - [ ] Identify the existing civilian workforce UI separately from military Muster; do not merge the two.
 - [ ] Add a baseline fixture/save for regression tests.
@@ -123,7 +123,7 @@ This plan turns the agreed weekly campaign direction into small, testable implem
 - [ ] Add save/load round-trip tests for the complete campaign state.
 - [ ] Run the full existing test suite and production build.
 - [ ] Complete a browser playthrough covering at least one month, one year milestone, a raid, a migration and one named battle.
-- [ ] Confirm the published Pages build still publishes `v3/`.
+- [ ] Confirm the published Pages build still publishes `v4/`.
 
 **Exit:** all tests/build pass and the browser playthrough proves weekly integration with the existing campaign.
 

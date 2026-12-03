@@ -4,11 +4,11 @@ An Exodus-inspired wilderness survival, settlement-management and campaign game.
 
 ## Live version
 
-GitHub Pages publishes the active implementation from `v3/`:
+GitHub Pages publishes the active implementation from `v4/`:
 
 - Play: https://purna.github.io/Mana/
-- Source: [v3/](v3/)
-- Feature inventory: [v3/FEATURES.md](v3/FEATURES.md)
+- Source: [v4/](v4/)
+- Feature inventory: [v4/FEATURES.md](v4/FEATURES.md)
 - Product source of truth: [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md)
 - Weekly campaign implementation plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 
@@ -28,12 +28,12 @@ The agreed design uses weekly management turns, with months and years retained a
 
 ## Development
 
-The Pages build workflow runs `npm run build:pages`, which builds `v3/` and publishes its output.
+The Pages build workflow runs `npm run build:pages`, which builds `v4/` and publishes its output.
 
 For local development:
 
 ```bash
-cd v3
+cd v4
 npm install
 npm run dev
 npm test
@@ -44,9 +44,9 @@ npm run build
 
 - `SOURCE_OF_TRUTH.md` — the current product direction (weekly campaign).
 - `IMPLEMENTATION_PLAN.md` — the phased implementation plan.
-- `v3/` — docs for the active v3 build (feature addendum, improvements, README).
+- `v4/` — docs for the active v4 build (feature addendum, improvements, README).
 - `archive/` — superseded documentation retained for reference only:
   - `SOURCE_OF_TRUTH-2026-07-14.md` — the July daily/solo-wanderer design.
   - `2026-12-02-weekly-campaign-docs/` — earlier drafts of the weekly-campaign direction, the pre-campaign design notes (`GAME_DESIGN`, wilderness economy, mana migration) and the library integration plan items (Item 1–18). None of these are current; do not implement from them.
 
-Historical implementations in `v1/` and `v2/` are retained for reference; do not assume they are the live build.
+Historical implementations in `v1/`, `v2/` and `v3/` are retained for reference; do not assume they are the live build.
