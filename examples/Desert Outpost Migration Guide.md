@@ -347,14 +347,14 @@ No labels are drawn in the world. On pointer move, pick the tile and show a smal
 - Wind is a direction angle and a strength from 0.15 to 1, both sums of a few sines of the day clock (angle 0.8 + 0.9 sin(k + 0.6) + 0.35 sin(3.1k + 1.3); strength 0.55 + 0.3 sin(1.7k + 0.4) + 0.15 sin(5.3k) clamped), where k is the day fraction times 2 pi. The top chip shows the compass point the wind blows from.
 - Flags: a pivot group at the pole top turns to the downwind direction (yaw = minus the wind angle) with a gentle sway; the cloth group tilts down by (1 minus strength) so it droops in light wind; a tail group hinged at the cloth end swings faster and wider in strong wind.
 
-### 15.7 Pillars of fire and cloud
+### 15.8 Pillars of fire and cloud
 
 - Two pillars on the north edge of the map, 1.6 tiles in from each side corner and 4.5 tiles down: fire to the west, cloud to the east. They stand on the heightfield.
 - Fire: two open ended additive cylinders (outer orange, inner yellow) that counter-rotate and flicker; five additive cones that twist round the column and rise; 36 ember sprites (additive, soft round texture) rising with sway; a dark stone base; a point light whose intensity is 0.25 by day and rises to about 1.75 at night.
 - Cloud: nine overlapping puffs (flattened spheres, a lit material so they go grey at night) that billow and swirl, wider near the top; 36 grey smoke sprites that drift up, grow and fade.
 - Both lean downwind by a height-proportional offset that grows with wind strength. Sprites use a canvas-generated radial gradient texture and need depth write off.
 
-### 15.7 Test checklist additions
+### 15.9 Test checklist additions
 
 - Look at a mesa corner from above: both the outer corner and an inner corner should be round, not square.
 - Hover each kind of tile and check the tooltip text. Move off the canvas and check it disappears.
@@ -524,7 +524,7 @@ A headless count of scene objects (a proxy for draw calls) showed about 2100 obj
 - Auto mode measures the average frame time every 1.5 seconds. Two slow measurements in a row (under 30 fps) step the tier down; on Low, three slow measurements lower the pixel ratio in steps of 0.1 down to 0.7. About twelve seconds of fast measurements (over 57 fps) step the tier up, with a cooldown after a step down. A Quality button cycles Auto, Low, Medium, High and a small readout shows fps, tier and resolution scale.
 - Shadows: turn shadow casting off for Low (the lights recompile automatically), change the shadow map size by disposing the old map, and update shadows only every 3rd or 4th frame and after each rebuild (turn automatic shadow updates off and set the needs-update flag).
 - Ground shader variants: keep the full and the lite version of the shader hook; to build the lite one, post-process the full fragment shader text (replace the crack mask, crack pattern and grain lines with constants). Switching tier swaps the hook and flags the material for recompile. The crack pattern is also only evaluated inside crack patches in the full version.
-- Responsiveness: handle pointer moves once per frame (store the latest event); rebuild hover rings only when the hovered tile, tool or piece state changes; switching tool updates the HUD text without rebuilding the scene.
+- Responsiveness: the hover pick, rings and tooltip are handled once per frame (the latest pointer event is stored and consumed in the frame loop); pan and pinch-zoom still respond on every pointer event, which is what the user expects while dragging; rebuild hover rings only when the hovered tile, tool or piece state changes; switching tool updates the HUD text without rebuilding the scene.
 
 ### 19.4 Grain stores
 

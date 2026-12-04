@@ -28,6 +28,18 @@ button.on{background:var(--ac);color:#fff}
 .bump{animation:bump .35s}
 @keyframes bump{40%{transform:scale(1.22)}}
 #msg{position:fixed;top:calc(env(safe-area-inset-top,0px) + 112px);right:12px;background:var(--ui);padding:8px 12px;border-radius:10px;font-size:14px;max-width:220px;opacity:0;transition:opacity .3s}
+#more{display:contents}
+#dots{display:none}
+@media(max-width:700px){
+ #hud{font-size:12px;padding:6px 9px;max-width:min(210px,48vw)}
+ #inv{max-width:calc(100vw - 224px)}
+ .chip{font-size:13px;padding:4px 9px 4px 6px}.chip svg{width:18px;height:18px}
+ #msg{max-width:170px;font-size:12px}
+ #bar button{font-size:12px;padding:7px 9px}
+ #dots{display:block}
+ #more{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 60px);z-index:5}
+ #more.open{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:96vw}
+}
 </style></head><body>
 <div id="hud"></div><div id="msg"></div><div id="tlab">The Tabernacle</div><div id="fps"></div><div id="prot" hidden><b>Protection</b><br><i style="background:#40c060"></i>Quick response: soldiers can reach (size)<br><i style="background:#f0b040"></i>Early warning: raiders seen (height)<br>Solid ring = response, dashed ring = warning. Hover a tower or wall for numbers.</div><div id="tribes" hidden><h4>The Twelve Tribes</h4><div id="trl"></div></div>
 <div id="inv" aria-live="polite">
@@ -41,7 +53,7 @@ button.on{background:var(--ac);color:#fff}
 <div id="bar">
 <button id="t" class="on">Tent</button><button id="s">Sentry wall</button><button id="w">Watch tower</button><button id="x">Erase</button><button id="f">Fell tree</button><button id="r">Collect rocks</button>
 <button id="g">Grain store</button><button id="m">Repair</button><button id="p">Pan</button><button id="rl" aria-label="Rotate left">&#8634;</button><button id="rr" aria-label="Rotate right">&#8635;</button>
-<button id="nw">New desert</button><button id="rd">Raid now</button><button id="tb">Tribes</button><button id="pv">Protection</button><button id="gd" class="on">Grids</button><button id="ql">Quality: Auto</button><button id="ex">Copy layout JSON</button>
+<span id="more"><button id="nw">New desert</button><button id="rd">Raid now</button><button id="tb">Tribes</button><button id="pv">Protection</button><button id="gd" class="on">Grids</button><button id="ql">Quality: Auto</button><button id="ex">Copy layout JSON</button></span><button id="dots" aria-label="More options">⋯</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -474,6 +486,13 @@ button.on{background:var(--ac);color:#fff}
      smoke cap. Pillar of cloud: adds an anvil cap, a dust ring at the base, rain
      streaks, vortex strands and lightning (a flash, a zig-zag bolt and a brief
      blue light) every 3 seconds or so. Both scale with the quality tier.
+10p. TOUCH INPUT
+   - Two-finger pinch zooms (0.15 to 2.2) on touch devices; one-finger drag
+     still pans and suppresses the click, and rotation stays on the buttons.
+   - Tooltips never show for touch pointers (they flickered along the finger
+     while dragging). On narrow screens the secondary buttons (New desert,
+     Raid now, Tribes, Protection, Grids, Quality, Copy JSON) hide behind an
+     overflow "..." button above the main bar.
 
 
 10a. RESOURCES AND COSTS
@@ -950,19 +969,22 @@ function act(e){const p=pick(e);if(!p)return;const x=cellOf(p.x),z=cellOf(p.z);i
 const cv=R.domElement;let pd=null,wasDrag=false;
 function panBy(dx,dy){const s=2*(9.5/zoom)/innerHeight,rx=Math.sin(yaw),rz=-Math.cos(yaw),fx=-Math.cos(yaw),fz=-Math.sin(yaw);
   tgt.x+=-rx*dx*s+fx*dy*s/.577;tgt.z+=-rz*dx*s+fz*dy*s/.577;const m=N*1.4;tgt.x=Math.max(-m,Math.min(m,tgt.x));tgt.z=Math.max(-m,Math.min(m,tgt.z))}
-cv.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false}});
-addEventListener('pointermove',e=>{if(!pd)return;if(!pd.moved&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>6)pd.moved=true;if(pd.moved)panBy(e.clientX-pd.lx,e.clientY-pd.ly);pd.lx=e.clientX;pd.ly=e.clientY});
-addEventListener('pointerup',()=>{wasDrag=!!(pd&&pd.moved);pd=null});addEventListener('pointercancel',()=>{pd=null});
+const pts=new Map();let pz=null;
+cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);pd={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};pz=null});
+addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size>=2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pz)zoom=Math.max(.15,Math.min(2.2,zoom*d/pz));pz=d;proj();if(pd)pd.moved=true;return}
+ if(!pd)return;if(!pd.moved&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>6)pd.moved=true;if(pd.moved)panBy(e.clientX-pd.lx,e.clientY-pd.ly);pd.lx=e.clientX;pd.ly=e.clientY});
+addEventListener('pointerup',e=>{pts.delete(e.pointerId);pz=null;wasDrag=!!(pd&&pd.moved);pd=null});addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pz=null;pd=null});
 cv.addEventListener('click',e=>{if(wasDrag){wasDrag=false;return}act(e)});
 let mv=null;R.domElement.addEventListener('pointermove',e=>{mv=e});
-function handleMove(e){const p=pick(e),tip=$('tlab');if(!p){hov.visible=false;hoverRings(-1,0);tip.style.display='none';return}const x=cellOf(p.x),z=cellOf(p.z);
+function handleMove(e){const p=pick(e),tip=$('tlab'),touchTip=e&&e.pointerType==='touch';if(!p){hov.visible=false;hoverRings(-1,0);tip.style.display='none';return}const x=cellOf(p.x),z=cellOf(p.z);
   hov.visible=x>=0&&z>=0&&x<N&&z<N;if(hov.visible)hov.position.set(W(x),TH[x][z]+.04,W(z));hoverRings(hov.visible?x:-1,z);
-  const txt=hov.visible?tipText(x,z):"";if(txt){tip.textContent=txt;tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';tip.style.display='block'}else tip.style.display='none'}
+  const txt=hov.visible&&!touchTip?tipText(x,z):"";if(txt){tip.textContent=txt;tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';tip.style.display='block'}else tip.style.display='none'}
 R.domElement.addEventListener('pointerleave',()=>{$('tlab').style.display='none';hoverRings(-1,0)});
 R.domElement.addEventListener('wheel',e=>{zoom=Math.max(.15,Math.min(2.2,zoom-e.deltaY*.001));proj();e.preventDefault()},{passive:false});
 function setTool(t){tool=t;['t','s','w','x','f','r','p','m','g'].forEach(i=>$(i).classList.toggle('on',i===t));updHud()}
 ['t','s','w','x','f','r','p','m','g'].forEach(i=>$(i).onclick=()=>setTool(i));
-$('rd').onclick=()=>startRaid();$('tb').onclick=()=>{const q=$('tribes');q.hidden=!q.hidden};$('pv').onclick=toggleProt;$('gd').onclick=()=>{GRIDS.visible=!GRIDS.visible;$('gd').classList.toggle('on',GRIDS.visible)};$('ql').onclick=()=>{const o=['auto',0,1,2];setQMode(o[(o.indexOf(qMode)+1)%4])};$('rl').onclick=()=>yawT-=PI/2;$('rr').onclick=()=>yawT+=PI/2;
+$('dots').onclick=()=>$('more').classList.toggle('open');$('rd').onclick=()=>startRaid();$('tb').onclick=()=>{const q=$('tribes');q.hidden=!q.hidden};$('pv').onclick=toggleProt;$('gd').onclick=()=>{GRIDS.visible=!GRIDS.visible;$('gd').classList.toggle('on',GRIDS.visible)};$('ql').onclick=()=>{const o=['auto',0,1,2];setQMode(o[(o.indexOf(qMode)+1)%4])};$('rl').onclick=()=>yawT-=PI/2;$('rr').onclick=()=>yawT+=PI/2;
 $('nw').onclick=()=>{seed=Math.floor(Math.random()*9999);gen()};
 let mt=0;function say(t){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(mt);mt=setTimeout(()=>m.style.opacity=0,3000)}
 $('ex').onclick=async()=>{const j=JSON.stringify({grid:N,seed,pieces:outRes});try{await navigator.clipboard.writeText(j);say("Layout copied.")}catch(e){say("Clipboard blocked here. Copy from the page when hosted in your own site.")}};
