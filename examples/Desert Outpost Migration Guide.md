@@ -553,3 +553,55 @@ A headless count of scene objects (a proxy for draw calls) showed about 2100 obj
 - Place a grain store, click it twice more, then Erase twice: it grows through sizes 1 to 3 and shrinks back, with costs and refunds. The Grain chip fills over time.
 - Dunes read as rounded mounds with a steeper lee side and ripples that follow their contour, and buildings on them get footings.
 - The pillar of cloud flashes with lightning; the pillar of fire shows shafts, ground rings and falling embers.
+
+## 20. Addendum: commanding squads in camp raids
+
+These rules describe the raid simulation (desert-siege test bench) that the campaign merges into. Raid strength and wave makeup come from section 11 unless noted.
+
+### 20.1 Squad orders
+
+- Defenders are squads the player deploys near the palace and commands directly. Click a squad to select it, click ground to move it.
+- Orders: Engage (the default: hunt any raider within 14 tiles on its own, pursue freely while raiders are at the camp, return to its post after), Hold (stay put, fight only what comes within reach), Charge (pursue anywhere, never mind the post), Fall back (retreat to the palace).
+- Water carriers never chase raiders; they douse fires within about 14 tiles.
+- Guard squads without an explicit order still fight anything within about 6 to 7 tiles and pursue up to 9 tiles from their post.
+
+### 20.2 Wounded raiders
+
+- A raider below half health that is carrying loot drops it on the spot; the loot returns to the pen or grain store it was taken from, and the raider scatters away from combat for about 2.5 seconds before finding a new target.
+- Killing a raider carrying loot still recovers everything it holds.
+
+### 20.3 Panic
+
+- When a raider squad is routed, any other raider within 5 tiles that is carrying loot panics and flees the map with it. Chase it down before it reaches the edge to recover the loot.
+
+### 20.4 Test checklist additions
+
+- Wound a raider that is carrying an animal with archers: the animal returns to the pen and the raider runs for the edge.
+- Route a squad next to two carriers: the survivors panic and run; catch them before the map edge and everything is recovered.
+- Give a squad Engage: it hunts raiders by itself while you handle fires and ordering other squads.
+
+## 21. Addendum: recovery raids and the campaign difficulty timeline
+
+### 21.1 Tracking what raiders steal
+
+- Every defend raid adds the loot value the raiders carried off the map to the campaign's stolen total. Loot recovered on the field does not count as stolen.
+
+### 21.2 The recovery raid
+
+- From the build panel, "Recover stolen" starts a counter-raid on a raider camp holding the stolen flocks and grain (this satisfies the "counter-raid or recovery battle" requirement).
+- The camp: a flimsy palisade ring with two open gates, corner towers, burnable tents around a chief's tent at the centre, and loot stores (flock pens and grain stores) that carry the stolen goods. Deploy on the map border like an assault.
+- Breaking a loot store returns its goods immediately and says so. When the camp falls, everything left in it is recovered too. A failed raid recovers only what was already broken out of the stores.
+- The raid reports the percentage recovered; 60 percent or more also restores part of the build budget. Recovered value is subtracted from the stolen total, so a complete recovery wipes the slate.
+- Difficulty follows the current raid level (see 21.3): the ring gains towers and tents, stores spread over more buildings, the garrison grows from 2 spear squads to 5 squads including swordsmen and archers, a Horde camp adds spike trenches outside its gates, and enemy reinforcements muster at the chief's tent at the pace of the raid level.
+
+### 21.3 Raid strength follows the timeline
+
+- Raid difficulty is automatic unless overridden: Scouts for campaign days 1 to 3, Warband for days 4 to 6, Horde from day 7. The raid menu keeps an explicit override for testing.
+- Named battles stay ordered easy to hard along the journey (Greenvale, Ironwall, Dread Citadel), and the final walled city (Stonehold) is the hardest: the strongest standing garrison and the largest assault budget.
+
+### 21.4 Test checklist additions
+
+- Lose a raid badly, then run a recovery: the recovered percentage matches the loot stores broken, and the stolen total falls by exactly that amount.
+- Walk out the recovery timer without breaking the camp: it reports a failed recovery and the stolen total is untouched.
+- Check the timeline: a day 1 raid is Scouts strength, a day 10 raid is Horde strength; the menu override sticks until it is set back to auto.
+- A Horde recovery camp: two storey towers at the corners, five guard squads, spikes outside both gates, and reinforcements pressing from the chief's tent.
