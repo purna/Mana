@@ -443,3 +443,113 @@ Show a tooltip only where the player can do something. Always: the Tabernacle, f
 - Look across the map: smooth patches and rippled patches of sand both exist.
 - All ten tree types and six bush types appear on a new map.
 - Hover a dune, a bush and a tree with the Build tool: no tooltip. With the Fell tool the tree shows one.
+
+## 18. Addendum: neighbouring grids, Mount Sinai, taller hills, particle fire, calmer midday, new ground textures
+
+### 18.1 Taller hills
+
+The height of one terrain level (LV) is now 1.2 instead of 0.4, so hills are three times as tall (a level 2 hill is 2.4 high, mesas stand 2.4 above their surroundings). Everything that reads tile heights follows automatically because pieces use the heightfield. Two thresholds change with it: tents merge only if the tile heights differ by under 0.3 (was 0.1), and the camera pan limit grows to 1.4 grids with zoom down to 0.15 so the whole 3x3 block can be viewed.
+
+### 18.2 Neighbouring grids
+
+- Draw the eight 32x32 grids round the camp as one low resolution heightfield: 3 samples per tile over a 96 x 96 tile area (289 x 289 vertices), skipping the quads inside the camp grid. Use the same material as the camp ground so the ripples, cracked earth and strata carry on.
+- Height outside the camp = blend from the camp edge height to the neighbour's own noise over 7 tiles of distance from the camp border, so the border is seamless. Neighbour noise = three octaves of value noise (scales 0.07, 0.16, 0.35) turned into hills (level 1.2 per 1/7 of the noise above 0.4) times a hill amplitude, plus plateaus from a smoothstep of a low frequency noise.
+- Each grid has its own character, blended between grid centres by cosine weights from a 3x3 table of hill amplitude, grass and bare rock. Grids (row by column): north west rocky badlands, north Mount Sinai, north east mesas, west dunes, centre your camp, east green valley, south west mesas, south hills, south east dunes.
+- Sparse decoration uses instanced meshes (one draw call per kind): rocks, tree trunks, tree crowns, chosen by tile hash and biome, never on the Sinai route.
+- Grid marks: white ribbon lines at the borders of the camp grid, hugging the terrain, and a text sprite (canvas texture) at the centre of each grid with its coordinates and name. A button and the G key toggle them. Show them by default so the player sees the neighbours.
+- Creatures outside the camp (raiders arriving) use a height lookup that switches between the camp heightfield and the neighbour grid.
+
+### 18.3 Mount Sinai
+
+- Centre at world (6, -33) in the northern grid, radius 13.5, height about 12 to 17: a profile of 12 x (1 - r / 13.5) to the power 1.5, times a ridged noise factor (0.7 to 1.2), plus a craggy cap within 3.2 of the centre. Reddish granite colour blended in near the mountain.
+- The route is a polyline of 195 points. First a straight approach of 25 points from the north edge of the camp grid (world x 4, z minus 16.4) to the foot on the mountain's south side (88 percent of the radius), then 170 points of a spiral of 1.2 turns (radius from the foot radius to 1.1). Heights follow the mountain profile and are smoothed with a 9 point moving average five times, so the climb is steady and never descends. Maximum slope is about 0.75 near the very top, about 0.2 on average.
+- Carving: for each terrain sample near the route, find the nearest route point; blend the terrain height toward the route height by one minus smoothstep(0.7, 1.9, distance), and blend the colour toward a light path tone by one minus smoothstep(0.55, 0.95, distance).
+- Props: a stone cairn (three stacked stones) every 14 route points, 0.75 to the side. At the summit a stone altar (two slabs and four posts) with a large fire and smoke column.
+
+### 18.4 Particle effects for fire and smoke
+
+- Use two point-sprite objects for all fire and smoke: one with additive blending (flames, sparks, glows) and one with normal blending (smoke). Each has per-point attributes for colour, size and alpha, a soft round fragment shader (alpha = (1 - distance from centre) squared) and a vertex shader that sets point size = world size x projection scale x half the canvas height in pixels (works for an orthographic camera). Depth test on, depth write off, never frustum culled.
+- Particles are stateless: each frame an emitter writes the positions, colours, sizes and alphas of its particles from the time and an index, with a phase offset per particle. No lifetimes or free lists. Reset the counters each frame and set the draw range to the used count.
+- Camp fire: one glow, 14 flame particles on a curling path (white-yellow, orange, red as they rise, shrinking), 5 sparks with a drifting arc, 7 smoke particles drifting downwind, darker and fainter at night. Scale 1 for camp fires, 1.25 for a council ring, 1.5 on the altar, 2.2 on Sinai. Each fire also has a glowing coal bed and logs as normal meshes.
+- Pillar of fire (8 high): two open translucent additive cylinders and six twisting additive cones as the 3D model, a ground glow, 140 flame particles on a helix, 60 sparks, 46 smoke particles forming a cap above the top, and a point light (0.3 by day to about 2 at night, with flicker).
+- Pillar of cloud: 14 overlapping puffs as the 3D model (billowing, swirling, wider near the top) and 120 smoke particles spiralling up. Lean both pillars downwind.
+- Sinai: 90 smoke particles rolling off downwind plus an occasional flash in the cloud.
+
+### 18.5 Calmer midday
+
+Midday was washing out the sand. Lower the lights at the main keyframes and warm the colours: sun intensity (hemisphere intensity) at dawn 0.4 (0.42), morning 0.62 (0.5), midday 0.55 (0.42), afternoon 0.58 (0.46), dusk 0.5 (0.42); sun colours now warm cream rather than near white and the hemisphere sky colour is a muted cream. Night keyframes are unchanged.
+
+### 18.6 More tents
+
+The starter camp places two tents on each tribe wedge (radius 6.3 and 7.9 tiles from the Tabernacle centre, the second offset by 5 degrees) and six Levite tents beside the Tabernacle, skipping any tile that is taken. Dune placement now keeps 10 tiles clear of the camp centre.
+
+### 18.7 Ground textures
+
+Two changes in the ground fragment shader:
+
+- Grass tiles get the sand ripple effect too. Detect grass from the vertex colour (green minus red above about 0.03 to 0.12), never mask the ripples out on grass, use stronger contrast on grass (0.80 to 1.10 instead of 0.925 to 1.035) and tint the crests a lighter yellow-green.
+- A second texture: cracked dry earth in patches. A low frequency noise (world xz x 0.07) thresholded between 0.60 and 0.70 selects patches (not on grass). Inside them, multiply by a crack pattern from cell noise (distance to the second nearest minus nearest cell point at xz x 3.2, with cracks darkening to 0.58) and tint the base slightly redder and darker.
+
+### 18.8 Test checklist additions
+
+- Zoom out: eight neighbouring grids appear with different characters, grid lines and labels; G hides them.
+- Pan north: Mount Sinai towers over the northern grid; the route starts near the north edge of the camp, runs to the mountain foot and spirals to the summit without descending; the summit burns and smokes.
+- Midday keeps detail in the sand and shadows.
+- Camp fires animate with flames, sparks and smoke; the pillar of fire and pillar of cloud move and lean with the wind.
+- Grass shows the ripples; patches of cracked earth appear in the sand.
+
+## 19. Addendum: performance for older devices, grain stores, dunes in the heightfield, richer pillar effects
+
+### 19.1 Where the time went
+
+A headless count of scene objects (a proxy for draw calls) showed about 2100 objects per frame, doubled again by the shadow pass, because every plain box, cylinder, sphere and cone of every piece was its own mesh. The CPU cost per frame was tiny (under 1 ms); the GPU draw-call count was the problem, which is what slows older devices and phones.
+
+### 19.2 Batching static geometry
+
+- Keep template geometries (box, cylinder, sphere, pyramid, cone) and read their position, normal and index arrays once.
+- A part is a template plus scale, position, rotation (YXZ order: Ry x Rx x Rz) and a colour. Transform its vertices and normals on the CPU (normals by rotation of normal divided by scale), append them with the colour as a vertex colour, and offset the indices.
+- At the end of each rebuild, create ONE mesh from the buffers with a single flat-shaded vertex-coloured material, casting and receiving shadows. Dispose the old merged geometry when you clear the scene. Parts that need a special material (the glowing coal beds) stay as separate meshes.
+- Result: the camp went from about 2100 objects to about 250, most of which are sprites, the neighbouring-grid meshes and flags. Rebuilds cost about 20 to 30 ms.
+- Merge actors the same way: a sheep or goat is two meshes (body with legs and horns, and a separate head so it can nod); soldiers and raiders are one body mesh plus a health sprite. Flag cloth and emblem merge into one mesh per flag; the tail stays separate because it swings.
+
+### 19.3 Quality tiers and adaptive performance
+
+| Tier | Pixel ratio | Shadows | Particles | Ground shader |
+| --- | --- | --- | --- | --- |
+| Low | 0.9 | off | 35 percent | simplified (no crack pattern, no grain) |
+| Medium | up to 1.25 | 2048, redrawn every 4th frame | 60 percent | full |
+| High | up to 2 | 3072, redrawn every 3rd frame | 100 percent | full |
+
+- Device detection: a device counts as older (LOWDEV) if it is a phone with 4 or fewer cores or 3 GB or less memory, or any device with 2 or fewer cores or 2 GB or less. LOWDEV devices also use 4 samples per tile for the camp ground (6 otherwise), 2 for the neighbouring grids (3 otherwise), no antialiasing, and fewer starter tents. Start tier: Low for older devices, Medium for other phones and 4-core machines, High otherwise.
+- Auto mode measures the average frame time every 1.5 seconds. Two slow measurements in a row (under 30 fps) step the tier down; on Low, three slow measurements lower the pixel ratio in steps of 0.1 down to 0.7. About twelve seconds of fast measurements (over 57 fps) step the tier up, with a cooldown after a step down. A Quality button cycles Auto, Low, Medium, High and a small readout shows fps, tier and resolution scale.
+- Shadows: turn shadow casting off for Low (the lights recompile automatically), change the shadow map size by disposing the old map, and update shadows only every 3rd or 4th frame and after each rebuild (turn automatic shadow updates off and set the needs-update flag).
+- Ground shader variants: keep the full and the lite version of the shader hook; to build the lite one, post-process the full fragment shader text (replace the crack mask, crack pattern and grain lines with constants). Switching tier swaps the hook and flags the material for recompile. The crack pattern is also only evaluated inside crack patches in the full version.
+- Responsiveness: handle pointer moves once per frame (store the latest event); rebuild hover rings only when the hovered tile, tool or piece state changes; switching tool updates the HUD text without rebuilding the scene.
+
+### 19.4 Grain stores
+
+- A new piece kind. Tool Grain store (key 8). Cost 2 wood and 1 stone per size; click an existing store with the tool to enlarge it (sizes 1 to 3); Erase shrinks it by one size and refunds half of one size's cost, removing it at size 1.
+- Look by size: 1 a single mudbrick silo; 2 two silos (different radius and height) joined by a low wall; 3 a storehouse (box with flat roof and parapet) with three silos in front, a small ramp and a row of sacks. Each silo is a cylinder with a stone base ring, a band, a dark door facing the store's free side, and a conical thatch or domed roof chosen by hash (as are the mudbrick and thatch colours). Stores get stone footings on slopes like other pieces.
+- Economy: each store holds 20 grain per size and fills at 0.1 grain per second per size. A Grain chip shows held and capacity. Grain currently only accumulates; it is a hook for later uses (feeding, trade, upkeep).
+- The tooltip shows the size, capacity and whether it can be enlarged. Two stores (sizes 2 and 1) are placed in the starter camp.
+
+### 19.5 Dunes in the heightfield (replaces the sphere dunes of section 13.5)
+
+- Dune groups (stamps, including the cliff-hugging ones) now add height to the ground heightfield instead of being sphere meshes. For each group compute, at every heightfield sample in its bounding box plus a margin, a blurred mask: the sum over the group's tiles of the product of two logistic CDF differences (sigma 0.3), with weight 1.35 for tiles beside a cliff.
+- Height = Hd x a smoothstep of the mask, with Hd = 0.22 + 0.045 per tile, capped at 0.6. The profile is asymmetric: take a wind direction (0.7 radians); across the group (distance along the wind from the group centre divided by a radius of 1 + 0.8 x square root of the tile count, then smoothstepped from -0.45 to 0.45) blend from a gentle windward profile (smoothstep 0.15 to 0.95) to a steep lee profile (smoothstep 0.32 to 0.85). Where groups overlap take the maximum. Add the result to the heightfield before tile heights and footings are read, so pieces, creatures, picking and the shader all see the dunes.
+- Colour: lighter on crests, lighter on the windward slope and darker on the lee slip face, from the height gradient along the wind. Keep dune slopes under about 30 degrees so the shader's steep-face strata do not appear on them.
+- The sand ripple phase now includes 14 x height, so ripples bend along the dune contours.
+
+### 19.6 Richer pillar effects
+
+- Pillar of fire (in addition to section 18.4): four thin additive light shafts rotating round the column and pulsing; three expanding rings of fire particles on the ground (24 points each, radius from 0.6 to 3.8); embers that fall from the top and drift downwind; a pulsing flare at the top; the smoke cap above it.
+- Pillar of cloud: an anvil cap (a flattened disc of smoke particles at the top), a dust ring spreading across the ground at the base, rain streaks falling from the cloud (blue-grey points), vortex strands spiralling up the column, and lightning about every 3 seconds: a large soft flash inside the cloud, a zig-zag bolt of 14 bright points from the cloud down to the ground (seeded by the event number so it is stable for its duration of about 0.3 seconds), and a short blue point light that lights the ground.
+- All counts scale with the quality tier's particle factor.
+
+### 19.7 Test checklist additions
+
+- Count draw calls (scene objects) before and after a build: they should stay in the low hundreds however many tents you place.
+- Force Low quality: shadows disappear, particles thin out, the ground shows ripples but no cracks, and the readout shows the tier. Auto mode should step down on a slow device and back up when it recovers.
+- Place a grain store, click it twice more, then Erase twice: it grows through sizes 1 to 3 and shrinks back, with costs and refunds. The Grain chip fills over time.
+- Dunes read as rounded mounds with a steeper lee side and ripples that follow their contour, and buildings on them get footings.
+- The pillar of cloud flashes with lightning; the pillar of fire shows shafts, ground rings and falling embers.

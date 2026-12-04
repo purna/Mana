@@ -342,30 +342,28 @@
     function renderRecord() {
       const st = engine.state, acc = engine.lifetimeAccuracy(), roll = engine.rollingAccuracy();
       const pct = (v) => (v === null ? '—' : Math.round(v * 100) + '%');
+      /* Only the numbers the player governs: how much they have served and
+         how well. Standing, renown and difficulty live elsewhere in the UI. */
       $('rec-stats').innerHTML = '<dl class="cg-kv">' +
         [['Court days completed', st.stats.sessions], ['Petitions judged', st.stats.judged], ['Lifetime accuracy', pct(acc)], ['Recent accuracy (last ' + cfg.rolling.window + ')', pct(roll)],
-         ['Renown', st.renown.toLocaleString('en-GB')], ['Standing', st.standing], ['Rank', engine.getRank().title], ['Petitions with counsel', st.stats.hinted], ['Difficulty', engine.difficulty().label]]
+         ['Rank', engine.getRank().title], ['Petitions with counsel', st.stats.hinted]]
         .map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>';
       $('rec-domains').innerHTML = cfg.categories.map((c) => {
         const d = st.stats.byDomain[c.id] || { j: 0, c: 0 }, p = d.j ? Math.round((d.c / d.j) * 100) : 0, b = st.badges[c.id];
         const bl = b ? cfg.domainBadges.filter((x) => x.id === b)[0].label : null;
         return '<div class="cg-bar-row"><span>' + esc(c.short) + (bl ? '<span class="cg-badge-chip is-' + b + '">' + esc(bl) + '</span>' : '') + '</span><div class="cg-bar"><div style="width:' + p + '%"></div></div><span>' + (d.j ? p + '% (' + d.j + ')' : '—') + '</span></div>';
-      }).join('') + '<p class="rationale-text">Badges: ' + cfg.domainBadges.map((b) => b.label + ' (' + b.minJudged + '+ rulings at ' + Math.round(b.minAccuracy * 100) + '%)').join(', ') + '. Master also earns an Appeal.</p>';
+      }).join('');
       const rc = st.records;
-      $('rec-records').innerHTML = '<dl class="cg-kv">' + [['Best righteous run', rc.bestStreak], ['Best single court day (renown)', rc.bestSessionRenown], ['Flawless court days', st.stats.perfectSessions],
-        ['Best term: renown', rc.bestTermRenown], ['Best term: accuracy', rc.bestTermAccuracy ? rc.bestTermAccuracy + '%' : '—']].map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>' +
-        (st.pastTerms.length ? '<p class="rationale-text"><strong>Past terms:</strong> ' + st.pastTerms.slice(-5).map((t) => esc(t.rank) + ' (' + t.rounds + ' rounds, ' + t.accuracy + '%)').join(' · ') + '</p>' : '');
+      $('rec-records').innerHTML = '<dl class="cg-kv">' + [['Best righteous run', rc.bestStreak], ['Flawless court days', st.stats.perfectSessions]].map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>';
       const ep = engine.getEpilogue();
-      $('rec-epilogue').innerHTML = '<h4 class="feedback-heading">' + esc(ep.title) + '</h4><p class="rationale-text">' + esc(ep.text) + '</p>' +
-        (ep.best.length ? '<p class="rationale-text"><strong>Rulings the elders remember with pride:</strong> ' + ep.best.map((x) => esc(x.title) + ' (round ' + x.round + ')').join('; ') + '.</p>' : '') +
-        (ep.worst.length ? '<p class="rationale-text"><strong>Rulings the elders wish had gone differently:</strong> ' + ep.worst.map((x) => esc(x.title) + ' (round ' + x.round + ')').join('; ') + '.</p>' : '');
+      $('rec-epilogue').innerHTML = '<h4 class="feedback-heading">' + esc(ep.title) + '</h4><p class="rationale-text">' + esc(ep.text) + '</p>';
       const rows = st.log.slice(-40).reverse();
-      $('rec-log').innerHTML = rows.length ? '<table><thead><tr><th>Rd</th><th>Petition</th><th>Domain</th><th>Result</th><th class="num-cell">Standing</th><th class="num-cell">Renown</th><th>Notes</th></tr></thead><tbody>' +
-        rows.map((e) => '<tr><td>' + e.round + '</td><td>' + esc(e.title) + '</td><td>' + esc(e.category) + '</td><td class="' + (e.accurate ? 'cg-log-ok' : 'cg-log-bad') + '">' + (e.accurate ? 'Righteous' : 'Flawed') +
-          '</td><td class="num-cell">' + sign(e.delta) + '</td><td class="num-cell">' + e.renown + '</td><td>' + esc([e.wager, e.hint ? 'counsel' : '', e.appealed ? 'appealed' : '', e.bribed ? 'bribed' : ''].filter(Boolean).join(', ')) + '</td></tr>').join('') + '</tbody></table>'
+      $('rec-log').innerHTML = rows.length ? '<table><thead><tr><th>Rd</th><th>Petition</th><th>Result</th><th class="num-cell">Standing</th><th class="num-cell">Renown</th></tr></thead><tbody>' +
+        rows.map((e) => '<tr><td>' + e.round + '</td><td>' + esc(e.title) + '</td><td class="' + (e.accurate ? 'cg-log-ok' : 'cg-log-bad') + '">' + (e.accurate ? 'Righteous' : 'Flawed') +
+          '</td><td class="num-cell">' + sign(e.delta) + '</td><td class="num-cell">' + e.renown + '</td></tr>').join('') + '</tbody></table>'
         : '<p class="rationale-text">No rulings yet.</p>';
       const v = engine.variantStats();
-      $('variant-footer').textContent = v.templates + ' case templates · ' + v.totalVariants + ' distinct fact patterns · ' + v.seenVariants + ' met so far this term. Names, places and sums vary every time.';
+      $('variant-footer').textContent = v.seenVariants + ' of ' + v.totalVariants + ' petitions heard this term.';
       const rb = $('reset'); rb.textContent = ui.resetArmed ? 'Click again to confirm: archives this term' : 'Begin a New Term'; rb.className = ui.resetArmed ? 'btn-danger-armed' : 'btn-secondary';
     }
 

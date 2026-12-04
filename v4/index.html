@@ -991,13 +991,11 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <div class="dh-title">Gathered today</div>
     <div class="dh-row"><span class="dh-dot manna"></span><span>Manna</span><b id="dhManna">0</b></div>
     <div class="dh-row"><span class="dh-dot water"></span><span>Water</span><b id="dhWater">0</b></div>
-    <div class="dh-row"><span class="dh-dot wood"></span><span>Wood</span><b id="dhWood">0</b></div>
-    <div class="dh-row"><span class="dh-dot stone"></span><span>Stone</span><b id="dhStone">0</b></div>
   </div>
 
   <div id="journeyHud" aria-label="Pillar guidance">
     <div class="journey-station">
-      <small>Current quest · the Pillar leads to</small>
+      <small>The Pillar leads to</small>
       <strong id="stationName">The Red Sea Shore</strong>
       <span id="stationMeta">—</span>
     </div>
@@ -1011,34 +1009,27 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     </div>
   </div>
 
-  <!-- The camp of Israel: everything that keeps the COMMUNITY alive. -->
+  <!-- The camp of Israel: only the numbers the player must watch. -->
   <div id="resources" aria-label="The camp of Israel">
     <span class="res-kicker">The camp</span>
-    <div class="chip" id="rTracks" title="The week's camp condition — health, food, water, faith and order. Any track at zero ends the campaign.">—</div>
     <div class="chip">Souls <b id="rSouls">0</b></div>
-    <div class="chip">Flocks <b id="rLivestock">0</b></div>
     <div class="chip">Order <b id="rOrder">Optimal</b></div>
     <div class="chip">Faith <b id="rFaith">70%</b></div>
-    <div class="chip">Wood <b id="rWood">0</b></div>
-    <div class="chip">Stone <b id="rStone">0</b></div>
     <div class="chip">Silver <b id="hudSilver">18</b></div>
     <div class="chip">Camp water <b id="hudCampWater">34</b></div>
-    <div class="chip">Hoard <b id="rHoard">0</b></div>
-    <div class="chip">Army <b id="rArmy">0</b></div>
-    <div class="chip">Cover <b id="rCover" style="color:#e0584a">no cover</b></div>
-    <button class="chip chip-btn" id="rRaidCamp" title="Raider camp holding the plundered grain and flocks — attack to recover it" hidden>Raider camp</button>
     <div class="chip">Camp quota <b id="rQuota">12</b></div>
+    <button class="chip chip-btn" id="rRaidCamp" title="Raider camp holding the plundered grain and flocks — attack to recover it" hidden>Raider camp</button>
   </div>
 
   <div id="log" aria-live="polite"></div>
   <div id="contextNote"></div>
 
   <div id="stageMenu" role="toolbar" aria-label="Stages of leadership">
-    <button class="stage-btn on" id="stageWalk" data-stage="walk" title="Walk as Moses — click the ground to move (Esc)"><b>Journey</b><small>Walk as Moses · visit Mt Sinai</small></button>
-    <button class="stage-btn" id="stageCamp" data-stage="camp" title="Manage the camp — build and set the watch (C)"><b>Camp</b><small>Tents, watch towers, sentry posts</small></button>
-    <button class="stage-btn" id="stageJudge" data-stage="judge" title="Judge the people at the gate (J)"><b>Judge</b><small>Hear the people at the gate</small></button>
-    <button class="stage-btn" id="stageBattle" data-stage="battle" title="Battle the enemies of Israel" hidden><b>Battle</b><small>The foe stands at hand</small></button>
-    <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend the camp against raiders" hidden><b>Defend</b><small>Raiders in the camp</small></button>
+    <button class="stage-btn on" id="stageWalk" data-stage="walk" title="Walk as Moses — click the ground to move (Esc)"><b>Journey</b></button>
+    <button class="stage-btn" id="stageCamp" data-stage="camp" title="Manage the camp — build and set the watch (C)"><b>Camp</b></button>
+    <button class="stage-btn" id="stageJudge" data-stage="judge" title="Judge the people at the gate (J)"><b>Judge</b></button>
+    <button class="stage-btn" id="stageBattle" data-stage="battle" title="Battle the enemies of Israel" hidden><b>Battle</b></button>
+    <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend the camp against raiders" hidden><b>Defend</b></button>
   </div>
   <div id="viewPanel" class="view-panel" role="toolbar" aria-label="View controls">
     <button id="btnRotL" data-act="rotL" title="Turn the view left (Q)" aria-label="Turn view left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5a6.5 6.5 0 1 1-1.4 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4.4l.4 4.6 4.4-.9z" fill="currentColor"/></svg></button>
@@ -1238,15 +1229,11 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <p class="center" style="color:var(--dim)">The pillar waits.</p>
     <div id="pauseBtns">
       <button class="primary" id="pauseResume">Resume</button>
-      <button id="pauseGate">Court at the gate (test · play early)</button>
       <button id="pauseSave">Save the journey</button>
       <button id="pauseControls">Controls guide</button>
       <button id="pauseTutorial">Replay tutorial</button>
       <button id="pauseTrials">Wilderness trials</button>
       <button id="pauseShare">Share or load journey</button>
-      <button id="pauseExport">Export save</button>
-      <button id="pauseImport">Import save</button>
-      <button id="pauseMute">Mute audio</button>
       <button id="pauseRestart">Start a new journey</button>
     </div>
   </div>
@@ -3990,7 +3977,11 @@ const SIEGE_BATTLES = {
     foe:'midian' }
 };
 
-const FOE_CITY_LEVEL = { amalek:0, sihon:1, og:2, midian:2, arad:1 };
+/* City tiers from Desert Siege-15: Greenvale and Ironwall are the simple
+ * attacks on local raiders; Dread Citadel and Stonehold are the final
+ * battles of the campaign (Sihon, Og, Midian). */
+const FOE_CITY_LEVEL = { amalek:0, arad:1, sihon:2, og:2, midian:3 };
+const FOE_CITY_NAME = { amalek:'Greenvale', arad:'Ironwall', sihon:'Dread Citadel', og:'Dread Citadel', midian:'Stonehold' };
 
 /* Campaign-scale battle maths: the field is squad-grids; the journey army
    is thousands. Each deployed squad stands for menPerSquad fighting men. */
@@ -4167,9 +4158,10 @@ function openRaiderCampRaid(){
    council opened at a foe camp on the map: the tactical assault itself. */
 function startSiegeAssault(foe, withStaff){
   const level = FOE_CITY_LEVEL[foe.id] ?? 1;
+  const cityName = FOE_CITY_NAME[foe.id] || Siege.CITY_NAMES[level];
   const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
   beginSiege({
-    mode:'attack', title: 'Battle against ' + foe.name, subtitle: foe.scripture,
+    mode:'attack', title: 'Assault on ' + cityName, subtitle: foe.name + ' · ' + foe.scripture,
     level, reserve: Math.round(squads*80 * (withStaff ? 1.35 : 1)), menPerSquad,
     seed: state.raidSeed * 3 + 101, bless: withStaff
   }, res => {
@@ -10350,11 +10342,10 @@ function updateHud(force){
     const dirs = ['N','NE','E','SE','S','SW','W','NW'];
     const cardinal = dirs[Math.round(degrees/45) % 8];
     const req = stationRequirements();
-    $('stationMeta').textContent = d < 4
-      ? `Needs ${req.manna} manna · ${req.water} water · ${req.faith}% faith`
-      : d < 10
-        ? `${fmtDist(d)} ${cardinal} · needs ${req.manna} manna / ${req.water} water / ${req.faith}% faith`
-        : `${fmtDist(d)} ${cardinal} · ${GEO ? 'the wilderness' : 'Wadi Rum'}`;
+    // Show only what the player must act on: distance near, requirements in range.
+    if (d < 4) $('stationMeta').textContent = `Needs ${req.manna} manna · ${req.water} water · ${req.faith}% faith`;
+    else if (d < 10) $('stationMeta').textContent = `${fmtDist(d)} ${cardinal} · needs ${req.manna} manna / ${req.water} water / ${req.faith}% faith`;
+    else $('stationMeta').textContent = `${fmtDist(d)} ${cardinal}`;
     $('compassCardinal').textContent = cardinal;
     $('compassArrow').style.transform = `rotate(${degrees}deg)`;
   } else {
@@ -10385,8 +10376,8 @@ function updateHud(force){
   const dt2 = state.dayTracking || { manna:0, water:0, wood:0, stone:0 };
   $('dhManna').textContent = dt2.manna;
   $('dhWater').textContent = dt2.water;
-  $('dhWood').textContent = dt2.wood;
-  $('dhStone').textContent = dt2.stone;
+  const dhWood = $('dhWood'); if (dhWood) dhWood.textContent = dt2.wood;
+  const dhStone = $('dhStone'); if (dhStone) dhStone.textContent = dt2.stone;
   /* Stack the left rail under the survival card. */
   const hp = $('hudPanel'), daily = $('dailyHud');
   if (hp && daily) daily.style.top = (hp.offsetTop + hp.offsetHeight + 6) + 'px';
@@ -10416,7 +10407,7 @@ function updateHud(force){
   $('rSouls').textContent = totalPopulation().toLocaleString();
   $('rOrder').textContent = order.label;
   $('rOrder').style.color = order.color;
-  $('rWood').textContent = state.wood;
+  const rWood = $('rWood'); if (rWood) rWood.textContent = state.wood;
   const rStone = $('rStone'); if (rStone) rStone.textContent = state.stone;
   const rArmy = $('rArmy');
   if (rArmy){
@@ -10424,8 +10415,8 @@ function updateHud(force){
     const foe = state.foeCamp ? FOES[state.foeCamp.id] : null;
     rArmy.style.color = foe ? '#ff9a86' : foeReady(foe || FOES.amalek) ? '#9dbb74' : '';
   }
-  $('rHoard').textContent = totalHoard();
-  $('rLivestock').textContent = totalLivestock().toLocaleString();
+  const rHoard = $('rHoard'); if (rHoard) rHoard.textContent = totalHoard();
+  const rLivestock = $('rLivestock'); if (rLivestock) rLivestock.textContent = totalLivestock().toLocaleString();
   const coverChip = $('rCover');
   if (coverChip){
     const cs = coverageStatus();
@@ -10929,8 +10920,6 @@ $('trialLeave').addEventListener('click', () => leaveTrial(false));
 $('trialResultClose').addEventListener('click', () => $('trialResultOverlay').classList.remove('open'));
 $('pauseTrials').addEventListener('click', openTrials);
 $('pauseShare').addEventListener('click', openShare);
-$('pauseExport').addEventListener('click', exportSave);
-$('pauseImport').addEventListener('click', () => $('saveImport').click());
 $('saveImport').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -11157,9 +11146,7 @@ document.querySelectorAll('#buildButtons button').forEach(btn => {
   btn.addEventListener('click', () => startBuild(btn.dataset.build));
 });
 $('pauseResume').addEventListener('click', closePause);
-$('pauseGate').addEventListener('click', () => { closePause(); openGateCourt(); });
 $('pauseSave').addEventListener('click', () => { saveGame(); $('saveHint').textContent = 'Journey saved.'; closePause(); });
-$('pauseMute').addEventListener('click', () => setMuted(!state.muted));
 $('pauseRestart').addEventListener('click', () => {
   $('pauseOverlay').classList.remove('open');
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_BACKUP_KEY); } catch (_) {}
