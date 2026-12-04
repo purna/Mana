@@ -64,7 +64,7 @@
   function squadHp(t, menPerSquad) { return Math.max(T[t].hp, Math.round(T[t].hp * (menPerSquad || SQ))); }
   function makeSquad(side, t, x, y, menPerSquad) {
     const hp = squadHp(t, menPerSquad);
-    return { side, t, x, y, hx: undefined, hy: undefined, hp, max: hp, fa: 0, mvg: 0, ac: 0, carry: 0, cap: 60, adv: side === 'A', st: 'guard', fire: 0 };
+    return { side, t, x, y, hx: undefined, hy: undefined, hp, max: hp, fa: 0, mvg: 0, ac: 0, carry: 0, cap: 60, adv: side === 'A', st: side === 'D' ? 'engage' : 'guard', fire: 0 };
   }
   const nn = q => Math.max(1, Math.round(q.hp / T[q.t].hp));
   const dps = (a, b) => nn(a) * (T[a.t].ds || T[a.t].d) * (BEAT[a.t] === b.t ? 1.6 : 1);
@@ -360,11 +360,12 @@
         if (q.t === 'archer' && q.ac <= 0) { q.ac = .5; for (let i = 0; i < 4; i++) s.arr.push({ ax: q.x, ay: q.y, bx: foe.x + rng() - .5, by: foe.y + rng() - .5, l: .55 }); }
       } else if (q.side === 'D' && q.t === 'water' && waterAI(s, q, dt)) {
       } else if (q.side === 'D') {
-        const ag = q.st === 'hold' || q.st === 'back' || q.t === 'water' ? 0 : q.st === 'charge' ? 16 : (q.t === 'archer' ? 7 : 6);
-        const ch = foe && m <= ag && Math.hypot(q.x - q.hx, q.y - q.hy) < (q.st === 'charge' ? 99 : 9);
+        // Engage: hunt raiders on their own while the alarm is up, then go home.
+        const ag = q.st === 'hold' || q.st === 'back' || q.t === 'water' ? 0 : q.st === 'charge' ? 16 : q.st === 'engage' ? 14 : (q.t === 'archer' ? 7 : 6);
+        const ch = foe && m <= ag && Math.hypot(q.x - q.hx, q.y - q.hy) < (q.st === 'charge' ? 99 : q.st === 'engage' ? (s.contact != null ? 99 : 16) : 9);
         if (ch) q.mvg = mv(s, q, foe.x, foe.y, dt, d.r * .8);
         else { if (q.hx === undefined) { q.hx = q.x; q.hy = q.y; } q.mvg = mv(s, q, q.hx, q.hy, dt, .1); }
-      } else if (s.mode === 'defend') lootAI(s, q, dt);
+      } else if (s.mode === 'defend') lootAI(s, q, dt, foe, m);
       else {
         // Attacking squads: archers torch tents and houses, snipe towers at
         // range; rams smash gates and walls; the rest march for the hall.
@@ -459,6 +460,13 @@
         if (q.gone) return;
         if (q.carry > 0 && q.site) { q.site.loot = Math.min(q.site.lootMax, q.site.loot + q.carry); say('Loot recovered.'); }
         say((q.side === 'A' ? 'Raider ' : 'Friendly ') + T[q.t].n + ' routed.');
+        /* Panic: raiders hauling loot near a routed squad flee the field with it. */
+        if (q.side === 'A') s.sq.forEach(f => {
+          if (f.side === 'A' && f.hp > 0 && f.carry > 0 && !f.fl && Math.hypot(f.x - q.x, f.y - q.y) < 5) {
+            f.fl = 1; f.ot = edgeT(f); f.of = fld(s, f.ot[0], f.ot[1]);
+            say('A raider panics and flees with the loot!');
+          }
+        });
       }
     });
     s.sq = s.sq.filter(q => q.hp > 0);
@@ -536,8 +544,16 @@
     return best || [0, q.y | 0];
   }
 
-  function lootAI(s, q, dt) {
+  function lootAI(s, q, dt, foe, m) {
     const flee = () => { q.fl = 1; q.ot = edgeT(q); q.of = fld(s, q.ot[0], q.ot[1]); };
+    /* Wounded raiders: a carrier drops the loot back at the store it was
+     * taken from, then scatters away from the fight for a moment. */
+    if (q.hp < q.max * .5 && !q.hurt) {
+      q.hurt = 1;
+      if (q.carry > 0 && q.site) { q.site.loot = Math.min(q.site.lootMax, q.site.loot + q.carry); q.carry = 0; say('A wounded raider dropped the loot — it is back at the ' + bnName(q.site).toLowerCase()); }
+      if (foe && m > 2) { q.sc = 2.5; q.sx = Math.max(1, Math.min(N - 1, q.x + (q.x - foe.x) / m * 6)); q.sy = Math.max(1, Math.min(N - 1, q.y + (q.y - foe.y) / m * 6)); }
+    }
+    if (q.sc > 0) { q.sc -= dt; q.mvg = mv(s, q, q.sx, q.sy, dt, 1.2); return; }
     if (q.carry >= q.cap && !q.fl) { flee(); say('Raider squads flee with loot!'); }
     if (q.fl) {
       if (onB(q)) {
@@ -1059,7 +1075,7 @@
     if (near && !erase && tool === 'select') { selected = near; return; }
     if (selected && selected.hp > 0 && tool === 'select') {
       selected.hx = x + .5; selected.hy = y + .5;
-      if (side === 'D') selected.st = 'guard';
+      if (side === 'D') selected.st = 'engage';
       else { selected.adv = false; selected.ot = [x, y]; selected.of = fld(sim, x, y); }
       return;
     }
@@ -1101,7 +1117,7 @@
       q.st = st;
       if (st === 'back') { q.hx = q.x; q.hy = q.y; } else if (q.hx === undefined) { q.hx = q.x; q.hy = q.y; }
     });
-    say(T[tool].n + ' now ' + (st === 'charge' ? 'marching on the foe' : st === 'guard' ? 'hold fast' : 'falling back'));
+    say(T[tool].n + ' now ' + (st === 'charge' ? 'marching on the foe' : st === 'engage' ? 'engaging raiders on its own' : st === 'guard' ? 'hold fast' : 'falling back'));
   }
 
   /* ---------------------------- lifecycle ----------------------------- */
@@ -1189,7 +1205,7 @@
     <option value="archer">Archers (90)</option><option value="water">Water carriers (50)</option>
   </select></div>
   <div class="sg-row" id="sgStances">
-    <button data-stance="charge">Charge</button><button data-stance="guard">Hold</button><button data-stance="back">Fall back</button>
+    <button data-stance="engage">Engage</button><button data-stance="charge">Charge</button><button data-stance="guard">Hold</button><button data-stance="back">Fall back</button>
   </div>
   <div class="sg-row"><button data-stance="fire" id="sgFire" hidden>Fire arrows</button></div>
   <div id="sgLog" aria-live="polite"></div>
@@ -1383,7 +1399,7 @@
       const side = sim.mode === 'defend' ? 'D' : 'A';
       const q = makeSquad(side, t, x + .5, y + .5, opts.menPerSquad);
       q.hx = x + .5; q.hy = y + .5; q.adv = false;
-      if (side === 'D') q.st = 'guard';
+      if (side === 'D') q.st = 'engage';
       sim.sq.push(q);
       return q;
     },
