@@ -1140,7 +1140,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <p id="battleIntro" class="raid-intro"></p>
     <div id="battleStats" class="raid-scout"></div>
     <div id="battleActions" class="raid-specials"></div>
-    <p id="battleHint" class="raid-hint">The army musters one fighting man for every fifty souls. Send Joshua when the odds hold, or hold up the staff of God with the army (Exodus 17) for the Lord's favour — but Moses is wounded if the battle fails.</p>
+    <p id="battleHint" class="raid-hint">Send Joshua when the odds hold. Holding up the staff brings the Lord's favour — but if the battle fails, Moses is wounded.</p>
     <button class="ghost" id="battleClose">Withdraw</button>
   </div>
 </div>
@@ -1229,7 +1229,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <p class="center" style="color:var(--dim)">The pillar waits.</p>
     <div id="pauseBtns">
       <button class="primary" id="pauseResume">Resume</button>
-      <button id="pauseGate">Court at the gate (test · play early)</button>
+      <button id="pauseGate">Court at the gate</button>
       <button id="pauseSave">Save the journey</button>
       <button id="pauseControls">Controls guide</button>
       <button id="pauseTutorial">Replay tutorial</button>
@@ -1263,7 +1263,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
       <button data-build="sentry"><b>Sentry post</b><span>4 wood · 2 stone · early warning</span></button>
       <button data-build="tower"><b>Watchtower</b><span>6 wood · 6 stone · ranged defense</span></button>
     </div>
-    <p class="defense-info" id="watchNote" style="margin:6px 0 0">Each week the watch is struck — setting the watchtowers and sentry posts out again from the camp store is the first task of the week.</p>
+    <p class="defense-info" id="watchNote" style="margin:6px 0 0">Each week the watch is struck — set towers and posts out again from the camp store.</p>
     <div id="defenseInfo" class="defense-info"></div>
     <div class="layout-tools" aria-label="Camp layout">
       <div class="row">
@@ -1283,7 +1283,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   <div class="sheet wide roles-sheet">
     <div class="kicker" id="rolesKicker">Morning muster</div>
     <h2>Assign the tribes</h2>
-    <p id="rolesIntro" style="color:var(--dim)">Slide each tribe's crews to work, then tap the big buttons to set their task.</p>
+    <p id="rolesIntro" style="color:var(--dim)">Set each tribe's work crews, then begin the day.</p>
     <div id="musterBanner" class="muster-banner" hidden></div>
     <div id="roleSummary" class="role-summary"></div>
     <div id="roleNeeds" class="need-chips"></div>
@@ -1360,12 +1360,12 @@ body.menu-open #hud{opacity:0;pointer-events:none}
         <div class="settings-row"><span>Music<small>The desert ambience.</small></span><button id="setMusic">On</button></div>
         <div class="settings-row"><span>Sound effects<small>Pickups, water, coins and raids.</small></span><button id="setSfx">On</button></div>
         <div class="settings-row"><span>Vibration<small>Short pulses on raids and building.</small></span><button id="setHaptics">On</button></div>
-        <div class="settings-row"><span>Animations<small>Full — everything animated. Quiet — fewer, softer effects (the old reduced-motion look). Off — a completely still world, HUD and movement only.</small></span><button id="setMotion">Full</button></div>
- <div class="settings-row"><span>High performance<small>Cuts shadows, render resolution and fancy VFX so the game stays responsive on a struggling computer. Auto steps in by itself when the frame rate sits below 24 fps; Off restores full quality.</small></span><button id="setPerf">Auto</button></div>
- <div class="settings-row"><span>Frame rate<small>Reads around 60 fps on a healthy machine. If High performance is on Auto it engages itself below 24 fps (shown as “On”).</small></span><span class="perf-fps" id="perfFps">—</span></div>
+        <div class="settings-row"><span>Animations<small>Full, Quiet, or Off (a still world).</small></span><button id="setMotion">Full</button></div>
+ <div class="settings-row"><span>High performance<small>Cuts shadows, resolution and VFX. Auto engages below 24 fps.</small></span><button id="setPerf">Auto</button></div>
+ <div class="settings-row"><span>Frame rate<small>Live reading of the canvas.</small></span><span class="perf-fps" id="perfFps">—</span></div>
         <div class="settings-row"><span>Fullscreen<small>Use the whole display.</small></span><button id="setFullscreen">Enter</button></div>
       </div>
-      <p class="settings-note">The speaker button is a master mute. Settings here stay independent of the journey and are stored in this browser.</p>
+      <p class="settings-note">Settings are stored in this browser, apart from the journey.</p>
     </div>
     <div class="settings-panel" id="settingsPanel-controls" role="tabpanel" aria-label="Controls" hidden>
       <div class="keys" id="settingsKeysGuide">
@@ -1396,7 +1396,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <div class="settings-panel" id="settingsPanel-credits" role="tabpanel" aria-label="Credits" hidden>
       <div class="settings-credits">
         <div class="settings-credits-title">Desert Winds</div>
-        <p class="settings-note">MANNA — Forty Years in the Wilderness. Built from the v1 Three.js journey as a 2D isometric adaptation. Music and sound effects are from the MANNA audio library; the wilderness is generated procedurally from the Wadi Rum palette.</p>
+        <p class="settings-note" style="color:var(--dim)">Music and sound from the MANNA library; the wilderness is generated procedurally from the Wadi Rum palette.</p>
         <p class="settings-note" style="color:var(--dim);font-style:italic">“The Lord went before them by day in a pillar of cloud to lead them along the way, and by night in a pillar of fire to give them light.” — Exodus 13:21</p>
         <div class="settings-row"><span>Music<small>The desert ambience.</small></span><button id="creditsMusicToggle">On</button></div>
       </div>
@@ -1425,7 +1425,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
       <span><b>Esc</b> — pause / close</span>
       <span>Tap or click the ground — walk there</span>
     </div>
-    <p class="center" style="color:var(--dim);font-size:12px">Walk keys stay WASD/arrows. Other actions can be remapped in Settings (the gear at the top right) — open Settings and tap an action, then press a new key. Touch buttons cover every action on phones. Select any tribe in the About rail to open its dossier.</p>
+    <p class="center" style="color:var(--dim);font-size:12px">Other actions can be remapped in Settings. Touch buttons cover every action on phones.</p>
     <button class="primary" id="controlsClose">Return</button>
   </div>
 </div>
@@ -1436,7 +1436,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <div class="kicker">Music &amp; Credits</div>
     <h2>Desert Winds</h2>
     <p class="center" style="color:var(--dim)">MANNA — Forty Years in the Wilderness</p>
-    <p>Built from the v1 Three.js journey as a 2D isometric adaptation. Music and sound effects are from the MANNA audio library; the wilderness is generated procedurally from the Wadi Rum palette.</p>
+    <p style="color:var(--dim)">Music and sound from the MANNA library; the wilderness is generated procedurally from the Wadi Rum palette.</p>
     <p class="center" style="color:var(--dim);font-size:12px">“The Lord went before them by day in a pillar of cloud to lead them along the way, and by night in a pillar of fire to give them light.” — Exodus 13:21</p>
     <div id="creditsBtns">
       <button id="musicToggle">Music: On</button>
@@ -1450,7 +1450,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   <div class="sheet wide">
     <div class="kicker">Self-contained lessons</div>
     <h2>Wilderness Trials</h2>
-    <p class="center" style="color:var(--dim)">Trials use a fixed camp and never spend the real journey's supplies. Leave at any time to return exactly where you were.</p>
+    <p class="center" style="color:var(--dim)">Trials use a fixed camp and never spend the journey's supplies.</p>
     <div id="trialList" class="trial-list"></div>
     <button class="ghost" id="trialsClose">Return</button>
   </div>
@@ -1470,7 +1470,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   <div class="sheet">
     <div class="kicker">Journey code</div>
     <h2>Share the wilderness</h2>
-    <p>A journey code carries the terrain seed, the date, the next station and the camp layout. It is not a full save: supplies and tribe details stay private.</p>
+    <p>A journey code carries the terrain, date, next station and camp — not supplies or tribe details.</p>
     <textarea id="shareCode" spellcheck="false" aria-label="Journey code"></textarea>
     <div class="share-row">
       <button id="shareCopy">Copy link</button>
@@ -3519,14 +3519,15 @@ function renderTribeStats(){
     const share = totalPop ? (st.population / totalPop) * 100 : 0;
     const flockShare = totalLive ? (st.livestock / totalLive) * 100 : 0;
     const perFlock = st.livestock ? Math.round(st.population / st.livestock) : 0;
+    const rosterShown = members.slice(0, 4);
     const roster = members.length
-      ? members.map(p => {
+      ? rosterShown.map(p => {
           const tr = TRAITS[p.trait] || TRAITS.ordinary;
           const notes = [tr.label];
           if (p.sick) notes.push('sick');
           if (p.hoard) notes.push(`hoarding ${p.hoard} manna`);
           return `<div class="tribe-person"><b style="color:${tr.color}">${p.name}</b><span>${notes.join(' · ')}</span></div>`;
-        }).join('')
+        }).join('') + (members.length > rosterShown.length ? `<div class="tribe-person"><span>+${members.length - rosterShown.length} more</span></div>` : '')
       : '<div class="report-empty">No representative from this tribe walks with the camp.</div>';
     return `<section class="about-panel" role="tabpanel" id="aboutPanel-tribe-${i}" aria-labelledby="aboutTab-tribe-${i}" tabindex="0" hidden>` +
       `<div class="tribe-report">` +
@@ -3540,26 +3541,14 @@ function renderTribeStats(){
         `<div class="tribe-report-stats">` +
           `<div><span>Souls</span><b>${st.population.toLocaleString()}</b></div>` +
           `<div><span>Flocks</span><b>${st.livestock.toLocaleString()}</b></div>` +
-          `<div><span>Share of Israel</span><b>${share.toFixed(1)}%</b></div>` +
-          `<div><span>Souls per flock</span><b>${perFlock ? perFlock.toLocaleString() : '—'}</b></div>` +
           `<div><span>Unrest</span><b style="color:${unrestColor(st.unrest || 0)}">${Math.round(st.unrest || 0)}%</b></div>` +
           `<div><span>Goodwill</span><b>${st.goodwill || 0}/10</b></div>` +
         `</div>` +
-        `<div class="tribe-report-meta"><span>Encampment <b>${t.camp}</b></span><span>Share of flocks <b>${flockShare.toFixed(1)}%</b></span><span>Today's work <b>${roleSummaryForTribe(t.name)}</b></span></div>` +
+        `<div class="tribe-report-meta"><span>Today's work <b>${roleSummaryForTribe(t.name)}</b></span></div>` +
         `<div class="tribe-report-status" style="border-color:${status.color}55;color:${status.color}">` +
           `<b>${status.label}</b><span>${status.text}</span>` +
         `</div>` +
-        `<h4>Conditions for growth</h4>` +
-        `<div class="tribe-conditions">` +
-          `<span class="${state.campFed ? 'ok' : 'bad'}">Fed at dusk <b>${state.campFed ? 'yes' : 'no'}</b></span>` +
-          `<span class="${state.campWater > 0 ? 'ok' : 'bad'}">Camp water <b>${Math.round(state.campWater)}</b></span>` +
-          `<span class="${state.faith >= 50 ? 'ok' : 'bad'}">Faith <b>${Math.round(state.faith)}%</b></span>` +
-          `<span class="${state.health >= 50 ? 'ok' : 'bad'}">Wellbeing <b>${Math.round(state.health)}</b></span>` +
-        `</div>` +
-        `<p class="tribe-growth">At month's end this tribe trends ` +
-          `<b>${popRate > 0 ? '+' : ''}${popRate}%</b> (${popRate > 0 ? '+' : ''}${Math.round(st.population * popRate / 100).toLocaleString()} souls) · ` +
-          `flocks <b>${flockRate > 0 ? '+' : ''}${flockRate}%</b> (${flockRate > 0 ? '+' : ''}${Math.round(st.livestock * flockRate / 100).toLocaleString()}).` +
-        `</p>` +
+        `<p class="tribe-growth">Trending: souls <b>${popRate > 0 ? '+' : ''}${popRate}%</b> · flocks <b>${flockRate > 0 ? '+' : ''}${flockRate}%</b> at month's end.</p>` +
         `<h4>Aid this tribe</h4>` +
         `<div class="aid-list">` +
           `<button data-tribe-aid="${t.name}" data-aid="provisions" ${state.manna >= 5 ? '' : 'disabled'}>Share provisions<small>5 manna · unrest −10 · goodwill +1</small></button>` +
@@ -4700,26 +4689,25 @@ function buildMonthReport(){
   if (daysFed >= DAYS_PER_MONTH) successes.push(`The camp was fed and watered on all ${DAYS_PER_MONTH} days.`);
   else {
     if (daysFed) successes.push(`The camp was fed on ${daysFed}/${DAYS_PER_MONTH} days.`);
-    failures.push(`Provisions ran short on ${daysShort}/${DAYS_PER_MONTH} days.`);
+    if (daysShort) failures.push(`Provisions ran short on ${daysShort}/${DAYS_PER_MONTH} days.`);
     if (state.lastFoodShort) failures.push(`${state.lastFoodShort} households went hungry at the last dusk.`);
     if (state.lastWaterShort) failures.push(`The camp was short ${state.lastWaterShort} water at the last dusk.`);
   }
-  if (t.mannaGathered) successes.push(`Manna gathered: ${t.mannaGathered}.`);
-  if (t.waterDrawn) successes.push(`Water carried to camp: ${t.waterDrawn}.`);
-  if (t.woodGathered) successes.push(`Acacia wood gathered: ${t.woodGathered}.`);
-  if (t.stoneGathered) successes.push(`Stone collected: ${t.stoneGathered}.`);
+  const gathered = [[t.mannaGathered,'manna'],[t.waterDrawn,'water'],[t.woodGathered,'wood'],[t.stoneGathered,'stone']].filter(([n]) => n);
+  if (gathered.length) successes.push(`Gathered ${gathered.map(([n, w]) => `${n} ${w}`).join(', ')}.`);
   if (t.migrations) successes.push(`The camp packed up and moved to fresh ground ${t.migrations === 1 ? 'once' : t.migrations + ' times'}.`);
   if (t.battles){
     if (t.battlesWon) successes.push(`Battles won against the foes of Israel: ${t.battlesWon}.`);
     if (t.battlesLost) failures.push(`Battles lost: ${t.battlesLost}.`);
   }
   if (t.attacks || t.raids){
-    if (t.attacks) successes.push(`Raiders attacked on ${t.attacks} night${t.attacks === 1 ? '' : 's'}.`);
-    if (t.raidersDefeated) successes.push(`Raiders defeated: ${t.raidersDefeated}.`);
-    if (t.defenseWins) successes.push(`Defenses won: ${t.defenseWins}.`);
-    if (t.defenseLosses) failures.push(`Defenses lost: ${t.defenseLosses}.`);
-    if (t.stolen) failures.push(`${t.stolen} manna stolen by raiders.`);
-    if (t.flocksLost) failures.push(`${t.flocksLost} flocks lost or stolen.`);
+    const won = (t.raidersDefeated || 0) + (t.defenseWins || 0);
+    if (won) successes.push(`Repelled the raiders ${won} time${won === 1 ? '' : 's'} (${t.attacks || 0} attack${(t.attacks || 0) === 1 ? '' : 's'}).`);
+    const lost = [];
+    if (t.defenseLosses) lost.push(`${t.defenseLosses} defense${t.defenseLosses === 1 ? '' : 's'} lost`);
+    if (t.stolen) lost.push(`${t.stolen} manna stolen`);
+    if (t.flocksLost) lost.push(`${t.flocksLost} flocks`);
+    if (lost.length) failures.push(`Raid damage: ${lost.join(', ')}.`);
   }
   if (t.tribeRebellions) failures.push(`${t.tribeRebellions} tribal rebellion${t.tribeRebellions === 1 ? '' : 's'} broke out.`);
   if (state.monthTracking && Array.isArray(state.monthTracking.fatigued) && state.monthTracking.fatigued.length){
@@ -4740,10 +4728,8 @@ function buildMonthReport(){
   const tk = state.weekly && window.MannaWeekly ? MannaWeekly.serialize(state.weekly).tracks : null;
   if (tk){
     const lab = { health:'Health', food:'Food', water:'Water', faith:'Faith', order:'Order' };
-    successes.push(`Camp condition — ${Object.entries(tk).map(([k, v]) => `${lab[k]} ${Math.round(v)}`).join(' · ')}.`);
     for (const [key, value] of Object.entries(tk)){
       if (value <= 20) failures.push(`${lab[key]} is at ${Math.round(value)} — the camp cannot bear another failing week.`);
-      else if (value < 40) failures.push(`${lab[key]} sits low at ${Math.round(value)}.`);
     }
   }
   const restless = TRIBES.filter(t => (state.tribeStats[t.name]?.unrest || 0) >= 55);
@@ -4752,11 +4738,13 @@ function buildMonthReport(){
 
   if (!successes.length) successes.push('The camp endured the month, but nothing notable was achieved.');
   if (!failures.length) failures.push('No major failures this month.');
+  successes.length = Math.min(successes.length, 6);
+  failures.length = Math.min(failures.length, 8);
 
   let annual = '';
   if (monthOfYear() === 12 && state.yearTracking){
     const y = state.yearTracking;
-    annual = `Year ${yearOfMonth()} complete: ${y.mannaGathered} manna gathered · ${y.waterDrawn} water carried · ${y.monthsFed}/12 months fed · ${y.raidersDefeated}/${y.raids} raiders defeated · ${y.stolen} manna stolen · ${y.flocksLost || 0} flocks lost · ${y.tribeRebellions || 0} tribal rebellions.`;
+    annual = `Year ${yearOfMonth()} complete: fed ${y.monthsFed}/12 months · ${y.raidersDefeated}/${y.raids} raids turned back · ${y.tribeRebellions || 0} rebellion${(y.tribeRebellions || 0) === 1 ? '' : 's'}.`;
   }
 
   return {
@@ -6203,12 +6191,8 @@ function renderRaidDefense(){
   const towers = structures.filter(s => s.kind === 'tower').length;
   const loss = expectedRaidLoss();
   const who = foe ? `<b>${count} of ${foe.name}</b> (${foe.scripture})` : `<b>${count} raider${count === 1 ? '' : 's'}</b>`;
-  $('raidIntro').innerHTML =
-    `${who} are at the perimeter. ` +
-    `Send a tribe, go yourself, use the watchtower, or buy them off. ` +
-    `A failed defense costs roughly <b>${loss.manna} manna</b> and <b>${loss.flocks} flocks</b>` +
-    `${count > 1 ? ' (a failed tribe defense)' : ''}, or wounds to Moses.` +
-    (foe ? ` <br><span style="color:#a8916a">${foe.text}</span>` : '');
+  $('raidIntro').innerHTML = `${who} are at the perimeter.` +
+    (foe ? ` <span style="color:#a8916a">${foe.text}</span>` : '');
   const mosesPct = Math.round(mosesDefenseChance()*100);
   const towerPct = Math.round(towerDefenseChance()*100);
   $('raidSpecials').innerHTML =
@@ -6223,10 +6207,8 @@ function renderRaidDefense(){
     return `<button class="raid-card" style="--tribe:${o.t.color}" data-raid-tribe="${o.t.name}" ${disabled ? 'disabled' : ''} ` +
       `title="${disabled ? 'Not enough manna or water' : `Send ${o.t.name} to defend`}">` +
       `<span class="raid-card-name">${tribeBadge(o.t.name, 20)} ${o.t.name}</span>` +
-      `<span class="raid-card-epithet">${o.t.epithet}</span>` +
       `<span class="raid-card-stats"><span class="raid-card-chance ${chanceClass(pct)}">${pct}%</span>` +
       `<span class="raid-card-cost">${o.manna} manna · ${o.water} water</span></span>` +
-      `<span class="raid-card-note">${(o.row.population||0).toLocaleString()} souls · ${(o.row.livestock||0).toLocaleString()} flocks</span>` +
       `</button>`;
   }).join('');
   const cover = coverageSummary();
@@ -6238,16 +6220,11 @@ function renderRaidDefense(){
       ? approaches.map(q => weakSet.has(q) ? `${q} · exposed` : q).join(', ')
       : 'scattered';
     scout.innerHTML =
-      `<div><b>Raider approach</b>${approachText}</div>` +
-      `<div><b>${cover.towers} watchtower${cover.towers === 1 ? '' : 's'}</b>${cover.sentries} sentry post${cover.sentries === 1 ? '' : 's'} · +${Math.round(cover.bonus)}% defense</div>` +
-      `<div><b>Covered approaches</b>${cover.covered.length ? cover.covered.join(', ') : 'none'}</div>` +
-      `<div><b>Weak approaches</b>${cover.weak.join(', ')}</div>` +
-      `<div><b>If the defense fails</b>~${loss.manna} manna stolen · ${loss.flocks} flocks lost</div>` +
-      `<div><b>Camp stores</b>${state.manna} manna · ${Math.round(state.campWater)} water · ${state.wood} wood · ${state.stone} stone</div>`;
+      `<div><b>They come from</b>${approachText}</div>` +
+      `<div><b>Watch</b>${cover.towers} tower${cover.towers === 1 ? '' : 's'} · ${cover.sentries} post${cover.sentries === 1 ? '' : 's'} · +${Math.round(cover.bonus)}% defense</div>` +
+      `<div><b>If it fails</b>~${loss.manna} manna · ${loss.flocks} flock${loss.flocks === 1 ? '' : 's'}</div>`;
   }
-  $('raidHint').innerHTML =
-    `Faith, watchtowers and sentry posts improve the odds. Success breaks the raid and recovers stolen manna. ` +
-    `Move structures from Camp to cover a weak side before the next raid — exposed approaches are marked above.`;
+  $('raidHint').innerHTML = `Faith and the watch improve the odds. Success recovers the stolen manna.`;
   renderRaidLog();
 }
 
@@ -6541,7 +6518,7 @@ function renderRoleMuster(){
       `</div>`;
     $('roleHint').textContent = musterCopyFrom
       ? `Tap Paste on a tribe to stamp ${musterCopyFrom}'s plan onto it, or paste onto all idle tribes at once.`
-      : `This is the whole muster at a glance. Tap a tribe to set its crews.`;
+      : `Tap a tribe to set its crews.`;
   } else {
     const t = TRIBES.find(tr => tr.name === view);
     if (!t){ musterView = 'overview'; return renderRoleMuster(); }
@@ -6724,19 +6701,15 @@ function updateCampUI(){
   const totalSouls = totalPopulation();
   $('campSummary').innerHTML =
     `<span>Souls of Israel <b>${totalSouls.toLocaleString()}</b></span>` +
-    `<span>Represented <b>${people.length}</b></span>` +
-    `<span>Flocks <b>${totalLivestock().toLocaleString()}</b></span>` +
     `<span>Order <b style="color:${order.color}">${order.label}</b></span>` +
     `<span>Faith <b>${Math.round(state.faith)}%</b></span>` +
     `<span>Calf <b>${Math.round(state.calf)}%</b></span>`;
   /* Camp-wide stores, shown as a strip at the head of the All Tribes list. */
   $('campStoresStrip').innerHTML =
-    `<span>Basket manna <b>${state.manna}</b></span>` +
-    `<span>Hoarded manna <b>${hoard}</b></span>` +
-    `<span>Rot <b>${state.rot}</b></span>` +
+    `<span>Manna <b>${state.manna}</b></span>` +
+    `<span>Hoarded <b>${hoard}</b></span>` +
     `<span>Wood <b>${state.wood}</b></span>` +
     `<span>Stone <b>${state.stone}</b></span>` +
-    `<span>Structures <b>${structures.length}</b></span>` +
     `<span>Watch store <b>${(state.defenseStore.tower||0)}T · ${(state.defenseStore.sentry||0)}S</b></span>`;
   const byTribe = {};
   TRIBES.forEach(t => { byTribe[t.name] = { tribe:t, rep:0, sick:0, hoard:0, traits:{ greedy:0, lazy:0, murmurer:0, faithful:0, ordinary:0 } }; });
@@ -6777,20 +6750,14 @@ function updateCampUI(){
       const st = state.tribeStats[name] || { population:t.population, livestock:0 };
       const tents = tentsPerTribe[name] || 0;
       const unrest = Math.round(st.unrest || 0);
-      const traitsHtml = Object.entries(TRAITS).map(([id, tr]) =>
-        `<div class="camp-trait"><i style="background:${tr.color}"></i>${tr.label}<b>${r.traits[id] || 0}</b></div>`).join('');
-      const storesHtml =
-        `<div class="camp-store"><i style="background:#c9a45e"></i>Flocks<b>${st.livestock.toLocaleString()}</b></div>` +
-        `<div class="camp-store"><i style="background:#e0a24a"></i>Hoarded manna<b>${r.hoard}</b></div>` +
-        `<div class="camp-store"><i style="background:#e0584a"></i>Sick<b>${r.sick}</b></div>` +
-        `<div class="camp-store"><i style="background:#c99a5a"></i>Tents<b>${tents}</b></div>` +
-        `<div class="camp-store"><i style="background:${unrestColor(unrest)}"></i>Unrest<b style="color:${unrestColor(unrest)}">${unrest}%</b></div>`;
+      const notable = Object.entries(TRAITS).filter(([id]) => r.traits[id] > 0 && id !== 'ordinary')
+        .map(([id, tr]) => `<i style="background:${tr.color}"></i>${tr.label} <b>${r.traits[id]}</b>`).join(' · ');
       return `<div class="camp-tribe-card${name === campSel ? ' sel' : ''}" id="campCard-${name}" data-camp-card="${name}">` +
-        `<div class="camp-tribe-head">${tribeBadge(name, 30)}<b>${name}</b><span>${st.population.toLocaleString()} souls</span></div>` +
-        `<div class="camp-tribe-line">Represented <b>${r.rep}</b> · Work <b>${roleSummaryForTribe(name)}</b></div>` +
-        `<div class="camp-columns camp-card-cols">` +
-          `<div class="camp-block"><h4>People</h4><div class="camp-trait-list">${traitsHtml}</div></div>` +
-          `<div class="camp-block"><h4>Stores &amp; Health</h4><div class="camp-store-list">${storesHtml}</div></div>` +
+        `<div class="camp-tribe-head">${tribeBadge(name, 30)}<b>${name}</b><span>${st.population.toLocaleString()} souls · ${st.livestock.toLocaleString()} flocks</span></div>` +
+        `<div class="camp-tribe-line">Work <b>${roleSummaryForTribe(name)}</b> · Tents <b>${tents}</b> · <b style="color:${unrestColor(unrest)}">Unrest ${unrest}%</b>` +
+        (r.hoard ? ` · <b style="color:#e0a24a">${r.hoard} hoarded</b>` : '') +
+        (r.sick ? ` · <b style="color:#e0584a">${r.sick} sick</b>` : '') +
+        (notable ? ` · ${notable}` : '') +
         `</div>` +
       `</div>`;
     }).join('');
@@ -6798,13 +6765,10 @@ function updateCampUI(){
   const weakNow = coverNow.weak.filter(q => q !== 'none');
   const armed = armySize();
   const foeNow = state.foeCamp ? FOES[state.foeCamp.id] : null;
-  $('defenseInfo').innerHTML = `Defense: <b>${sentries}</b> sentry posts · <b>${towers}</b> watchtowers · <b>${tents}</b> tents.` +
-    ` <br>Cover: <b style="color:${coverageStatus().color}">${coverageStatus().text}</b>` +
-    (weakNow.length ? ` · weak: ${weakNow.join(', ')}` : '') +
-    ` <br>Watch store: <b>${(state.defenseStore.tower||0)} watchtower${(state.defenseStore.tower||0)===1?'':'s'}</b>, <b>${(state.defenseStore.sentry||0)} sentry post${(state.defenseStore.sentry||0)===1?'':'s'}</b> to set out.` +
-    ` <br>Army of Israel: <b>${armed.toLocaleString()}</b> fighting men` +
-    (state.armyCasualties ? ` · ${state.armyCasualties.toLocaleString()} fallen` : '') +
-    (foeNow ? ` <br>Foe at hand: <b style="color:#ff8a6a">${foeNow.name}</b> (${foeNow.scripture}) — meet them at the red tents.` : '') +
+  $('defenseInfo').innerHTML = `Watch: <b>${sentries}</b> posts · <b>${towers}</b> towers · cover <b style="color:${coverageStatus().color}">${coverageStatus().text}</b>` +
+    (weakNow.length ? ` (weak: ${weakNow.join(', ')})` : '') +
+    ` — army <b>${armed.toLocaleString()}</b> men.` +
+    (foeNow ? ` <br><b style="color:#ff8a6a">${foeNow.name}</b> at hand — meet them at the red tents.` : '') +
     (state.buildMode ? ` <br>Placing: <b>${BUILD_LABELS[state.buildMode]}</b>${state.buildMode === 'fell' ? ' — click a standing palm.' : state.buildMode === 'rock' ? ' — click a boulder.' : ' — click the ground near camp.'}` : '');
   document.querySelectorAll('#buildButtons button').forEach(b => {
     const kind = b.dataset.build;
