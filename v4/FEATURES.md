@@ -58,6 +58,8 @@ The siege combat system ported from `examples/desert-siege-13.html`:
   manna/flocks are carved from the real stores; raiders pitch a raider camp
   with the plunder (state.raiderCamp, persisted in saves) and the player can
   strike the camp with an attack battle to recover it (Raider camp chip).
+- **Destroyed towers draw their own ruin** — cracked stump, scattered
+  masonry and the fallen crown, settling over about a second (`drawTowerRuin`).
 - **The six wilderness battles** arrive in their appointed months (SIEGE_BATTLES
   in index.html: Rephidim Y1M5, Hormah I Y2M5, Hormah II/Arad Y40M2, Jahaz Y40M4,
   Edrei Y40M6, War with Midian Y40M9): the foe pitches camp via the existing

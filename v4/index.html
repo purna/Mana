@@ -4040,7 +4040,7 @@ function launchSiegeRaid(){
   Siege.briefing({
     title:'Raiders at the camp',
     subtitle:title,
-    body:'Raiders come for the grain stores and the flock pens. Deploy squads from the reserve by clicking the field, hold the stores, and drive them off before they can carry the plunder to the edge. Watchtowers give warning time and volley at range; spike trenches slow them and draw blood. ' + (state.raiderCamp ? 'Their camp still holds plunder from last month.' : ''),
+    body:'Raiders come for the grain stores and the flock pens. Deploy squads, hold the stores, and drive them off. Watchtowers give warning time; spike trenches slow them. ' + (state.raiderCamp ? 'Their camp still holds plunder from last month.' : ''),
     goLabel:'To the watch'
   }, go => {
     if (!go){ say('The raid is met unready — the defenses still hold as they stand.'); state.pendingSiegeRaid = true; return; }

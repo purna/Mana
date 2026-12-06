@@ -438,6 +438,8 @@
     s.bl.forEach(b => {
       if (b.hp <= 0 && !b.dead && b.t !== 'spikes' && b.t !== 'firebreak') {
         b.dead = 1; s.dirty = 1;
+        b.rs = ((b.x * 73856093) ^ (b.y * 19349663)) >>> 0; // ruin seed — keeps the wreck shape stable
+        b.deadT = s.t;                                     // battle time it fell, for the collapse animation
         if (b.loot > 0) { say(b.t === 'pen' ? 'The flock scatters in the flames!' : 'The grain is lost!'); b.loot = 0; }
         s.bl.forEach(n => {
           if (n === b || n.hp <= 0 || !S[n.t] || !S[n.t].blk) return;
@@ -662,6 +664,10 @@
   /* Isometric prism: top diamond + left/right faces. */
   function prism(G2, gx, gy, w, d, h, cTop, cL, cR, lift) {
     const [sx, sy] = toScreen(G2, gx, gy);
+    return prismAt(G2, sx, sy, w, d, h, cTop, cL, cR, lift);
+  }
+  /* Same prism at an arbitrary screen point (ruins, debris). */
+  function prismAt(G2, sx, sy, w, d, h, cTop, cL, cR, lift) {
     const hw = w * G2.tw / 2, hd = d * G2.th / 2, hh = h * G2.tw / 4;
     const y0 = sy - (lift || 0) * G2.tw / 4;
     ctx.beginPath();
@@ -687,6 +693,64 @@
     const n = parseInt(hex.slice(1), 16);
     const r = Math.min(255, Math.round(((n >> 16) & 255) * f)), g = Math.min(255, Math.round(((n >> 8) & 255) * f)), b = Math.min(255, Math.round((n & 255) * f));
     return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
+  /* A fallen watchtower: one storey left standing as a cracked stump,
+   * masonry scattered around it, and the crown with its snapped pennant
+   * lying beside it. The wreck settles over about a second from b.deadT,
+   * and the same seed always draws the same ruin for a given tower. */
+  function drawTowerRuin(G2, b) {
+    const [sx, sy] = toScreen(G2, b.x + .5, b.y + .5);
+    const p = b.deadT == null ? 1 : Math.min(1, Math.max(0, (sim.t - b.deadT) / 1.1));
+    const settle = 1 - p;                       // 1 just after the fall, 0 when settled
+    const r = mulberry32(((b.x * 73856093) ^ (b.y * 19349663) ^ (b.rs || 0)) >>> 0);
+    const stone = !!b.stone;
+    const cols = stone ? ['#d8cdb4', '#c9bd9f', '#b9ad94', '#9d9482'] : ['#b8a070', '#9d8050', '#8a6a40', '#a9894f'];
+
+    // scorch mark where the tower stood
+    ctx.fillStyle = 'rgba(60,45,30,.55)';
+    ctx.beginPath(); ctx.ellipse(sx, sy, G2.tw * .46, G2.th * .46, 0, 0, 7); ctx.fill();
+
+    // scattered masonry, still airborne for a moment after the collapse
+    const n = 9 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) {
+      const a = r() * PI * 2, d = .14 + r() * .3;
+      const spread = .5 + .5 * p;
+      const lift = settle * settle * (.3 + r() * .55);
+      const bx = sx + Math.cos(a) * d * spread * G2.tw;
+      const by = sy + Math.sin(a) * d * spread * G2.th;
+      const w2 = .1 + r() * .14, d2 = .1 + r() * .12, h2 = .06 + r() * .16;
+      const c = cols[Math.floor(r() * cols.length)];
+      prismAt(G2, bx, by, w2, d2, h2, c, shade(c, .82), shade(c, .68), lift);
+    }
+
+    // the stump: the bottom storey, broken down to a jagged remnant
+    const stub = stone ? .22 + r() * .08 : .16 + r() * .1;
+    const c0 = cols[Math.floor(r() * 2)];
+    prismAt(G2, sx, sy, stone ? .58 : .5, stone ? .58 : .5, stub + settle * .3, c0, shade(c0, .82), shade(c0, .68));
+    for (let i = 0; i < 3; i++) {             // jagged top edge
+      const jx = (r() - .5) * .3, jy = (r() - .5) * .3, jh = .04 + r() * .09;
+      prismAt(G2, sx + jx * G2.tw, sy + jy * G2.th, .1 + r() * .06, .1 + r() * .06, jh, shade(c0, .92), shade(c0, .78), shade(c0, .64));
+    }
+
+    // the crown and its pennant, tumbled down beside the stump
+    const ca = r() * PI * 2, cd = .36 + r() * .08;
+    const cx = sx + Math.cos(ca) * cd * G2.tw, cy = sy + Math.sin(ca) * cd * G2.th;
+    ctx.fillStyle = '#2a8f86';
+    ctx.beginPath(); ctx.ellipse(cx, cy, G2.tw * .16, G2.th * .16, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = shade('#2a8f86', .7);
+    ctx.beginPath(); ctx.ellipse(cx, cy + 1.5, G2.tw * .16, G2.th * .16, 0, 0, PI, true); ctx.fill();
+    // snapped pole lying flat, pointing away from the stump
+    ctx.strokeStyle = '#6a4628'; ctx.lineWidth = Math.max(1.5, G2.tw * .04); ctx.lineCap = 'round';
+    const pa = ca + PI + (r() - .5) * 1.2, pl = .3 + r() * .15;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(pa) * pl * G2.tw, cy + Math.sin(pa) * pl * G2.th);
+    ctx.stroke();
+    ctx.fillStyle = '#e8c04a';                // a torn scrap of the pennant
+    const fx = cx + Math.cos(pa) * pl * G2.tw, fy = cy + Math.sin(pa) * pl * G2.th;
+    ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + G2.tw * .08, fy - G2.th * .04); ctx.lineTo(fx + G2.tw * .04, fy + G2.th * .05); ctx.closePath(); ctx.fill();
+    ctx.lineCap = 'butt';
   }
 
   function buildGround() {
@@ -814,6 +878,7 @@
     const st = dstage(b);
     ctx.save();
     if (b.dead) {
+      if (b.t === 'tower') { drawTowerRuin(G2, b); ctx.restore(); return; }
       // ruin: scattered rubble
       const [sx, sy] = toScreen(G2, b.x + .5, b.y + .5);
       ctx.fillStyle = 'rgba(90,70,50,.75)';

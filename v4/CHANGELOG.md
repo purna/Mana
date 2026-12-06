@@ -2,6 +2,16 @@
 
 ## Unreleased — Quest banner; judge-screen navigation
 
+- **Fallen watchtowers keep their wreck on the battlefield**: when a tower is
+  destroyed in a siege battle it now draws its own ruin instead of the generic
+  rubble blob — a cracked one-storey stump, masonry scattered around the
+  scorch mark, and the crown with its snapped pennant lying beside it. The
+  wreck settles over about a second (blocks rain down as the dust clears),
+  the shape is seeded per tower so it never flickers between frames, and
+  stone towers (Stonehold) rubble in their lighter masonry colours.
+  (`drawTowerRuin` in `js/siege.js`; buildings record `rs`/`deadT` when they
+  fall.)
+
 - **The journey now hands Moses a quest**: every new game, every station
   advance and every loaded journey opens a dismissable "A quest is given to
   Moses" banner naming the destination ("Go up to Mount Sinai"), the trial
