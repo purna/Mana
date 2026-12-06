@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>pillar test</title>
+<style>html,body{margin:0;height:100%;background:linear-gradient(#2a3550,#0d1120)}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./js/libs/three.module.js"}}</script>
+</head><body>
+<div style="position:fixed;top:6px;left:6px;z-index:9"><button id="d">day</button> <button id="n">night</button> <span id="st" style="color:#ffe4a8;font:12px system-ui"></span></div>
+<script type="module">
+import * as THREE from 'three';
+import { PillarManager } from './js/PillarManager.js';
+const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+const S = new THREE.Scene();
+const CAM = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, .1, 300); CAM.position.set(16,10,22); CAM.lookAt(0,5,0);
+S.add(new THREE.AmbientLight(0xdbeafe, .9));
+const sun = new THREE.DirectionalLight(0xfff4d6, 1.1); sun.position.set(10,18,9); S.add(sun);
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(26,26,1,32), new THREE.MeshStandardMaterial({color:0xdfb474, roughness:.95})); ground.position.y=-.5; S.add(ground);
+const game = { scene:S, player:{position:new THREE.Vector3(60,0,60)} };
+const pm = new PillarManager(game);
+pm.setTarget({x:0,y:0,z:0}, true);
+let factor = 1;
+document.getElementById('d').onclick = ()=>{ factor = 1; };
+document.getElementById('n').onclick = ()=>{ factor = 0.1; };
+let last = performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05,(now-last)/1000); last = now;
+  pm.update(dt, factor);
+  document.getElementById('st').textContent = 'daylight ' + factor.toFixed(2);
+  R.render(S, CAM);
+}
+requestAnimationFrame(loop);
+addEventListener('resize', ()=>{ R.setSize(innerWidth, innerHeight); CAM.aspect = innerWidth/innerHeight; CAM.updateProjectionMatrix(); });
+</script></body></html>

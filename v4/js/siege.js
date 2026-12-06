@@ -87,6 +87,7 @@
   /* --------------------------- battlefield ---------------------------- */
 
   let sim = null, opts = null, canvas = null, ctx = null, panel = null;
+  let opts_rec = false;
   let raf = 0, lastTs = 0, tool = 'sword', running = false, ended = false;
   let onEndCb = null, rng = Math.random, hover = null, WIND = 0, windStrength = 1;
   let selected = null, speedMul = 1, keyHandler = null;
@@ -108,7 +109,7 @@
     sim = { bl, sq: [], arr: [], dust: [], t: 0, go: mode === 'defend', paused: false, over: false, mode, reserve,
       rate: 8, cap: 320, res: reserve, log: [], waves: [], dirty: 1, defAI: 0, dk: 0,
       edge: null, warn: null, contact: null, stolen: 0, txt: '', total: bl.reduce((a, b) => a + (b.loot || 0), 0),
-      fireAll: false, storm: false, wt: 0, br: 0 };
+      fireAll: false, storm: false, wt: 0, br: 0, rec: !!opts_rec };
     rg(sim);
     selected = null;
   }
@@ -495,10 +496,13 @@
     s.over = true; running = false;
     let win;
     if (s.mode === 'defend') win = reason !== 'retreat' && savedPct >= 60;
-    else win = palDead(s) === true;
+    else win = s.rec ? true : palDead(s) === true;   // recovery: any reclaimed plunder counts
+    const recd = Math.round((s.recAmt || 0) + (s.rec && palDead(s) ? lootLeft : 0));
+    const recoveredPct = s.rec ? Math.round(100 * recd / Math.max(1, s.total)) : 0;
     const result = {
       mode: s.mode, win, reason: reason || '',
       savedPct, stolen, stolenPct: Math.round(100 * (s.total ? stolen / s.total : 0)),
+      recovered: s.rec ? recd : 0, recoveredPct,
       structuresLost: destroyed, structuresTotal: L.length,
       playerSquadsLost: s.mode === 'defend' ? deadD : deadA,
       enemySquadsLost: s.mode === 'defend' ? deadA : deadD,
@@ -509,6 +513,9 @@
         savedPct + '% of grain and flocks secured' +
         (s.contact != null && s.warn != null ? ' · warned ' + Math.max(0, Math.round(s.contact - s.warn)) + 's before contact' : '') +
         ' (' + destroyed + ' structures in ruins).';
+    } else if (s.rec) {
+      result.blurb = (recoveredPct >= 100 ? 'Recovery complete! ' : !palDead(s) ? 'Recovery failed — the raiders held their camp. ' : recoveredPct >= 60 ? 'Recovery succeeded. ' : 'Partly recovered. ') +
+        recoveredPct + '% of the stolen flocks and grain reclaimed (' + recd + ' of ' + s.total + ').';
     } else {
       result.blurb = win ? reason + ' Fought ' + result.seconds + 's.' :
         reason === 'assault-broken' ? 'The assault is broken — the camp falls back.'
@@ -1112,7 +1119,7 @@
       return;
     }
     sim.sq.forEach(q => {
-      if (q.side !== ps || q.t !== tool) return;
+      if (q.side !== ps || (tool !== 'select' ? q.t !== tool : q !== selected)) return;
       if (ps === 'A') { q.adv = st === 'charge'; return; }
       q.st = st;
       if (st === 'back') { q.hx = q.x; q.hy = q.y; } else if (q.hx === undefined) { q.hx = q.x; q.hy = q.y; }
@@ -1270,6 +1277,7 @@
   function open(cfg, onEnd) {
     ensureDom();
     opts = cfg; onEndCb = onEnd; ended = false; speedMul = 1;
+    opts_rec = !!cfg.rec;
     rng = mulberry32((cfg.seed || 12345) >>> 0);
     WIND = rng() * PI * 2; windStrength = .6 + rng() * 1.1;
     zoom = 1; camX = 0; camY = 0; ROT = 0; tool = 'select';
@@ -1292,13 +1300,41 @@
     const level = clampLevel(cfg.level || 0);
 
     if (cfg.mode === 'attack') {
-      // The enemy city needs its walls, stores and garrison inside.
-      const G = genCity(level);
-      bl.push(...G);
-      CITY_GAR[level].forEach(([t, a, b]) => {
-        const q = makeSquad('D', t, C + a + .5, C + b + .5, opts.menPerSquad);
+      if (cfg.rec) {
+        /* Recovery raid: a palisaded raider camp whose stores hold the
+         * plunder. Wreck the stores to carry the stolen goods home; the
+         * hall is a tent of the chiefs — breaking it ends the raid. */
+        const R = 4, st = Math.max(0, Math.min(3, cfg.level || 0));
+        for (let i = -R; i <= R; i++) [[C + i, C - R], [C - R, C + i], [C + R, C + i], [C + i, C + R]].forEach(([x, y]) => {
+          if (!((y === C - R || y === C + R) && x === C)) bl.push(mkb('wall', x, y));
+        });
+        [[-R, -R], [R, -R], [-R, R], [R, R]].slice(0, 2 + st).forEach(([a, b]) => bl.push(mkb('tower', C + a, C + b, st >= 2 ? 2 : 1)));
+        [[0, -2], [-2, 0], [2, 0], [0, 2]].slice(0, 2 + st).forEach(([a, b]) => bl.push(mkb('tent', C + a, C + b, st >= 2 ? 2 : 1)));
+        if (st >= 2) { bl.push(mkb('spikes', C, C - R - 1)); bl.push(mkb('spikes', C, C + R + 1)); }
+        const loot = Math.max(0, cfg.loot || 0);
+        const nB = Math.min(4, 1 + st), off = [[-2, -2], [2, -2], [-2, 2], [2, 2]];
+        let remL = loot;
+        for (let i = 0; i < nB; i++) {
+          const amt = i === nB - 1 ? remL : Math.min(Math.ceil(loot / nB), remL);
+          const b = mkb(i % 2 ? 'pen' : 'granary', C + off[i][0], C + off[i][1], 1, amt);
+          bl.push(b); remL -= amt;
+        }
+        sim.total = bl.reduce((a, b) => a + (b.loot || 0), 0);
+      } else {
+        // The enemy city needs its walls, stores and garrison inside.
+        const G = genCity(level);
+        bl.push(...G);
+        CITY_GAR[level].forEach(([t, a, b]) => {
+          const q = makeSquad('D', t, C + a + .5, C + b + .5, opts.menPerSquad);
+          q.hx = q.x; q.hy = q.y; sim.sq.push(q);
+        });
+      }
+      // Raider watch fires back: a few guards round the chief's tent.
+      const guards = cfg.rec ? Math.max(2, 2 + clampLevel(cfg.level || 0)) : 0;
+      for (let i = 0; i < guards; i++) {
+        const q = makeSquad('D', ['spear', 'sword'][i % 2], C + (i % 3) - 1 + .5, C - 1 + (i > 2 ? 2 : 0) + .5, opts.menPerSquad);
         q.hx = q.x; q.hy = q.y; sim.sq.push(q);
-      });
+      }
       // Roster adds siege gear for assaults on walled cities.
       const toolSel = panel.querySelector('#sgTool');
       if (!toolSel.querySelector('option[value="ram"]')) {
