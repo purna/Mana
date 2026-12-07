@@ -8,8 +8,32 @@
      3. Judge — hear the people's hard cases at the gate
      4. Attack — march on a foe of Israel camped near the way
      5. Defend — set the watch and repel the raiders */
+/* The stage buttons stay in view over every panel, so they must answer from
+   any of them: put down the open screen the way Esc would (daily roles are
+   confirmed, panels close), then take the requested stage. Mid-battle,
+   siege, event, raid and end screens keep the field's attention — from
+   those the stage menu stays silent, as before. */
+function stageLeaveMode(){
+  if (state.layoutEdit){ closeLayoutEditor(); return true; }
+  switch (state.mode){
+    case 'roles':    confirmDailyRoles(); return true;
+    case 'camp':     closeCamp(); return true;
+    case 'map':      closeMap(); return true;
+    case 'gate':     closeGateCourt(); return true;
+    case 'report':   closeReport(); return true;
+    case 'market':   closeMarket(); return true;
+    case 'settings': closeSettings(); return true;
+    case 'controls': closeControls(); return true;
+    case 'about':    closeAbout(); return true;
+    case 'credits':  closeCredits(); return true;
+    case 'trials':   closeTrials(); return true;
+    case 'station':  closeStation(); return true;
+    default: return false;
+  }
+}
+
 function setStage(stage){
-  if (state.mode !== 'playing') return;
+  if (state.mode !== 'playing' && !stageLeaveMode()) return;
   playSfx('click', 0.15);
   if (stage === 'walk'){
     cancelBuild();
