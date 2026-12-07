@@ -120,10 +120,6 @@ function renderRoleMuster(){
       : musterCopyFrom
         ? `<button class="paste-btn" data-paste-tribe="${t.name}" title="Copy ${musterCopyFrom}'s plan onto ${t.name}">Paste</button>`
         : `<button class="copy-btn" data-copy-tribe="${t.name}" title="Copy ${t.name}'s plan to another tribe" aria-label="Copy ${t.name}'s plan">⧉</button>`;
-    const tribePeople = people.filter(p => p.tribe === t.name);
-    const pop = row.population || tribePeople.length || t.population;
-    const flocks = state.tribeStats[t.name]?.livestock ?? (tribePeople.reduce((sum, p) => sum + (p.flocks || 0), 0));
-    const cases = buildOffenders(9999).filter(o => o.tribe === t.name);
     const cells = LABOR_ROLES.map(role => {
       const n = alloc[role.id] || 0;
       if (!canAssignRole(t.name, role.id)){
@@ -156,13 +152,7 @@ function renderRoleMuster(){
         `<input class="deploy-slider" type="range" min="0" max="${cap}" step="1" value="${used}" data-deploy-tribe="${t.name}" aria-label="Crews deployed by ${t.name}" ${musterCopyFrom ? 'disabled' : ''}>` +
         `<span class="deploy-pct">${Math.round(used/cap*100)}%</span>` +
       `</div>` +
-      `<div class="tribe-cells">${cells}</div>` +
-      `<div class="tribe-census">` +
-        `<span title="Souls of ${t.name} in the census">${ICON_SOULS}<b>${pop.toLocaleString()}</b> souls</span>` +
-        `<span title="Flocks pastured with ${t.name}">${ICON_FLOCK}<b>${flocks.toLocaleString()}</b> flocks</span>` +
-        `<span class="census-unrest" style="--uc:${unrestColor(unrest)}" title="Unrest breeds rebellion if it is left alone">Unrest <b>${unrest}%</b></span>` +
-      `</div>` +
-      (cases.length ? cases.map(o => trialEventHTML(o)).join('') : '');
+      `<div class="tribe-cells">${cells}</div>`;
     $('roleHint').textContent = idle > 0
       ? `${idle} crews stand idle. Idle tribes grow resentful; camp crews calm unrest and watch crews improve raid defense.`
       : 'All crews are assigned. Hard labour without camp or watch crews slowly breeds resentment.';

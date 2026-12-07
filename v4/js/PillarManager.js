@@ -144,6 +144,8 @@ export class PillarManager {
   /** Soft round ember sprite texture, generated once. */
   static emberTexture() {
     if (PillarManager._emberTex) return PillarManager._emberTex;
+    // Node tests build the pillar without a DOM; embers simply go untextured.
+    if (typeof document === 'undefined') return null;
     const c = document.createElement('canvas');
     c.width = c.height = 64;
     const g = c.getContext('2d');

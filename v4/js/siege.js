@@ -399,6 +399,11 @@
         }
       }
       if ((q.busy || q.mvg) && rng() < .5 && s.dust.length < 210) puff(q.x + rng() - .5, q.y + rng() - .5, '#d6b076', .9);
+      if (q.t === 'ram' && q.mvg && !s.over) {
+        q.tr = (q.tr || 0) + (s.storm ? 24 : 18) * dt;
+        const fx = Math.sin(q.fa), fz = Math.cos(q.fa), b = .7 + rng() * .9;
+        while (q.tr >= 1) { q.tr--; puffTrail(q.x - fx * b + (rng() - .5) * .6, q.y - fz * b + (rng() - .5) * .6, '#d6b076', 2.8); }
+      }
     });
 
     /* Ladders decay; defenders nearby throw them down three times faster. */
@@ -767,6 +772,9 @@
   }
 
   function puff(x, y, col, l, z) { if (sim) sim.dust.push({ x, y, z: z || 0, l: l, m: l, c: col }); }
+  /* Siege-17: moving machines kick up a ground dust trail that the sandstorm
+     haze does not wash out — follow the ram across the map by its wake. */
+  function puffTrail(x, y, col, l) { if (sim && sim.dust.length < 280) sim.dust.push({ x, y, z: .12, l: l, m: l, c: col, tr: 1 }); }
 
   function draw(ts) {
     if (!sim) return;
@@ -835,8 +843,9 @@
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(ang) * L2, py + Math.sin(ang) * L2); ctx.stroke();
     });
 
-    // dust & smoke puffs
+    // dust & smoke puffs (ground trails are held back for the haze pass)
     s.dust.forEach(p => {
+      if (p.tr) return;
       const u = 1 - p.l / p.m;
       const [sx, sy] = toScreen(G2, p.x, p.y);
       ctx.globalAlpha = Math.max(0, 1 - u) * .6;
@@ -861,6 +870,16 @@
 
     // sandstorm haze
     if (s.storm && !s.over) { ctx.fillStyle = 'rgba(210,170,110,.16)'; ctx.fillRect(0, 0, w, h); }
+    // machine dust trails ride above the haze so a moving ram stays visible
+    s.dust.forEach(p => {
+      if (!p.tr) return;
+      const u = 1 - p.l / p.m;
+      const [sx, sy] = toScreen(G2, p.x, p.y);
+      ctx.globalAlpha = Math.max(0, 1 - u) * (s.storm ? .75 : .5);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(sx, sy - u * G2.tw * .4 - (p.z || 0) * G2.tw * .3, G2.tw * (.12 + u * .18), 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    });
     // fire glow over field during fires
     const fires = s.bl.filter(b => b.fire > 0).length;
     if (fires) { ctx.fillStyle = 'rgba(255,122,26,' + Math.min(.14, fires * .03) + ')'; ctx.fillRect(0, 0, w, h); }
@@ -1052,7 +1071,9 @@
     el('sgTimer').textContent = Math.max(0, Math.ceil(DAY_LENGTH - s.t)) + 's';
     el('sgReserve').style.width = (100 * Math.min(1, s.res / Math.max(1, s.cap))) + '%';
     el('sgResLbl').textContent = s.mode === 'defend'
-      ? (s.warn == null ? 'Awaiting warning — troops muster when a tower spots raiders' : 'Troop points ' + Math.floor(s.res) + ' / ' + Math.floor(s.cap) + ' (+' + s.rate + '/s)')
+      ? (s.warn == null
+          ? 'Troop points ' + Math.floor(s.res) + ' (one squad on watch). More muster once a tower spots raiders.'
+          : 'Troop points ' + Math.floor(s.res) + ' / ' + Math.floor(s.cap) + ' (+' + s.rate + '/s)')
       : 'Army points ' + Math.floor(s.res);
     const loss = s.mode === 'defend'
       ? Math.round(100 * (1 - (s.bl.reduce((a, b) => a + (b.dead ? 0 : (b.loot || 0)), 0) + s.stolen) / Math.max(1, s.total)))
@@ -1092,11 +1113,20 @@
     return [Math.floor(t[0]), Math.floor(t[1])];
   }
 
+  function clearPtr() { pointers.clear(); drag = null; pinch0 = 0; }
   function onDown(e) {
     if (!canvas) return;
     canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0, button: e.button };
+    if (e.pointerType === 'mouse') {
+      // a lost mouse-up must never leave the game thinking a finger is down
+      pointers.clear();
+      drag = { x: e.clientX, y: e.clientY, moved: 0, button: e.button, tp: 0 };
+      return;
+    }
+    const now = performance.now();
+    pointers.forEach((v, k) => { if (now - v.t > 4000) pointers.delete(k); });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now });
+    if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0, button: 0, tp: 1 };
     else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinch0 = Math.hypot(a.x - b.x, a.y - b.y);
@@ -1108,8 +1138,10 @@
     const G2 = geo();
     const t = toTile(G2, e.clientX - G2.rx, e.clientY - G2.ry);
     hover = [Math.floor(t[0]), Math.floor(t[1])];
-    if (!pointers.has(e.pointerId)) return;
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (e.pointerType !== 'mouse') {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+    }
     if (pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -1119,7 +1151,7 @@
     }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (Math.hypot(dx, dy) > 6) drag.moved = 1;
+    if (Math.hypot(dx, dy) > (drag.tp ? 14 : 6)) drag.moved = 1;
     if (drag.moved) {
       camX += e.clientX - drag.x; camY += e.clientY - drag.y;
       drag.x = e.clientX; drag.y = e.clientY;
@@ -1127,13 +1159,14 @@
   }
   function onUp(e) {
     if (!canvas) return;
-    const wasDrag = drag;
-    pointers.delete(e.pointerId);
+    const mouse = e.pointerType === 'mouse', wasDrag = drag, was = pointers.size;
+    if (!mouse) pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch0 = 0;
-    if (pointers.size === 0) {
-      if (wasDrag && !wasDrag.moved && wasDrag.button !== 2) act(wasDrag.x, wasDrag.y, wasDrag.button === 2);
-      drag = null;
+    if (wasDrag && !wasDrag.moved && wasDrag.button === 0 && (mouse || was === 1) && e.type === 'pointerup') {
+      // the click lands where the finger lifted, measured against the canvas
+      act(e.clientX, e.clientY, wasDrag.button === 2);
     }
+    if (mouse || pointers.size === 0) drag = null;
   }
 
   function act(cx, cy, erase) {
@@ -1142,7 +1175,9 @@
     if (!inG(x, y)) return;
     const side = sim.mode === 'defend' ? 'D' : 'A';
     // Select an own squad first; a second tap orders it to move.
-    let near = null, m = .9;
+    // With a troop type selected the grip tightens so a tap beside a squad
+    // deploys a new one instead of stealing the click (Siege-17).
+    let near = null, m = T[tool] ? .4 : .9;
     sim.sq.forEach(q => { const k = Math.hypot(q.x - x - .5, q.y - y - .5); if (q.side === side && k < m) { m = k; near = q; } });
     if (near && !erase && tool === 'select') { selected = near; return; }
     if (selected && selected.hp > 0 && tool === 'select') {
@@ -1155,13 +1190,20 @@
     // Deploy a new squad
     if (sim.paused) { sim.paused = false; }
     if (sim.mode === 'attack' && !(x <= 2 || y <= 2 || x >= N - 3 || y >= N - 3)) {
-      say('Deploy in the border ring — the foe musters inside.'); return;
+      say('Deploy on the glowing border tiles — the foe musters inside.'); return;
     }
-    if (sim.mode === 'defend' && Math.hypot(x - C, y - C) > 13) { say('Deploy within your own camp.'); return; }
-    if (sim.g[x + y * N]) return;
-    if (!T[tool]) return;
+    if (sim.mode === 'defend' && Math.hypot(x - C, y - C) > 13) {
+      say('Deploy on open ground within about 13 tiles of the chief\u2019s tent (not on a structure or water).'); return;
+    }
+    if (sim.g[x + y * N]) { say('A tree, rock or structure is in the way.'); return; }
+    if (!T[tool]) { say('Pick a troop type from the panel to deploy, or click a squad to give it orders.'); return; }
     const cost = T[tool].c;
-    if (sim.res < cost) { say('Not enough reserve points (' + Math.floor(sim.res) + ')'); return; }
+    if (sim.res < cost) {
+      say(sim.mode === 'defend'
+        ? 'Not enough troop points yet (' + Math.floor(sim.res) + '). More muster over time, faster once a tower spots raiders.'
+        : 'Not enough army budget (' + Math.floor(sim.res) + ' left).');
+      return;
+    }
     sim.res -= cost;
     const q = makeSquad(side, tool, x + .5, y + .5, opts.menPerSquad);
     q.hx = x + .5; q.hy = y + .5;
@@ -1312,6 +1354,8 @@
     canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.45, Math.min(2.2, zoom * (e.deltaY < 0 ? 1.1 : .9))); }, { passive: false });
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', resizeCanvas);
+    window.addEventListener('blur', clearPtr);
+    document.addEventListener('visibilitychange', clearPtr);
   }
 
   function resizeCanvas() {
@@ -1416,7 +1460,7 @@
       sim.weakEdge = EDGE[plan.e0];
       sim.cap = Math.max(reserve, 320 + tentSum(TENTK));
       sim.rate = 8 + tentSum(TENTR);
-      sim.res = reserve;
+      sim.res = Math.max(reserve, 120);
       panel.querySelector('#sgTool').value = 'spear'; tool = 'spear';
       say('Raiders approach from the ' + sim.weakEdge + '. Deploy the watch and hold the stores.');
     }

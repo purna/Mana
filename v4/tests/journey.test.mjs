@@ -97,10 +97,13 @@ test('the Pillar of Cloud becomes fire at night and crosses to a new target', ()
   assert.equal(pillar.group.visible, true);
   assert.ok(Math.abs(pillar.group.position.x - 20) < 0.01);
   pillar.update(0.016, 1);
-  assert.equal(pillar.cloud.visible, true);
-  assert.equal(pillar.fire.visible, false);
+  // Day: the pillar reads as cloud — a pale core and no firelight.
+  assert.ok(pillar.coreMat.opacity < 0.5, 'cloud by day');
+  assert.equal(pillar.light.intensity, 0, 'no pillar fire glow by day');
   pillar.update(0.016, 0);
-  assert.equal(pillar.fire.visible, true);
+  // Night: the pillar burns — amber core, embers alight, point light on.
+  assert.ok(pillar.coreMat.opacity > 0.5, 'fire by night');
+  assert.ok(pillar.light.intensity > 0, 'pillar fire glows by night');
   pillar.setTarget({ x: -40, y: 0, z: 30 });
   for (let i = 0; i < 200; i++) pillar.update(0.05, 0.2);
   assert.ok(pillar.group.position.x < 0, 'pillar glides toward the new target');

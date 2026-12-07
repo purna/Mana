@@ -211,18 +211,23 @@
 
       /* The rail is a working index, not decoration: tapping a reachable
          step opens it again (back to the bench, the last verdict, the
-         summary of the adjourned court). */
-      const railTitles = { 2: 'Open the bench', 3: 'Review the last verdict', 4: 'Review the adjourned court' };
+         summary of the adjourned court). One delegated listener on the
+         rail keeps it alive even if a span is ever re-rendered. */
+      const railTitles = { 1: 'Assemble the court', 2: 'Open the bench', 3: 'Review the last verdict', 4: 'Review the adjourned court' };
+      const railNav = root.querySelector('[data-w="rail"]');
       stepEls.forEach((el) => {
         const t = Number(el.getAttribute('data-step'));
         if (railTitles[t]) el.title = railTitles[t];
-        el.addEventListener('click', () => {
-          if (t === step || !railCan(t)) return;
-          if (t === 2) { selected = null; show(2); renderStep2(); }
-          else if (t === 3) { show(3); renderStep3(); }
-          else if (t === 4) { show(4); renderStep4(engine.state.lastSession); }
-        });
       });
+      if (railNav) railNav.onclick = (e) => {
+        const el = e.target && e.target.closest ? e.target.closest('span[data-step]') : null;
+        if (!el || !railNav.contains(el)) return;
+        const t = Number(el.getAttribute('data-step'));
+        if (t === step || !railCan(t)) return;
+        if (t === 2) { selected = null; show(2); renderStep2(); }
+        else if (t === 3) { show(3); renderStep3(); }
+        else if (t === 4) { show(4); renderStep4(engine.state.lastSession); }
+      };
 
       /* Which rail steps open right now: the bench while a hearing sits,
          the verdict once one has been delivered, the adjourned summary
