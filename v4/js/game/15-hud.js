@@ -67,8 +67,7 @@ function updateHud(force){
   const dhWood = $('dhWood'); if (dhWood) dhWood.textContent = dt2.wood;
   const dhStone = $('dhStone'); if (dhStone) dhStone.textContent = dt2.stone;
   /* Stack the left rail under the survival card. */
-  const hp = $('hudPanel'), daily = $('dailyHud');
-  if (hp && daily) daily.style.top = (hp.offsetTop + hp.offsetHeight + 6) + 'px';
+  stackDailyHud();
   /* Faith belongs to the community, so it sits with the camp chips. */
   /* The five camp condition tracks from the weekly campaign core. */
   const rTracks = $('rTracks');
@@ -557,6 +556,39 @@ $('mapCanvas').addEventListener('click', e => {
   playSfx('click', .12);
   drawMap();
 });
+
+/* Keep the daily tally directly under the survival card, whatever size the
+   card currently is (minimised or scrolled). */
+function stackDailyHud(){
+  const hp = $('hudPanel'), daily = $('dailyHud');
+  if (hp && daily) daily.style.top = (hp.offsetTop + hp.offsetHeight + 6) + 'px';
+}
+
+/* Minimise/maximise the survival card: the chevron folds the details away
+   and, when open, they scroll inside a bounded column. The choice survives
+   reloads (localStorage, like the key bindings). */
+(function wireHudCollapse(){
+  const panel = document.getElementById('hudPanel');
+  const btn = document.getElementById('hudCollapse');
+  if (!panel || !btn) return;
+  const KEY = 'manna-hud-collapsed-v1';
+  let min = false;
+  try { min = localStorage.getItem(KEY) === '1'; } catch (_) {}
+  const apply = () => {
+    panel.classList.toggle('is-min', min);
+    btn.setAttribute('aria-expanded', String(!min));
+    btn.title = min ? 'Show survival details' : 'Minimise survival details';
+    btn.setAttribute('aria-label', btn.title);
+    if (typeof stackDailyHud === 'function') stackDailyHud();
+  };
+  btn.addEventListener('click', () => {
+    min = !min;
+    try { localStorage.setItem(KEY, min ? '1' : '0'); } catch (_) {}
+    apply();
+    playSfx('click', 0.12);
+  });
+  apply();
+})();
 
 /* Choose the war counsel's target from the map: the foe camp card's muster
    button opens the battle war council (the tribal muster follows). */
