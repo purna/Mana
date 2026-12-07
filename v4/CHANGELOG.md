@@ -1,6 +1,31 @@
 # MANNA — Changelog
 
-## Unreleased — Quest banner; judge-screen navigation
+## Unreleased — Tribal muster: choose the troops each tribe sends; mobile HUD fixes
+
+- **Attack and Defend now open a tribal muster popup** that lets the player
+  choose, tribe by tribe, how many fighting men go to war (or hold the camp).
+  Levi sits the levy out (Numbers 1:47-49). The committed host is remembered
+  and offered again next time, and what the tribes commit is what fields:
+  fewer men committed means fewer tactical squads in the siege battle, and
+  battle casualties fall on the tribes that marched, in the share they sent.
+  - **Choose the foe from the map panel**: foe camps of Israel's named
+    enemies are pinned on the wilderness map as red tents; tapping one shows
+    its dossier (scripture, men needed, spoils) with a "Muster the army"
+    button that opens the war council and then the tribal muster ("Send the
+    army" / "Moses & the staff" — the odds shown update with what is
+    committed). Quick fills: Even share / All tribes / None; Esc closes just
+    the popup. (`js/game/19-muster.js`; map pins and dossier in
+    `js/game/15-hud.js`; reserve scaling and muster-linked casualties in
+    `js/game/06-encounters.js`.)
+  - **Defend the camp by tribal levy too**: the monthly raid's briefing now
+    leads to "Set the watch" where each tribe's defenders are chosen before
+    the trumpet sounds; the night-raid panel has a "Troops from each tribe"
+    card open the same popup, with the defense chance and provision costs
+    shown live for the mustered host.
+- **The HUD's circle buttons stand in a column on the right on small
+  screens** (≤820px: 44px buttons from under the compass panel; ≤560px:
+  40px buttons) instead of a row that ran over the survival card; wide
+  screens keep the row. (`css/base.css` media blocks.)
 
 - **Fallen watchtowers keep their wreck on the battlefield**: when a tower is
   destroyed in a siege battle it now draws its own ruin instead of the generic

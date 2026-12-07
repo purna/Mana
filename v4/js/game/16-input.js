@@ -154,6 +154,9 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (key === 'Escape'){
+    // The tribal muster panel floats above whatever opened it: Esc closes
+    // just the popup, and the underlying panel keeps its state.
+    if ($('musterOverlay')?.classList.contains('open')){ closeMusterModal(); return; }
     if (state.mode === 'raid'){ closeRaidDefense(); return; }
     if (state.mode === 'battle'){ closeBattle(); return; }
     if (state.mode === 'report'){ closeReport(); openGateCourt(); return; }

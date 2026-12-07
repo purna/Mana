@@ -240,6 +240,46 @@
   .raid-card{padding:7px 8px}
 }
 
+/* ---- Tribal muster popup (attack & defend troop choice) ---- */
+.muster-sheet{max-width:780px}
+.muster-quick{display:flex;gap:6px;margin:10px 0 2px}
+.muster-quick button{flex:1;padding:7px 8px;font-size:11px}
+.muster-rows{display:flex;flex-direction:column;gap:5px;max-height:44dvh;overflow-y:auto;padding:2px 3px 4px 1px;text-align:left}
+.muster-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;
+  border:1px solid rgba(232,184,74,.16);border-radius:9px;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(0,0,0,.16))
+}
+.muster-row.exempt{opacity:.72;border-style:dashed}
+.mr-id{display:flex;align-items:center;gap:9px;min-width:0}
+.mr-name{font-family:Cinzel,serif;font-size:12.5px;color:#f2cc6b;line-height:1.15;letter-spacing:.03em}
+.mr-name small{display:block;font-family:system-ui, sans-serif;font-size:8.5px;letter-spacing:.05em;color:#a8916a;text-transform:uppercase}
+.mr-step{display:flex;gap:4px;align-items:center}
+.mr-step button{width:32px;height:34px;padding:0;font-size:16px;line-height:1;border-radius:7px;flex:none}
+.mr-step input{
+  width:86px;text-align:center;font:600 12.5px/1.2 system-ui, sans-serif;color:#f7e8bf;
+  background:rgba(0,0,0,.32);border:1px solid rgba(232,184,74,.32);border-radius:7px;padding:8px 4px
+}
+.mr-step input:focus{outline:none;border-color:rgba(232,184,74,.7)}
+.mr-exempt{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#a8916a;text-align:right}
+.modal-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+.modal-actions button{margin:8px 4px 0}
+/* The muster call card in the raid sheet spans the row of tribe cards */
+.raid-card.muster-call{grid-column:1 / -1;padding:10px 12px}
+.raid-card.muster-call .raid-card-name{font-size:14px}
+/* Muster button on the map dossier card */
+.map-info .mi-action{
+  display:block;width:100%;margin:10px 0 2px;padding:11px 14px;border-radius:8px;
+  border:1px solid rgba(224,88,74,.55);background:linear-gradient(180deg,rgba(224,88,74,.22),rgba(0,0,0,.2));
+  color:#ffd9ce;font-family:Cinzel,serif;font-weight:700;letter-spacing:.08em;font-size:13px;text-transform:uppercase;cursor:pointer
+}
+.map-info .mi-action:hover{background:linear-gradient(180deg,rgba(224,88,74,.34),rgba(0,0,0,.2))}
+@media (max-width:620px){
+  .muster-rows{max-height:38dvh}
+  .mr-step input{width:72px}
+  .muster-quick button{min-height:44px;font-size:12px}
+}
+
 .event-list{text-align:left;font-size:12.5px;line-height:1.55;color:#e8dcc4;padding-left:22px;margin:8px 0 12px}
 .event-list li{margin:0 0 4px}
 .event-choices{display:grid;gap:7px;margin-top:12px}

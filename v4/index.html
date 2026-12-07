@@ -206,6 +206,28 @@
   </div>
 </div>
 
+<!-- Tribal muster popup: choose the troops each tribe sends to a battle
+     (attack) or that hold the camp against raiders (defend) -->
+<div class="overlay" id="musterOverlay">
+  <div class="sheet wide muster-sheet" role="dialog" aria-modal="true" aria-labelledby="musterTitle">
+    <div class="kicker" id="musterKicker">War council</div>
+    <h2 id="musterTitle">Muster the tribes</h2>
+    <p id="musterIntro" class="raid-intro"></p>
+    <div id="musterSummary" class="raid-scout"></div>
+    <div class="muster-quick" role="group" aria-label="Quick muster">
+      <button type="button" id="musterQuickEven">Even share</button>
+      <button type="button" id="musterQuickAll">All tribes</button>
+      <button type="button" id="musterQuickNone">None</button>
+    </div>
+    <div class="raid-label" id="musterListLabel">Troops from each tribe</div>
+    <div id="musterRows" class="muster-rows" aria-label="Tribal troops"></div>
+    <div class="modal-actions">
+      <button class="primary" id="musterGo"><span id="musterGoLabel">March</span></button>
+      <button class="ghost" id="musterNo">Stand down</button>
+    </div>
+  </div>
+</div>
+
 <!-- Market -->
 <div class="overlay" id="marketOverlay">
   <div class="sheet">
@@ -580,5 +602,6 @@
 <script src="js/game/16-input.js"></script>
 <script src="js/game/17-overlays.js"></script>
 <script src="js/game/18-loop.js"></script>
+<script src="js/game/19-muster.js"></script>
 </body>
 </html>

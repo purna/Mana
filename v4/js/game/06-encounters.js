@@ -24,7 +24,7 @@ function spawnFoeCamp(id, near){
       foeCamps = foeCamps.filter(c => c.id !== id);
       foeCamps.push({ id, x, y, phase:Math.random()*6.28 });
       state.foeCamp = { id, x, y };
-      say(`${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)} have pitched their camp nearby. Press E at the red tents for war counsel — ${foe.required.toLocaleString()} fighting men are needed (${armySize().toLocaleString()} mustered).`);
+      say(`${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)} have pitched their camp nearby. Open the map (M) and tap their tents to muster the army — ${foe.required.toLocaleString()} fighting men are needed (${armySize().toLocaleString()} mustered).`);
       updateStageMenu();
       playSfx('hurt', 0.3);
       return;
@@ -74,9 +74,11 @@ function renderBattle(){
     `<div><b>Army of Israel</b>${army.toLocaleString()} fighting men${(state.armyCasualties||0) ? ` · ${(state.armyCasualties||0).toLocaleString()} fallen` : ''}</div>` +
     `<div><b>Foe strength</b>${ready ? 'matched' : `${foe.required.toLocaleString()} men needed — ${(foe.required-army).toLocaleString()} short`}</div>` +
     `<div><b>If won</b>${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver · faith +${foe.spoils.faith}</div>`;
+  // The muster modal decides the size of the host: any fighting men at all
+  // can march, and the muster shows the odds for exactly what is committed.
   $('battleActions').innerHTML =
-    `<button class="primary" data-battle-action="attack" ${ready ? '' : 'disabled'}><b>Send the army</b><span>Joshua leads · ${chanceA}%</span></button>` +
-    `<button data-battle-action="staff" ${ready ? '' : 'disabled'}><b>Moses &amp; the staff</b><span>Prayer with the army · ${chanceS}% · Moses is wounded if it fails</span></button>` +
+    `<button class="primary" data-battle-action="attack" ${army > 0 ? '' : 'disabled'}><b>Muster the army</b><span>Choose the tribes · Joshua leads · ${chanceA}%</span></button>` +
+    `<button data-battle-action="staff" ${army > 0 ? '' : 'disabled'}><b>Moses &amp; the staff</b><span>Choose the tribes · prayer with the army · ${chanceS}% · Moses is wounded if it fails</span></button>` +
     `<button class="ghost" data-battle-action="withdraw"><b>Withdraw</b><span>Leave the field</span></button>`;
 }
 
@@ -325,12 +327,12 @@ function tieRaiderCamp(level, mannaLost, flocksLost, won){
 function openRaiderCampRaid(){
   const camp = state.raiderCamp;
   if (state.mode !== 'playing' || !camp) return;
-  const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
+  const menPerSquad = siegeMenPerSquad(1);
   Siege.briefing({
     title:'Raid the raider camp',
     subtitle:'Recover the plunder',
     body:`Their camp holds ${camp.manna} manna and ${camp.flocks.toLocaleString()} flocks carried off from the camp of Israel. Choose the tribes that march, storm their encampment, scatter their watch, and burn their hall tent before the sun sets on the field.`,
-    goLabel:'Muster the raiders\u2019 foe'
+    goLabel:'Muster the tribes'
   }, go => {
     if (!go){ say('You hold the war council short. The raider camp waits.'); return; }
     openMusterModal({
@@ -345,35 +347,37 @@ function openRaiderCampRaid(){
           reserve: siegeReserveForMen(muster.total, 1), menPerSquad,
           seed: (state.raidSeed*7 + 13) >>> 0, muster
         }, res => {
-      if (!res){ say('The raid broke off.'); return; }
-      const fallen = res.playerSquadsLost * (res.menPerSquad||14);
-      // Partial recovery: every store wrecked in the raid returns its share
-      // of the plunder; the rest is lost with the raiders' flight.
-      const recShare = Math.max(0, Math.min(1, (res.recoveredPct == null ? (res.win ? 1 : 0) : res.recoveredPct/100)));
-      const flocksHome = Math.round(camp.flocks * recShare);
-      const mannaHome = Math.round(camp.manna * recShare);
-      if (recShare > 0){
-        const popTotal = totalPopulation();
-        for (const t of TRIBES){
-          const row = state.tribeStats[t.name];
-          if (!row) continue;
-          row.livestock = Math.round((row.livestock||0) + flocksHome * ((row.population||0)/Math.max(1,popTotal)));
-        }
-        state.manna = state.manna + mannaHome;
-        state.score += Math.round(60 * recShare);
-      }
-      if (res.win || recShare >= 0.6){
-        state.raiderCamp = null;
-        if (state.monthTracking){ state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated||0) + 1;
-          state.monthTracking.stolen = Math.max(0, (state.monthTracking.stolen||0) - mannaHome); }
-        recordRaid({ label:'raider camp crushed', success:true, stolen:0, flocks:0 });
-        say(`Plunder recovered: ${mannaHome} manna and ${flocksHome.toLocaleString()} flocks are borne home. ${fallen? fallen.toLocaleString()+' men fell':'No men fell'}.`);
-        playSfx('coins', 0.3);
-      } else {
-        applyCasualties(fallen);
-        recordRaid({ label:'raider camp raid', success:false, stolen:0, flocks:Math.round(fallen/500) });
-        say(`The raid on the raider camp fails. ${res.blurb} ${fallen? fallen.toLocaleString()+' men fell.':''} The rest of the plunder is still theirs.`);
-        playSfx('hurt', 0.35);
+          if (!res){ say('The raid broke off.'); return; }
+          const fallen = res.playerSquadsLost * (res.menPerSquad||14);
+          // Partial recovery: every store wrecked in the raid returns its share
+          // of the plunder; the rest is lost with the raiders' flight.
+          const recShare = Math.max(0, Math.min(1, (res.recoveredPct == null ? (res.win ? 1 : 0) : res.recoveredPct/100)));
+          const flocksHome = Math.round(camp.flocks * recShare);
+          const mannaHome = Math.round(camp.manna * recShare);
+          if (recShare > 0){
+            const popTotal = totalPopulation();
+            for (const t of TRIBES){
+              const row = state.tribeStats[t.name];
+              if (!row) continue;
+              row.livestock = Math.round((row.livestock||0) + flocksHome * ((row.population||0)/Math.max(1,popTotal)));
+            }
+            state.manna = state.manna + mannaHome;
+            state.score += Math.round(60 * recShare);
+          }
+          if (res.win || recShare >= 0.6){
+            state.raiderCamp = null;
+            if (state.monthTracking){ state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated||0) + 1;
+              state.monthTracking.stolen = Math.max(0, (state.monthTracking.stolen||0) - mannaHome); }
+            recordRaid({ label:'raider camp crushed', success:true, stolen:0, flocks:0 });
+            say(`Plunder recovered: ${mannaHome} manna and ${flocksHome.toLocaleString()} flocks are borne home. ${fallen? fallen.toLocaleString()+' men fell':'No men fell'}.`);
+            playSfx('coins', 0.3);
+          } else {
+            applyCasualties(fallen);
+            recordRaid({ label:'raider camp raid', success:false, stolen:0, flocks:Math.round(fallen/500) });
+            say(`The raid on the raider camp fails. ${res.blurb} ${fallen? fallen.toLocaleString()+' men fell.':''} The rest of the plunder is still theirs.`);
+            playSfx('hurt', 0.35);
+          }
+        });
       }
     });
   });

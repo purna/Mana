@@ -24,6 +24,7 @@ function savePayload(){
     gateBand:state.gateBand, harvestMod:state.harvestMod,
     armyCasualties:state.armyCasualties, foeCamp:state.foeCamp, foesDefeated:state.foesDefeated,
     raiderCamp:state.raiderCamp, pendingSiegeRaid:!!state.pendingSiegeRaid,
+    lastMuster:state.lastMuster || null,
     structures:structures, score:state.score, speed:state.speed,
     felled:[...felled],
     explored:[...state.explored],
@@ -219,6 +220,10 @@ function applySaveData(data){
   state.harvestMod = Number.isFinite(Number(data.harvestMod)) && Number(data.harvestMod) > 0 ? Number(data.harvestMod) : 1;
   state.campSites = Array.isArray(data.campSites) ? data.campSites.slice(-8).filter(c => c && Number.isFinite(c.x) && Number.isFinite(c.y) && c.x >= 0 && c.y >= 0 && c.x <= N && c.y <= N) : [];
   state.armyCasualties = Math.max(0, Number(data.armyCasualties) || 0);
+  // The last tribal muster: restored so the next war council opens with the
+  // same division of the host.
+  state.lastMuster = data.lastMuster && typeof data.lastMuster === 'object' && data.lastMuster.byTribe
+    ? data.lastMuster : null;
   state.foesDefeated = Array.isArray(data.foesDefeated) ? data.foesDefeated.filter(id => FOES[id]) : [];
   state.foeCamp = data.foeCamp && FOES[data.foeCamp.id] && !state.foesDefeated.includes(data.foeCamp.id)
     ? { id:data.foeCamp.id, x:clamp(Number(data.foeCamp.x)||CAMP.x, 2, N-3), y:clamp(Number(data.foeCamp.y)||CAMP.y, 2, N-3), phase:Math.random()*6.28 }

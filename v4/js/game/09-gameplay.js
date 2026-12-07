@@ -940,9 +940,8 @@ function renderRaidDefense(){
   const who = foe ? `<b>${count} of ${foe.name}</b> (${foe.scripture})` : `<b>${count} raider${count === 1 ? '' : 's'}</b>`;
   $('raidIntro').innerHTML =
     `${who} are at the perimeter. ` +
-    `Send a tribe, go yourself, use the watchtower, or buy them off. ` +
-    `A failed defense costs roughly <b>${loss.manna} manna</b> and <b>${loss.flocks} flocks</b>` +
-    `${count > 1 ? ' (a failed tribe defense)' : ''}, or wounds to Moses.` +
+    `Muster troops from the tribes, go yourself, use the watchtower, or buy them off. ` +
+    `A failed defense costs roughly <b>${loss.manna} manna</b> and <b>${loss.flocks} flocks</b>, or wounds to Moses.` +
     (foe ? ` <br><span style="color:#a8916a">${foe.text}</span>` : '');
   const mosesPct = Math.round(mosesDefenseChance()*100);
   const towerPct = Math.round(towerDefenseChance()*100);
@@ -951,19 +950,21 @@ function renderRaidDefense(){
     `<button data-raid-action="tower" ${towers && state.wood >= 2 ? '' : 'disabled'}><b>Watchtower volley</b><span>${towers ? `2 wood · ${towerPct}%` : 'No watchtower built'} · if it fails: 1 flock</span></button>` +
     `<button data-raid-action="tribute" ${state.silver >= 6 ? '' : 'disabled'}><b>Pay tribute</b><span>6 silver · raiders withdraw, no loot</span></button>`;
 
-  const cards = TRIBES.map(tribeDefenseOption).filter(Boolean);
-  $('raidCards').innerHTML = cards.map(o => {
-    const pct = Math.round(o.chance*100);
-    const disabled = !o.affordable;
-    return `<button class="raid-card" style="--tribe:${o.t.color}" data-raid-tribe="${o.t.name}" ${disabled ? 'disabled' : ''} ` +
-      `title="${disabled ? 'Not enough manna or water' : `Send ${o.t.name} to defend`}">` +
-      `<span class="raid-card-name">${tribeBadge(o.t.name, 20)} ${o.t.name}</span>` +
-      `<span class="raid-card-epithet">${o.t.epithet}</span>` +
-      `<span class="raid-card-stats"><span class="raid-card-chance ${chanceClass(pct)}">${pct}%</span>` +
-      `<span class="raid-card-cost">${o.manna} manna · ${o.water} water</span></span>` +
-      `<span class="raid-card-note">${(o.row.population||0).toLocaleString()} souls · ${(o.row.livestock||0).toLocaleString()} flocks</span>` +
-      `</button>`;
-  }).join('');
+  // The tribal muster: one popup lists every tribe with the men it can
+  // send; the committed force is what holds the line.
+  const prevDraft = {};
+  for (const t of TRIBES) prevDraft[t.name] = Math.min(tribeFightingMen(t.name), state.lastMuster?.byTribe?.[t.name] || 0);
+  const musterOpt = musterPoolTotal() > 0 ? musteredDefenseOption({ byTribe: prevDraft }) : null;
+  const musterPct = musterOpt ? Math.round(musterOpt.chance*100) : null;
+  $('raidCards').innerHTML =
+    `<button class="raid-card muster-call" data-raid-muster="1" style="--tribe:#e8b84a" ` +
+      `title="Choose how many fighting men each tribe sends to defend the camp">` +
+      `<span class="raid-card-name">Troops from each tribe</span>` +
+      `<span class="raid-card-epithet">Open the tribal muster — commit men from any tribe to hold the line</span>` +
+      `<span class="raid-card-stats"><span class="raid-card-chance ${musterPct == null ? '' : chanceClass(musterPct)}">${musterPct == null ? '—' : musterPct + '%'}</span>` +
+      `<span class="raid-card-cost">${musterOpt ? `${musterOpt.manna} manna · ${musterOpt.water} water` : 'no men to muster'}</span></span>` +
+      `<span class="raid-card-note">${musterPct == null ? 'Every tribe leans on the watch this moon.' : 'Odds shown for the watch mustered last time.'}</span>` +
+    `</button>`;
   const cover = coverageSummary();
   const scout = $('raidScout');
   if (scout){
@@ -981,9 +982,22 @@ function renderRaidDefense(){
       `<div><b>Camp stores</b>${state.manna} manna · ${Math.round(state.campWater)} water · ${state.wood} wood · ${state.stone} stone</div>`;
   }
   $('raidHint').innerHTML =
-    `Faith, watchtowers and sentry posts improve the odds. Success breaks the raid and recovers stolen manna. ` +
+    `Faith, watchtowers and sentry posts improve the odds — and so do committed men. Success breaks the raid and recovers stolen manna. ` +
     `Move structures from Camp to cover a weak side before the next raid — exposed approaches are marked above.`;
   renderRaidLog();
+}
+
+/* The defend-the-camp popup: troop counts, tribe by tribe. */
+function openRaidMuster(){
+  if (state.mode !== 'raid' || !raiders.length) return;
+  openMusterModal({
+    kind:'defend-raid',
+    title:'Choose the defenders',
+    kicker:'Defense of the camp',
+    goLabel:'Stand and fight',
+    intro:'Choose how many fighting men <b>each tribe</b> sends against the raiders at the perimeter. The tribes that march share the burden — and the risk.',
+    onConfirm: muster => resolveRaidDefense('muster', muster)
+  });
 }
 
 function openRaidDefense(lead){
@@ -1015,7 +1029,15 @@ function resolveRaidDefense(action, tribeName){
   const count = raiders.length;
   let chance = 1, label = '', opt = null;
 
-  if (action === 'tribe'){
+  if (action === 'muster'){
+    // tribeName carries the mustered tribal host { byTribe, total }.
+    opt = musteredDefenseOption(tribeName);
+    if (!opt || !opt.affordable) return;
+    state.manna -= opt.manna;
+    state.campWater = clamp(state.campWater - opt.water, 0, 100);
+    chance = opt.chance;
+    label = 'The mustered tribes';
+  } else if (action === 'tribe'){
     const tribe = TRIBES.find(t => t.name === tribeName);
     opt = tribeDefenseOption(tribe);
     if (!opt || !opt.affordable) return;
@@ -1058,7 +1080,7 @@ function resolveRaidDefense(action, tribeName){
     pops.push({ x:state.player.x, y:state.player.y, text:loot ? `Raid broken +${loot} manna` : 'Raid broken', color:'#9dbb74', t:1.5, max:1.5 });
     for (const r of raiders) burst(r.x, r.y, '#e0584a', 8);
     finishRaid();
-    say(`${label} drives off ${count} raider${count === 1 ? '' : 's'}${loot ? ` and recovers ${loot} manna` : ''}.`);
+    say(`${label} ${action === 'muster' ? 'drive' : 'drives'} off ${count} raider${count === 1 ? '' : 's'}${loot ? ` and recovers ${loot} manna` : ''}.`);
     playSfx('coins', 0.3);
     haptic(20);
   } else {

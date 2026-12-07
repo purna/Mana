@@ -205,9 +205,15 @@ function updateMusterSummary(){
     const foe = musterState.foe;
     const shortfall = foe.required - total;
     chips.push(`<div><b>The foe</b>${foe.scripture} · ${foe.required.toLocaleString()} needed</div>`);
-    const pct = Math.round(battleChance(foe, musterState.withStaff, total) * 100);
-    chips.push(`<div><b>Odds</b>${pct}%${shortfall > 0 ? ` · ${(shortfall).toLocaleString()} men short` : ' · the host is matched'}</div>`);
-    if (shortfall > 0) goText = 'March under-strength';
+    if (total > 0){
+      const pct = Math.round(battleChance(foe, musterState.withStaff, total) * 100);
+      chips.push(`<div><b>Odds</b>${pct}%${shortfall > 0 ? ` · ${(shortfall).toLocaleString()} men short` : ' · the host is matched'}</div>`);
+      if (shortfall > 0) goText = 'March under-strength';
+    } else {
+      chips.push(`<div><b>Odds</b>— no men committed · ${foe.required.toLocaleString()} needed</div>`);
+    }
+  } else if (kind === 'defend-raid'){
+    // The watch fights where it stands; no tactical field sizing applies.
   } else {
     const squads = musterSquadEstimate(total, musterState.kind === 'attack' ? 1 : siegeRaidScale());
     if (squads) chips.push(`<div><b>The field</b>about ${squads} squad${squads === 1 ? '' : 's'} of Israel's host</div>`);

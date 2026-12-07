@@ -212,6 +212,8 @@ $('reportOffenders').addEventListener('click', e => {
   if (btn) disciplineOffender(Number(btn.dataset.offender), btn.dataset.action);
 });
 $('raidCards').addEventListener('click', e => {
+  const musterBtn = e.target.closest('[data-raid-muster]');
+  if (musterBtn){ openRaidMuster(); return; }
   const btn = e.target.closest('button[data-raid-tribe]');
   if (btn && !btn.disabled) resolveRaidDefense('tribe', btn.dataset.raidTribe);
 });

@@ -14,6 +14,7 @@ const state = {
   defenseStore:{ sentry:0, tower:0 }, areaHarvest:0, campSites:[], armyCasualties:0, foeCamp:null, foesDefeated:[],
   stationVisits:{},
   raiderCamp:null, pendingSiegeRaid:false,
+  lastMuster:null,   // the last tribal muster the player drafted { byTribe }
   gateBand:null, harvestMod:1,
   tribeStats: seedTribeStats(),
   monthTracking:null, yearTracking:null, dayTracking:null, lastReport:null,
@@ -133,7 +134,7 @@ function resetState(){
   state.defenseStore = { sentry:0, tower:0 }; state.areaHarvest = 0; state.campSites = [];
   state.stationVisits = {};
   state.armyCasualties = 0; state.foeCamp = null; state.foesDefeated = [];
-  state.raiderCamp = null; state.pendingSiegeRaid = false;
+  state.raiderCamp = null; state.pendingSiegeRaid = false; state.lastMuster = null;
   state.campFed = false; state.lastFoodShort = 0; state.lastWaterShort = 0; state.stationWarnCd = 0;
   state.tribeStats = seedTribeStats();
   state.events = { rock:false, law:false, calf:false, jordan:false };

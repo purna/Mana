@@ -130,7 +130,9 @@ function buildMapLegend(){
   if (!lg || mapLegendBuilt || !GEO) return;
   lg.innerHTML += '<span style="opacity:.55">|</span>' +
     Object.entries(GEO.legend).map(([k,v]) =>
-      `<span title="${v.note || ''}"><i style="background:${v.color};border-radius:2px"></i>${v.name}</span>`).join('');
+      `<span title="${v.note || ''}"><i style="background:${v.color};border-radius:2px"></i>${v.name}</span>`).join('') +
+    '<span style="opacity:.55">|</span>' +
+    '<span title="A foe of Israel camped near the way — tap it to muster the army"><i style="background:#b8472f;border-radius:50%"></i>Foe camp</span>';
   mapLegendBuilt = true;
 }
 
@@ -420,6 +422,33 @@ function drawMap(){
     mg.beginPath(); mg.ellipse(q.x,q.y,14,6.6,0,0,6.28); mg.stroke();
   }
 
+  // Foe camps: a red tents pin warning of the foe — tap one to read its
+  // story and muster the army against it.
+  foeCamps.forEach((c, k) => {
+    const foe = FOES[c.id];
+    if (!foe) return;
+    const fax = absOf(c.x, windowGX), fay = absOf(c.y, windowGZ);
+    const q = pt(fax, fay, isoCellElev(fax, fay));
+    mg.fillStyle = 'rgba(40,12,6,.35)';
+    mg.beginPath(); mg.ellipse(q.x, q.y+1, 9, 4, 0, 0, 6.28); mg.fill();
+    mg.strokeStyle = 'rgba(224,88,74,.75)'; mg.lineWidth = 1.6;
+    mg.beginPath(); mg.ellipse(q.x, q.y+1, 9.5, 4.4, 0, 0, 6.28); mg.stroke();
+    for (const dx of [-3.6, 3.6]){
+      mg.fillStyle = '#b8472f'; mg.strokeStyle = 'rgba(42,16,10,.9)'; mg.lineWidth = 1;
+      mg.beginPath(); mg.moveTo(q.x+dx, q.y-4); mg.lineTo(q.x+dx+3, q.y+2.4); mg.lineTo(q.x+dx-3, q.y+2.4);
+      mg.closePath(); mg.fill(); mg.stroke();
+    }
+    const chosen = mapSelection && mapSelection.kind === 'foe' && mapSelection.i === k;
+    if (chosen){
+      mg.strokeStyle = '#e0584a'; mg.lineWidth = 2.2;
+      mg.beginPath(); mg.ellipse(q.x, q.y, 13, 6, 0, 0, 6.28); mg.stroke();
+    }
+    mg.fillStyle = '#5a1c12';
+    labelNb.block(q.x-3, q.y-14, 6, 15);
+    labelNb.place(q.x, q.y-12, foe.name.replace(/^the /, 'The '), true);
+    mapHotspots.push({ x:q.x, y:q.y-6, r:18, kind:'foe', i:k });
+  });
+
   // Moses.
   {
     const q = pt(mAX, mAY, isoCellElev(mAX, mAY));
@@ -460,6 +489,24 @@ function renderMapInfo(){
   if (!box) return;
   if (!mapSelection){
     box.innerHTML = `<span class="mi-hint">${state.visited.size ? `Tap a visited station or the camp — ${state.visited.size} of ${STATIONS.length} stations reached.` : 'Follow the pillar to the first station; its story will gather here.'}</span>`;
+    return;
+  }
+  if (mapSelection.kind === 'foe'){
+    const c = foeCamps[mapSelection.i];
+    if (!c){ mapSelection = null; return renderMapInfo(); }
+    const foe = FOES[c.id];
+    if (!foe){ mapSelection = null; return renderMapInfo(); }
+    const army = armySize();
+    const ready = army >= foe.required;
+    box.innerHTML =
+      `<div class="mi-kicker">War counsel · ${foe.scripture}</div>` +
+      `<h4>${foe.name.replace(/^the /, 'The ')}</h4>` +
+      `<p>${foe.text}</p>` +
+      `<div class="mi-chips"><span class="mi-chip"><b>Needed</b> ${foe.required.toLocaleString()} men</span>` +
+      `<span class="mi-chip"><b>Army of Israel</b> ${army.toLocaleString()}</span>` +
+      `<span class="mi-chip"><b>If won</b> ${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver</span></div>` +
+      `<button class="mi-action" id="mapMusterAttack" title="Open the war council and choose troops from each tribe">Muster the army</button>` +
+      `<div class="mi-visit">${ready ? 'The host is able. Choose which tribes march.' : `${(foe.required-army).toLocaleString()} fighting men short of the need.`}</div>`;
     return;
   }
   if (mapSelection.kind === 'station'){
@@ -509,5 +556,16 @@ $('mapCanvas').addEventListener('click', e => {
   renderMapInfo();
   playSfx('click', .12);
   drawMap();
+});
+
+/* Choose the war counsel's target from the map: the foe camp card's muster
+   button opens the battle war council (the tribal muster follows). */
+$('mapInfo').addEventListener('click', e => {
+  if (!e.target.closest('#mapMusterAttack')) return;
+  const camp = mapSelection?.kind === 'foe' ? foeCamps[mapSelection.i] : null;
+  if (!camp) return;
+  state.foeCamp = camp;
+  closeMap();
+  openBattle();
 });
 
