@@ -7,6 +7,27 @@
   box-shadow:0 6px 18px #0006, inset 0 0 0 1px #fff4d2aa;
   font-family:Cinzel,serif;z-index:34
 }
+/* Minimise/maximise: the chevron folds the details away; when open they
+   scroll inside a bounded column so the card never buries the field. */
+.hud-collapse{
+  position:absolute;top:5px;right:5px;width:22px;height:22px;padding:0;border-radius:50%;
+  border:1px solid rgba(107,74,31,.45);background:rgba(255,255,255,.34);color:#4a2f12;
+  display:grid;place-items:center;cursor:pointer;line-height:1
+}
+.hud-collapse:hover{background:#fff4d2}
+.hud-collapse:active{transform:translateY(1px)}
+.hud-collapse svg{width:14px;height:14px;display:block;transition:transform .18s}
+.hud-year{padding-right:24px}
+.hud-details{
+  max-height:min(42dvh,360px);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(74,47,18,.4) transparent
+}
+.hud-details::-webkit-scrollbar{width:6px}
+.hud-details::-webkit-scrollbar-thumb{background:rgba(74,47,18,.4);border-radius:3px}
+.hud-details::-webkit-scrollbar-track{background:transparent}
+#hudPanel.is-min .hud-details{display:none}
+#hudPanel.is-min .hud-collapse svg{transform:rotate(180deg)}
+#hudPanel.is-min{box-shadow:0 4px 12px #0007, inset 0 0 0 1px #fff4d2aa}
 .hud-mana{font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
 .hud-mana b{color:#7a2f1f}
 .hud-year{font-size:15px;font-weight:700;margin-top:2px;color:#7a2f1f;white-space:nowrap}
