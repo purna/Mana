@@ -151,17 +151,11 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 #contextNote{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);font-size:11.5px;color:var(--dim);text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
 @media (max-width:760px){
   .vital{grid-template-columns:54px 1fr;font-size:10px}
-  #journey{left:190px;padding:6px 8px;gap:6px}
-  #yearLine{font-size:11px}#yearLine b{font-size:14px}
-  #stationLine{font-size:11px}
-  #compass{width:32px;height:32px}#compassArrow{font-size:16px}
   #resources{bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
   #log{bottom:calc(env(safe-area-inset-bottom,0px) + 148px);font-size:11px}
   #contextNote{bottom:calc(env(safe-area-inset-bottom,0px) + 110px);font-size:10.5px}
 }
 @media (max-width:560px){
-  #journey{left:8px;top:calc(env(safe-area-inset-top,0px) + 162px)}
-  #topBtns{top:calc(env(safe-area-inset-top,0px) + 162px)}
   .sheet{padding:18px 16px}
 }
 
@@ -269,25 +263,32 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   #journeyHud{max-width:calc(100vw - 470px)}
   .journey-station strong{max-width:150px;font-size:14px}
 }
+/* Small screens: the pillar/compass panel leads at the very top and every
+   other panel stacks below it — survival card and buttons under the compass,
+   the daily tally under the survival card (updateHud places it), and the
+   camp chips raised clear of the event log. */
 @media (max-width:820px){
-  #journeyHud{top:calc(env(safe-area-inset-top,0px) + 100px);left:8px;right:8px;transform:none;max-width:none;justify-content:space-between}
+  #journeyHud{top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;transform:none;max-width:none;justify-content:space-between}
   .journey-station strong{max-width:42vw}
-  #dailyHud{width:min(200px,62vw);top:calc(env(safe-area-inset-top,0px) + 184px)}
-  #log{bottom:calc(env(safe-area-inset-bottom,0px) + 175px)}
-  #resources{bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
+  #hudPanel{top:calc(env(safe-area-inset-top,0px) + 88px)}
+  #topBtns{top:calc(env(safe-area-inset-top,0px) + 88px) !important}
+  #dailyHud{width:min(200px,62vw);top:calc(env(safe-area-inset-top,0px) + 250px)}
+  #log{bottom:calc(env(safe-area-inset-bottom,0px) + 186px)}
+  #resources{bottom:calc(env(safe-area-inset-bottom,0px) + 122px)}
 }
 @media (max-width:560px){
-  #hudPanel{min-width:0;padding:6px 10px}
-  .hud-mana,.hud-year{font-size:13px}
-  .hud-extra{font-size:8.5px;gap:6px}
-  #topBtns{top:calc(env(safe-area-inset-top,0px) + 8px) !important;gap:4px !important}
-  #topBtns .icon-btn{width:40px !important;height:40px !important;font-size:16px !important;padding:0}
-  #dailyHud{top:calc(env(safe-area-inset-top,0px) + 166px)}
-  #journeyHud{top:calc(env(safe-area-inset-top,0px) + 82px);padding:6px 9px;gap:8px}
+  #journeyHud{padding:6px 9px;gap:8px}
   .journey-station strong{font-size:12px;max-width:40vw}
   .journey-station span{font-size:9px}
   .compass{width:44px;height:44px}
+  #hudPanel{min-width:0;padding:6px 10px;top:calc(env(safe-area-inset-top,0px) + 76px)}
+  .hud-mana,.hud-year{font-size:13px}
+  .hud-extra{font-size:8.5px;gap:6px}
+  #topBtns{top:calc(env(safe-area-inset-top,0px) + 76px) !important;gap:4px !important}
+  #topBtns .icon-btn{width:40px !important;height:40px !important;font-size:16px !important;padding:0}
+  #dailyHud{top:calc(env(safe-area-inset-top,0px) + 232px)}
   #resources{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}
+  #log{bottom:calc(env(safe-area-inset-bottom,0px) + 182px)}
 }
 
 /* About — vertical tabs and tribe dossiers */
