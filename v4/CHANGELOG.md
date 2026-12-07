@@ -26,6 +26,16 @@
   screens** (≤820px: 44px buttons from under the compass panel; ≤560px:
   40px buttons) instead of a row that ran over the survival card; wide
   screens keep the row. (`css/base.css` media blocks.)
+- **The survival card minimises and maximises**: a round chevron in the
+  card's top-right folds the details (vitals row and waterskin) away to a
+  compact date-and-manna strip, and shows them again with a tap. When
+  open, the details scroll inside a bounded column (about 42dvh) so the
+  card can never bury the field, and "Gathered today" rides up under the
+  compact card while it is minimised. The choice is remembered between
+  visits (localStorage, like the key bindings) and the chevron carries
+  aria-expanded/titles for accessibility. (`hudCollapse`/`hudDetails` in
+  `index.html`; `wireHudCollapse` + `stackDailyHud` in `js/game/15-hud.js`;
+  `.hud-collapse`/`.hud-details` in `css/base.css`.)
 
 - **Fallen watchtowers keep their wreck on the battlefield**: when a tower is
   destroyed in a siege battle it now draws its own ruin instead of the generic
