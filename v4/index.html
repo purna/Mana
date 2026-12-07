@@ -59,9 +59,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
 #log{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 122px);max-width:520px;font-size:12px;line-height:1.35;text-shadow:0 1px 3px #000,0 0 10px #000;pointer-events:none}
 #log div{opacity:.92;margin-top:2px}
 #log div:first-child{opacity:.55}
-/* The stage menu: one row of leadership stages, the live one lit. It changes
-   with what is happening — battle and defend appear only when the moment
-   comes, so the menu stays simple the rest of the time. */
+/* The stage menu: one row of leadership stages, the live one lit. Attack and
+   Defend stand ready like the war panel's two faces — Attack marches on a
+   foe of Israel, Defend sets the watch against raiders — and both light up
+   urgently when their moment truly comes. */
 #stageMenu{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto;z-index:34}
 #stageMenu .stage-btn{min-width:96px;max-width:150px;padding:6px 12px 5px;text-align:center;line-height:1.2;
   background:linear-gradient(180deg,rgba(48,36,20,.96),rgba(28,20,11,.94));
@@ -130,8 +131,20 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 #pauseBtns{display:grid;gap:8px;margin-top:16px}
 #pauseBtns button{padding:12px}
 #mapWrap{position:relative;margin:10px auto 4px;width:min(100%,720px)}
-#mapCanvas{width:100%;height:auto;display:block;border-radius:10px;border:1px solid #e8b84a44;background:#cdb07a}
-#mapLegend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:8px}
+#mapCanvas{width:100%;height:auto;display:block;border-radius:10px;border:1px solid #e8b84a44;background:#cdb07a;cursor:pointer}
+/* The story card beneath the relief chart: whatever pin the reader taps. */
+.map-info{margin:10px auto 0;width:min(100%,720px);min-height:58px;text-align:left;border:1px solid rgba(232,184,74,.4);border-radius:10px;background:rgba(0,0,0,.26);padding:10px 14px;box-sizing:border-box}
+.map-info .mi-hint{font-size:12.5px;color:#cbb894;font-style:italic}
+.map-info .mi-kicker{font-family:Cinzel,serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#a8916a}
+.map-info h4{font-family:Cinzel,serif;color:#f2cc6b;font-size:17px;margin:3px 0 0;letter-spacing:.04em}
+.map-info .mi-title{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#cbb894;margin:2px 0 0}
+.map-info p{font-size:12.5px;line-height:1.5;color:#e8dcc4;margin:7px 0 0}
+.map-info p.mi-trial{color:#c9b892;font-style:italic}
+.map-info .mi-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.map-info .mi-chip{border:1px solid rgba(232,184,74,.3);border-radius:999px;padding:3px 9px;font-size:10.5px;color:#cbb894;background:rgba(255,255,255,.04)}
+.map-info .mi-chip b{color:#f2cc6b;font-family:Cinzel,serif}
+.map-info .mi-visit{font-family:Cinzel,serif;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#9dbb74;margin-top:9px}
+#mapLegend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:10px}
 #mapLegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
 #endStats{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:14px 0;font-size:13px;color:var(--dim)}
 #endStats b{display:block;font-family:Cinzel,serif;color:var(--ink);font-size:19px}
@@ -674,6 +687,7 @@ body.menu-open #hud{opacity:0;pointer-events:none}
 /* ---------- daily work muster (CoC-style deployment) ---------- */
 .roles-sheet{max-width:980px;width:min(980px,100%)}
 .role-summary{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0 8px}
+.role-summary[hidden],.need-chips[hidden]{display:none}
 .role-summary span{border:1px solid rgba(232,184,74,.25);border-radius:999px;padding:3px 8px;font-size:10px;color:#cbb894;background:rgba(255,255,255,.03)}
 .role-summary b{color:#f2cc6b}
 .muster-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;padding:7px 10px;
@@ -1028,8 +1042,8 @@ body.menu-open #hud{opacity:0;pointer-events:none}
     <button class="stage-btn on" id="stageWalk" data-stage="walk" title="Walk as Moses — click the ground to move (Esc)"><b>Journey</b></button>
     <button class="stage-btn" id="stageCamp" data-stage="camp" title="Manage the camp — build and set the watch (C)"><b>Camp</b></button>
     <button class="stage-btn" id="stageJudge" data-stage="judge" title="Judge the people at the gate (J)"><b>Judge</b></button>
-    <button class="stage-btn" id="stageBattle" data-stage="battle" title="Battle the enemies of Israel" hidden><b>Battle</b></button>
-    <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend the camp against raiders" hidden><b>Defend</b></button>
+    <button class="stage-btn" id="stageBattle" data-stage="battle" title="Attack — march the army out when a foe of Israel is camped near"><b>Attack</b></button>
+    <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend — set the watch and choose who repels the raiders"><b>Defend</b></button>
   </div>
   <div id="viewPanel" class="view-panel" role="toolbar" aria-label="View controls">
     <button id="btnRotL" data-act="rotL" title="Turn the view left (Q)" aria-label="Turn view left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5a6.5 6.5 0 1 1-1.4 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4.4l.4 4.6 4.4-.9z" fill="currentColor"/></svg></button>
@@ -1165,7 +1179,8 @@ body.menu-open #hud{opacity:0;pointer-events:none}
   <div class="sheet wide">
     <div class="kicker">The Wilderness</div>
     <h2>Stations of the Journey</h2>
-    <div id="mapWrap"><canvas id="mapCanvas" width="720" height="460" aria-label="Journey map"></canvas></div>
+    <div id="mapWrap"><canvas id="mapCanvas" width="720" height="520" aria-label="Journey map"></canvas></div>
+    <div id="mapInfo" class="map-info" aria-live="polite"></div>
     <div id="mapLegend">
       <span><i style="background:#f6e9d0"></i>Moses</span>
       <span><i style="background:#e8b84a"></i>Pillar</span>
@@ -2999,7 +3014,7 @@ function migrateCamp(site){
   const playerTents = structures.filter(s => s.kind === 'tent');
   structures = playerTents.map(s => ({ ...s }));
 
-  state.campSites.push({ x:CAMP.x, y:CAMP.y });
+  state.campSites.push({ x:CAMP.x, y:CAMP.y, d:state.day });
   if (state.campSites.length > 8) state.campSites.shift();
   const oldX = CAMP.x, oldY = CAMP.y;
   CAMP.x = target.x; CAMP.y = target.y;
@@ -3192,6 +3207,7 @@ const state = {
   wood:0, stone:0, sick:0, rot:0, calf:0, raidSpawned:false, order:'Optimal',
   campFed:false, lastFoodShort:0, lastWaterShort:0, stationWarnCd:0,
   defenseStore:{ sentry:0, tower:0 }, areaHarvest:0, campSites:[], armyCasualties:0, foeCamp:null, foesDefeated:[],
+  stationVisits:{},
   raiderCamp:null, pendingSiegeRaid:false,
   gateBand:null, harvestMod:1,
   tribeStats: seedTribeStats(),
@@ -3310,6 +3326,7 @@ function resetState(){
   state.dayTracking = { manna:0, water:0, wood:0, stone:0 };
   felled = new Set();
   state.defenseStore = { sentry:0, tower:0 }; state.areaHarvest = 0; state.campSites = [];
+  state.stationVisits = {};
   state.armyCasualties = 0; state.foeCamp = null; state.foesDefeated = [];
   state.raiderCamp = null; state.pendingSiegeRaid = false;
   state.campFed = false; state.lastFoodShort = 0; state.lastWaterShort = 0; state.stationWarnCd = 0;
@@ -6487,16 +6504,23 @@ function renderRoleMuster(){
       : sixth
         ? `<span>The sixth day — double manna falls tonight. Set twice the gatherers for the Sabbath table.</span>`
         : '';
-  $('roleSummary').innerHTML =
-    `<span>Crews <b>${assigned}/${totalCap}</b></span>` +
-    `<span>Manna <b>${sabbath ? '—' : `+${yields.manna}`}</b></span>` +
-    `<span>Water <b>+${yields.water}</b></span>` +
-    `<span>Wood <b>+${yields.wood}</b></span>` +
-    `<span>Faith <b>+${yields.faith.toFixed(1)}</b></span>` +
-    `<span>Watch <b>${yields.watch}</b></span>`;
-  $('roleNeeds').innerHTML = needs.map(n =>
-    `<span class="need-chip ${n.met ? 'met' : n.urgent ? 'short' : 'warn'}" title="${n.text}">${n.label} · ${n.text}` +
-    (!n.met && n.crews && !sabbath ? ` — set <b>${n.crews}</b> crews` : '') + `</span>`).join('');
+  // The whole camp's reading — tonight's yields and every need — belongs to
+  // the All tribes overview only; a single tribe's page stays clean.
+  const overview = (musterView || 'overview') === 'overview';
+  $('roleSummary').hidden = !overview;
+  $('roleNeeds').hidden = !overview;
+  if (overview){
+    $('roleSummary').innerHTML =
+      `<span>Crews <b>${assigned}/${totalCap}</b></span>` +
+      `<span>Manna <b>${sabbath ? '—' : `+${yields.manna}`}</b></span>` +
+      `<span>Water <b>+${yields.water}</b></span>` +
+      `<span>Wood <b>+${yields.wood}</b></span>` +
+      `<span>Faith <b>+${yields.faith.toFixed(1)}</b></span>` +
+      `<span>Watch <b>${yields.watch}</b></span>`;
+    $('roleNeeds').innerHTML = needs.map(n =>
+      `<span class="need-chip ${n.met ? 'met' : n.urgent ? 'short' : 'warn'}" title="${n.text}">${n.label} · ${n.text}` +
+      (!n.met && n.crews && !sabbath ? ` — set <b>${n.crews}</b> crews` : '') + `</span>`).join('');
+  }
 
   const view = musterView || 'overview';
   const idle = totalCap - assigned;
@@ -7256,6 +7280,9 @@ function openStation(){
   state.focusStation = s;
   state.visited.add(state.stationIndex);
   if (!state.routeLog.includes(s.id)) state.routeLog.push(s.id);
+  // Remember when each halt was reached, so the journey chart can retell it.
+  state.stationVisits = state.stationVisits || {};
+  if (!state.stationVisits[s.id]) state.stationVisits[s.id] = { d: state.day };
   $('stationKicker').textContent = s.scripture;
   $('stationTitle').textContent = s.title;
   $('stationText').textContent = s.text;
@@ -7690,7 +7717,14 @@ function closeCredits(){
 function openMap(){
   if (state.mode !== 'playing') return;
   state.mode = 'map';
+  // Open onto the story of the most recent halt, or on the camp itself.
+  mapSelection = null;
+  const lastId = (state.routeLog||[])[(state.routeLog||[]).length-1];
+  const lastI = lastId ? STATIONS.findIndex(st => st.id === lastId) : -1;
+  if (lastI >= 0 && state.visited.has(lastI)) mapSelection = { kind:'station', i:lastI };
+  else mapSelection = { kind:'camp', i:-1, d:0 };
   drawMap();
+  renderMapInfo();
   $('mapOverlay').classList.add('open');
 }
 function closeMap(){
@@ -7749,6 +7783,7 @@ function savePayload(){
     manna:state.manna, waterskin:state.waterskin, campWater:state.campWater,
     silver:state.silver, wood:state.wood, stone:state.stone, sick:state.sick, rot:state.rot, calf:state.calf,
     defenseStore:state.defenseStore, areaHarvest:state.areaHarvest, campSites:state.campSites,
+    stationVisits:state.stationVisits,
     gateBand:state.gateBand, harvestMod:state.harvestMod,
     armyCasualties:state.armyCasualties, foeCamp:state.foeCamp, foesDefeated:state.foesDefeated,
     raiderCamp:state.raiderCamp, pendingSiegeRaid:!!state.pendingSiegeRaid,
@@ -7922,6 +7957,7 @@ function applySaveData(data){
   state.stationIndex = clamp(data.stationIndex ?? 0, 0, STATIONS.length);
   state.visited = new Set(data.visited || []);
   state.routeLog = Array.isArray(data.routeLog) ? data.routeLog.filter(x => typeof x === 'string') : [];
+  state.stationVisits = (data.stationVisits && typeof data.stationVisits === 'object') ? data.stationVisits : {};
   state.player = { x:data.player?.x ?? CAMP.x, y:data.player?.y ?? CAMP.y, tx:null, ty:null, moving:false };
   // Older saves may hold Moses inside the blocked tabernacle footprint; move
   // him out to the nearest free tile so he can walk again.
@@ -10448,17 +10484,84 @@ function buildMapLegend(){
   mapLegendBuilt = true;
 }
 
+/* The journey map is drawn as a raised relief chart. The location map's
+   terrain codes become isometric cells at a regional scale — one cell is
+   100 metres — with the sea lying low and hills and mountains standing
+   proud of the plain. Every visited halt and pitched camp is pinned to the
+   chart; tap one and the card beneath tells its story: the scripture, what
+   happened there, the blessing received and when the camp reached it. */
+const ISO_ELEV = { S:0, s:.55, B:1.9, D:2.6, K:3.1, C:2.4, G:2.8, O:2.2, H:5.6, M:8.6 };
+const ISO_WATER = .8;                 // codes at or below this depth sit at sea level
+const BLESSING_NAMES = { faith:'Faith', health:'Strength', stamina:'Vigour', hydration:'Water', warmth:'Warmth', manna:'Manna', campWater:'Camp water' };
+let mapHotspots = [];                 // {x,y,r,kind,i,d} tap targets, rebuilt each draw
+let mapSelection = null;              // {kind:'station',i} or {kind:'camp',d}
+
+function isoHash(a,b){
+  let h = (a*73856093) ^ (b*19349663);
+  h = Math.imul(h ^ (h>>>13), 0x45d9f3b); h ^= h>>>16;
+  return (h>>>0)/4294967296;
+}
+function shadeMix(hex, t){            // t<0 darkens, t>0 lightens a #rrggbb colour
+  const n = parseInt(hex.slice(1),16);
+  let r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  if (t > 0){ r += (255-r)*t; g += (255-g)*t; b += (255-b)*t; }
+  else { r *= 1+t; g *= 1+t; b *= 1+t; }
+  return `rgb(${r|0},${g|0},${b|0})`;
+}
+function isoVisitText(d){
+  if (!d) return 'an earlier halt';
+  return `Year ${yearOfMonth(d)} · ${monthName(d)} · day ${dayOfMonth(d)}`;
+}
+/* Names are laid around their pins so nothing overlaps: each candidate spot
+   is measured against the labels and markers already placed, and the first
+   clear one wins. block() reserves space for a pin or dot itself. */
+function isoLabelPlacer(mg){
+  const placed = [];
+  const hits = (rx, ry, w, h) => placed.some(r => rx < r.x2 && r.x1 < rx+w && ry < r.y2 && r.y1 < ry+h);
+  return {
+    block(x, y, w, h){ placed.push({ x1:x, y1:y, x2:x+w, y2:y+h }); },
+    place(x, y, text, bold){
+      mg.font = (bold ? '600 9.5px' : '600 9px') + ' Cinzel, Georgia, serif';
+      const w = mg.measureText(text).width + 4, h = 11;
+      const tries = [
+        { dx:  7, dy: -15, al: 'left'  }, { dx:  7, dy:  1, al: 'left'  },
+        { dx: -7, dy: -15, al: 'right' }, { dx: -7, dy:  1, al: 'right' },
+        { dx:  0, dy: -23, al: 'center'}, { dx:  0, dy:  7, al: 'center'},
+        { dx:  0, dy: -34, al: 'center'}
+      ];
+      for (const t of tries){
+        const rx = t.al === 'left' ? x+t.dx : t.al === 'right' ? x+t.dx-w : x-w/2;
+        const ry = y+t.dy-h+3;
+        if (hits(rx, ry, w, h)) continue;
+        placed.push({ x1:rx, y1:ry, x2:rx+w, y2:ry+h });
+        mg.textAlign = t.al;
+        mg.fillText(text, x+t.dx, y+t.dy);
+        return true;
+      }
+      return false;
+    }
+  };
+}
+function isoCellElev(ax, ay){
+  const cx = Math.floor(ax/GEO_CELL), cz = Math.floor(ay/GEO_CELL);
+  if (cx<0 || cz<0 || cx>=GEO_CELLS || cz>=GEO_CELLS) return 0;
+  return ISO_ELEV[GEO_GRID[cz]?.[cx]] ?? ISO_ELEV.D;
+}
+
 function drawMap(){
   const c = $('mapCanvas');
   const mg = c.getContext('2d');
   const mw = c.width, mh = c.height;
   mg.clearRect(0,0,mw,mh);
   buildMapLegend();
+  mapHotspots = [];
 
   // Parchment ground.
   const bg = mg.createLinearGradient(0,0,0,mh);
   bg.addColorStop(0,'#d8bd8a'); bg.addColorStop(1,'#b9955e');
   mg.fillStyle = bg; mg.fillRect(0,0,mw,mh);
+  mg.fillStyle = 'rgba(120,80,40,.07)';
+  for (let i=0;i<520;i++) mg.fillRect((i*97)%mw, (i*53)%mh, 1.3, 1.3);
 
   if (!GEO_GRID.length){
     // No location map: fall back to the explored window mosaic.
@@ -10476,166 +10579,298 @@ function drawMap(){
     return;
   }
 
-  const T = GEO_TILES;
-  const scale = Math.min((mw-52)/T, (mh-44)/T);
-  const ox = (mw - T*scale)/2, oy = (mh - T*scale)/2;
-  const mx = ax => ox + ax*scale, my = ay => oy + ay*scale;
+  // The charted window: every named halt, the camp and Moses, padded.
   const absOf = (v, w) => v + w*GSIZE;   // window-local -> absolute tiles
+  const campAX = absOf(CAMP.x, windowGX), campAY = absOf(CAMP.y, windowGZ);
+  const mAX = absOf(state.player.x, windowGX), mAY = absOf(state.player.y, windowGZ);
+  let ax0 = Math.min(campAX, mAX), ax1 = Math.max(campAX, mAX);
+  let ay0 = Math.min(campAY, mAY), ay1 = Math.max(campAY, mAY);
+  STATIONS.forEach(st => {
+    ax0 = Math.min(ax0, st.ax); ax1 = Math.max(ax1, st.ax);
+    ay0 = Math.min(ay0, st.ay); ay1 = Math.max(ay1, st.ay);
+  });
+  ax0 -= 26; ax1 += 26; ay0 -= 26; ay1 += 26;
 
-  // The geography itself, cell by cell, in the legend colours.
-  const cellPx = GEO_CELL*scale;
-  for (let cz=0;cz<GEO_CELLS;cz++) for (let cx=0;cx<GEO_CELLS;cx++){
-    const code = GEO_GRID[cz][cx], L = GEO.legend[code] || GEO.legend.D;
-    mg.fillStyle = L.color;
-    mg.globalAlpha = geoIsWater(code) ? .92 : .8;
-    mg.fillRect(mx(cx*GEO_CELL), my(cz*GEO_CELL), cellPx+.6, cellPx+.6);
+  const MAXE = Math.max(...Object.values(ISO_ELEV));
+  const diffMin = ax0 - ay1, diffMax = ax1 - ay0;      // (ax-ay) across the corners
+  const sumMin = ax0 + ay0, sumMax = ax1 + ay1;        // (ax+ay)
+  const A = Math.min((mw-76)/(diffMax-diffMin), (mh-96)/((sumMax-sumMin)*.5 + MAXE*.55));
+  const Z = A*.55;                                     // screen rise per elevation step
+  const contentH = (sumMax-sumMin)*.5*A + MAXE*Z;
+  const ox = (mw - (diffMax-diffMin)*A)/2 + 6;
+  const oy = (mh - contentH)/2 + MAXE*Z + 26;
+  const pt = (ax, ay, e=0) => ({ x: ox + ((ax-ay) - diffMin)*A, y: oy + ((ax+ay) - sumMin)*A*.5 - e*Z });
+  const labelNb = isoLabelPlacer(mg);
+  // Moses' dot is known before the labels are laid: reserve its place.
+  {
+    const mq = pt(mAX, mAY, isoCellElev(mAX, mAY));
+    labelNb.block(mq.x-4, mq.y-8, 8, 12);
   }
-  mg.globalAlpha = 1;
 
-  // Hand-drawn textures: peaks, hill hatching, dune ripples, scrub, palms.
-  for (let cz=0;cz<GEO_CELLS;cz++) for (let cx=0;cx<GEO_CELLS;cx++){
-    const code = GEO_GRID[cz][cx];
-    const x = mx(cx*GEO_CELL), y = my(cz*GEO_CELL), s = cellPx;
-    if (code === 'M' && (cx*3+cz*19)%4 === 0){
-      mg.fillStyle = 'rgba(48,34,56,.5)';
-      mg.beginPath(); mg.moveTo(x+s*.5,y+s*.2); mg.lineTo(x+s*.85,y+s*.75); mg.lineTo(x+s*.15,y+s*.75); mg.closePath(); mg.fill();
-    } else if (code === 'H' && (cx*5+cz*17)%6 === 0){
-      mg.strokeStyle = 'rgba(96,64,34,.4)'; mg.lineWidth = 1;
-      mg.beginPath(); mg.moveTo(x+s*.2,y+s*.6); mg.lineTo(x+s*.7,y+s*.45); mg.stroke();
-    } else if (code === 'K' && (cx*11+cz*5)%4 === 0){
-      mg.strokeStyle = 'rgba(140,100,44,.45)'; mg.lineWidth = 1;
-      mg.beginPath(); mg.moveTo(x+s*.1,y+s*.65); mg.quadraticCurveTo(x+s*.5,y+s*.3,x+s*.9,y+s*.65); mg.stroke();
-    } else if (code === 'C' && (cx*7+cz*13)%5 === 0){
-      mg.fillStyle = 'rgba(90,70,28,.4)';
-      mg.fillRect(x+s*.35,y+s*.4,s*.3,s*.28);
-    } else if (code === 'O'){
-      mg.fillStyle = '#3c6a2c';
-      mg.beginPath(); mg.arc(x+s*.5,y+s*.5,s*.3,0,6.28); mg.fill();
-    } else if (code === 'G' && (cx*9+cz*7)%7 === 0){
-      mg.strokeStyle = 'rgba(70,110,44,.5)'; mg.lineWidth = 1;
-      mg.beginPath(); mg.moveTo(x+s*.5,y+s*.65); mg.lineTo(x+s*.5,y+s*.35); mg.moveTo(x+s*.35,y+s*.55); mg.lineTo(x+s*.3,y+s*.35); mg.moveTo(x+s*.65,y+s*.55); mg.lineTo(x+s*.7,y+s*.35); mg.stroke();
+  const elevAt = (cx, cz) => {
+    if (cx<0 || cz<0 || cx>=GEO_CELLS || cz>=GEO_CELLS) return 0;
+    return ISO_ELEV[GEO_GRID[cz][cx]] ?? ISO_ELEV.D;
+  };
+  const cx0 = Math.max(0, Math.floor(ax0/GEO_CELL)), cx1 = Math.min(GEO_CELLS-1, Math.ceil(ax1/GEO_CELL));
+  const cz0 = Math.max(0, Math.floor(ay0/GEO_CELL)), cz1 = Math.min(GEO_CELLS-1, Math.ceil(ay1/GEO_CELL));
+
+  // The geography, cell by cell: a raised diamond per 100 m square, painted
+  // back to front so the sides stack into cliffs at every shore and scarp.
+  for (let d = cx0+cz0; d <= cx1+cz1; d++){
+    for (let cx = Math.max(cx0, d-cz1); cx <= Math.min(cx1, d-cz0); cx++){
+      const cz = d - cx;
+      const code = GEO_GRID[cz][cx], L = GEO.legend[code] || GEO.legend.D;
+      const e = elevAt(cx, cz);
+      const a0 = cx*GEO_CELL, b0 = cz*GEO_CELL;
+      const pN = pt(a0,b0,e), pE = pt(a0+GEO_CELL,b0,e), pS = pt(a0+GEO_CELL,b0+GEO_CELL,e), pW = pt(a0,b0+GEO_CELL,e);
+      mg.fillStyle = e <= ISO_WATER ? L.color : shadeMix(L.color, (isoHash(cx,cz)-.5)*.14);
+      mg.beginPath();
+      mg.moveTo(pN.x,pN.y); mg.lineTo(pE.x,pE.y); mg.lineTo(pS.x,pS.y); mg.lineTo(pW.x,pW.y);
+      mg.closePath(); mg.fill();
+      // The two faces the viewer sees: where this cell stands higher than
+      // its seaward neighbours, a stepped cliff falls away beneath it.
+      const eE = elevAt(cx+1,cz), eS = elevAt(cx,cz+1);
+      const dl = Math.max(0, e-eE)*Z, dr = Math.max(0, e-eS)*Z;
+      if (dl > .3){
+        mg.fillStyle = shadeMix(L.color, -.34);
+        mg.beginPath();
+        mg.moveTo(pE.x,pE.y); mg.lineTo(pS.x,pS.y); mg.lineTo(pS.x,pS.y+dl); mg.lineTo(pE.x,pE.y+dl);
+        mg.closePath(); mg.fill();
+      }
+      if (dr > .3){
+        mg.fillStyle = shadeMix(L.color, -.46);
+        mg.beginPath();
+        mg.moveTo(pS.x,pS.y); mg.lineTo(pW.x,pW.y); mg.lineTo(pW.x,pW.y+dr); mg.lineTo(pS.x,pS.y+dr);
+        mg.closePath(); mg.fill();
+      }
+      // A few hand-cut glyphs, kept sparse at this scale.
+      const h = isoHash(cx*3+1, cz*5+2);
+      const mid = pt(a0+GEO_CELL/2, b0+GEO_CELL/2, e);
+      const s = GEO_CELL*A;
+      if (code === 'M' && h < .55){
+        mg.fillStyle = 'rgba(44,30,50,.6)';
+        mg.beginPath();
+        mg.moveTo(mid.x, mid.y-s*.24); mg.lineTo(mid.x+s*.2, mid.y+s*.12); mg.lineTo(mid.x-s*.2, mid.y+s*.12);
+        mg.closePath(); mg.fill();
+      } else if (code === 'H' && h < .4){
+        mg.strokeStyle = 'rgba(90,58,30,.4)'; mg.lineWidth = 1;
+        mg.beginPath(); mg.arc(mid.x, mid.y+s*.08, s*.14, Math.PI*1.05, Math.PI*1.95); mg.stroke();
+      } else if (code === 'K' && h < .36){
+        mg.strokeStyle = 'rgba(150,112,50,.45)'; mg.lineWidth = 1;
+        mg.beginPath(); mg.moveTo(mid.x-s*.22, mid.y+s*.1); mg.quadraticCurveTo(mid.x, mid.y-s*.12, mid.x+s*.22, mid.y+s*.1); mg.stroke();
+      } else if (code === 'O'){
+        mg.fillStyle = '#33622a';
+        mg.beginPath(); mg.arc(mid.x-s*.08, mid.y, s*.09, 0, 6.28); mg.arc(mid.x+s*.11, mid.y+s*.05, s*.07, 0, 6.28); mg.fill();
+      }
     }
   }
 
-  // Parchment grain and faint supergrid lines.
-  mg.fillStyle = 'rgba(120,80,40,.07)';
-  for (let i=0;i<700;i++) mg.fillRect((i*97)%mw, (i*53)%mh, 1.3, 1.3);
-  mg.strokeStyle = 'rgba(60,40,20,.10)'; mg.lineWidth = 1;
-  for (let t=0;t<=T;t+=GSIZE){
-    mg.beginPath(); mg.moveTo(mx(t),oy); mg.lineTo(mx(t),oy+T*scale); mg.stroke();
-    mg.beginPath(); mg.moveTo(ox,my(t)); mg.lineTo(ox+T*scale,my(t)); mg.stroke();
+  // The lands the journey has touched keep a faint candle of gold; the rest
+  // of the chart fades into shadow — what Israel has not walked, it does not
+  // know. The known circle grows with every halt and pitched camp.
+  const anchors = [];
+  STATIONS.forEach((st,i) => { if (state.visited.has(i)) anchors.push([st.ax, st.ay]); });
+  (state.campSites||[]).forEach(cs => anchors.push([absOf(cs.x, windowGX), absOf(cs.y, windowGZ)]));
+  anchors.push([campAX, campAY], [mAX, mAY]);
+  const cellAnchorDist = (a0, b0) => {
+    let best = 1e9;
+    for (const [axp, ayp] of anchors){
+      const d = Math.hypot(axp-a0, ayp-b0);
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  const smoothstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v-a)/(b-a))); return t*t*(3-2*t); };
+  for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++){
+    const a0 = cx*GEO_CELL, b0 = cz*GEO_CELL;
+    const d = cellAnchorDist(a0+GEO_CELL/2, b0+GEO_CELL/2);
+    if (d > 40) continue;
+    const e = elevAt(cx,cz);
+    const pN = pt(a0,b0,e), pE = pt(a0+GEO_CELL,b0,e), pS = pt(a0+GEO_CELL,b0+GEO_CELL,e), pW = pt(a0,b0+GEO_CELL,e);
+    mg.beginPath(); mg.moveTo(pN.x,pN.y); mg.lineTo(pE.x,pE.y); mg.lineTo(pS.x,pS.y); mg.lineTo(pW.x,pW.y); mg.closePath();
+    if (d < 7){
+      mg.fillStyle = 'rgba(232,184,74,.09)'; mg.fill();
+    } else {
+      const veil = smoothstep(20, 38, d)*.44;
+      if (veil > .02){ mg.fillStyle = `rgba(20,12,6,${veil.toFixed(3)})`; mg.fill(); }
+    }
   }
-
-  // Wilderness the journey has not laid eyes on stays under a light fog.
-  for (let gz2=0;gz2<GRID_N;gz2++) for (let gx2=0;gx2<GRID_N;gx2++){
-    if (state.gridSeen.has(gx2+','+gz2)) continue;
-    mg.fillStyle = 'rgba(24,16,10,.32)';
-    mg.fillRect(mx(gx2*GSIZE), my(gz2*GSIZE), GSIZE*scale+.6, GSIZE*scale+.6);
-  }
-
-  // The ground Moses has actually walked glows faintly gold.
-  mg.fillStyle = 'rgba(232,184,74,.20)';
-  state.explored.forEach(k => {
-    const x = Math.floor(k/1000), y = k - x*1000;
-    mg.fillRect(mx(absOf(x, windowGX)), my(absOf(y, windowGZ)), Math.max(1,scale)+.4, Math.max(1,scale)+.4);
-  });
-
-  // Outline the window of grids that is currently loaded.
-  mg.setLineDash([5,4]);
-  mg.strokeStyle = 'rgba(232,184,74,.55)'; mg.lineWidth = 1.5;
-  mg.strokeRect(mx(windowGX*GSIZE), my(windowGZ*GSIZE), WIN*scale, WIN*scale);
-  mg.setLineDash([]);
 
   // Journey line: dotted legs through every visited halt, then the open leg
-  // toward where the pillar now stands.
+  // toward where the pillar now stands, hugging the relief.
   const routeStations = (state.routeLog||[]).map(id => STATIONS.findIndex(st => st.id === id)).filter(i => i >= 0);
-  mg.strokeStyle = 'rgba(58,36,16,.5)';
-  mg.lineWidth = 1.5; mg.setLineDash([4,4]);
+  mg.strokeStyle = 'rgba(46,28,14,.55)';
+  mg.lineWidth = 1.7; mg.setLineDash([4,3.5]);
   mg.beginPath();
-  routeStations.forEach((i,k) => k ? mg.lineTo(mx(STATIONS[i].ax),my(STATIONS[i].ay)) : mg.moveTo(mx(STATIONS[i].ax),my(STATIONS[i].ay)));
+  routeStations.forEach((i,k) => {
+    const st = STATIONS[i], q = pt(st.ax, st.ay, isoCellElev(st.ax, st.ay));
+    k ? mg.lineTo(q.x,q.y) : mg.moveTo(q.x,q.y);
+  });
   const dest = currentStation();
   if (dest){
     const fromSt = routeStations.length ? STATIONS[routeStations[routeStations.length-1]] : null;
-    mg.moveTo(fromSt ? mx(fromSt.ax) : mx(absOf(CAMP.x, windowGX)), fromSt ? my(fromSt.ay) : my(absOf(CAMP.y, windowGZ)));
-    mg.lineTo(mx(dest.ax),my(dest.ay));
+    const fx = fromSt ? fromSt.ax : campAX, fy = fromSt ? fromSt.ay : campAY;
+    const qs = pt(fx, fy, isoCellElev(fx, fy)), qd = pt(dest.ax, dest.ay, isoCellElev(dest.ax, dest.ay));
+    mg.moveTo(qs.x,qs.y); mg.lineTo(qd.x,qd.y);
   }
   mg.stroke(); mg.setLineDash([]);
 
-  // Camps pitched along the journey: a tent glyph on every site, the live
-  // camp crowned with a label.
-  const tent = (ax, ay) => {
-    const x = mx(ax), y = my(ay);
-    mg.fillStyle = '#cfb98d';
-    mg.beginPath(); mg.moveTo(x-5.5,y+3.5); mg.lineTo(x,y-4.5); mg.lineTo(x+5.5,y+3.5); mg.closePath(); mg.fill();
-    mg.strokeStyle = 'rgba(42,26,16,.85)'; mg.lineWidth = 1.3; mg.stroke();
+  // Camps pitched along the journey: a tent on every site; the live camp carries its name.
+  const tentAt = (axq, ayq) => {
+    const q = pt(axq, ayq, isoCellElev(axq, ayq));
+    mg.fillStyle = 'rgba(20,10,4,.22)';
+    mg.beginPath(); mg.ellipse(q.x,q.y+1,4.5,2.1,0,0,6.28); mg.fill();
+    mg.fillStyle = '#cfb98d'; mg.strokeStyle = 'rgba(42,26,16,.85)'; mg.lineWidth = 1.2;
+    mg.beginPath(); mg.moveTo(q.x-4.5,q.y+2.5); mg.lineTo(q.x,q.y-4.2); mg.lineTo(q.x+4.5,q.y+2.5); mg.closePath();
+    mg.fill(); mg.stroke();
+    return q;
   };
-  (state.campSites||[]).forEach(cs => tent(absOf(cs.x, windowGX), absOf(cs.y, windowGZ)));
-  tent(absOf(CAMP.x, windowGX), absOf(CAMP.y, windowGZ));
+  (state.campSites||[]).forEach((cs,k) => {
+    const axq = absOf(cs.x, windowGX), ayq = absOf(cs.y, windowGZ);
+    const q = tentAt(axq, ayq);
+    mapHotspots.push({ x:q.x, y:q.y-4, r:16, kind:'camp', i:k, d:cs.d });
+  });
   {
-    const cx2 = mx(absOf(CAMP.x, windowGX)), cy2 = my(absOf(CAMP.y, windowGZ));
-    mg.fillStyle = '#f8ecd2'; mg.font = '600 10px Cinzel, Georgia, serif'; mg.textAlign = 'center';
-    mg.fillText('Camp', cx2, cy2-8);
+    const q = tentAt(campAX, campAY);
+    mapHotspots.push({ x:q.x, y:q.y-4, r:18, kind:'camp', i:-1, d:0 });
+    mg.fillStyle = '#332112';
+    labelNb.place(q.x, q.y-9, 'Camp', false);
   }
 
-  // Stations: the visited halts and the living pillar; the rest keep quiet.
+  // Stations: pins over every visited halt and the living pillar; the rest keep quiet.
   STATIONS.forEach((st,i) => {
     const visited = state.visited.has(i);
     const active = state.stationIndex === i;
     if (!visited && !active) return;
-    const x = mx(st.ax), y = my(st.ay);
-    mg.fillStyle = visited ? '#9dbb74' : '#e8b84a';
-    mg.beginPath(); mg.arc(x,y,active?5:3.5,0,6.28); mg.fill();
+    const q = pt(st.ax, st.ay, isoCellElev(st.ax, st.ay));
     if (active){
-      mg.strokeStyle = 'rgba(232,184,74,.55)';
-      mg.lineWidth = 2;
-      mg.beginPath(); mg.arc(x,y,9,0,6.28); mg.stroke();
+      mg.strokeStyle = 'rgba(232,184,74,.6)'; mg.lineWidth = 1.8;
+      mg.beginPath(); mg.ellipse(q.x,q.y,12,5.6,0,0,6.28); mg.stroke();
     }
-    mg.font = '600 9px Cinzel, Georgia, serif';
-    mg.textAlign = 'left';
+    mg.fillStyle = 'rgba(20,10,4,.25)';
+    mg.beginPath(); mg.ellipse(q.x,q.y,4.5,2,0,0,6.28); mg.fill();
+    mg.strokeStyle = 'rgba(24,14,8,.85)'; mg.lineWidth = 1.2;
+    mg.beginPath(); mg.moveTo(q.x,q.y); mg.lineTo(q.x,q.y-9); mg.stroke();
+    mg.beginPath(); mg.arc(q.x,q.y-11.5, visited ? 3.6 : 4.6, 0, 6.28);
+    mg.fillStyle = active ? '#e8b84a' : '#9dbb74'; mg.fill(); mg.stroke();
     mg.fillStyle = '#332112';
-    mg.fillText(st.name, x+7, y+3);
+    labelNb.block(q.x-2.5, q.y-15, 5, 17);
+    labelNb.place(q.x, q.y-13, st.name, true);
+    mapHotspots.push({ x:q.x, y:q.y-9, r:20, kind:'station', i });
+    if (mapSelection && mapSelection.kind === 'station' && mapSelection.i === i){
+      mg.strokeStyle = '#f2cc6b'; mg.lineWidth = 2.2;
+      mg.beginPath(); mg.ellipse(q.x,q.y,16,7.4,0,0,6.28); mg.stroke();
+    }
   });
+  if (mapSelection && mapSelection.kind === 'camp'){
+    const cs = mapSelection.i >= 0 ? (state.campSites||[])[mapSelection.i] : null;
+    const qx = cs ? absOf(cs.x, windowGX) : campAX, qy = cs ? absOf(cs.y, windowGZ) : campAY;
+    const q = pt(qx, qy, isoCellElev(qx, qy));
+    mg.strokeStyle = '#f2cc6b'; mg.lineWidth = 2.2;
+    mg.beginPath(); mg.ellipse(q.x,q.y,14,6.6,0,0,6.28); mg.stroke();
+  }
 
   // Moses.
-  const px = mx(absOf(state.player.x, windowGX)), py = my(absOf(state.player.y, windowGZ));
-  mg.fillStyle = '#f6e9d0';
-  mg.beginPath(); mg.arc(px,py,4,0,6.28); mg.fill();
-  mg.strokeStyle = '#2a1a10'; mg.lineWidth = 1.6; mg.stroke();
-  mg.fillStyle = '#2a1a10';
-  mg.font = '600 9px Cinzel, Georgia, serif';
-  mg.textAlign = 'center';
-  mg.fillText('Moses', px, py-8);
+  {
+    const q = pt(mAX, mAY, isoCellElev(mAX, mAY));
+    mg.fillStyle = '#f6e9d0';
+    mg.beginPath(); mg.arc(q.x,q.y,3.8,0,6.28); mg.fill();
+    mg.strokeStyle = '#2a1a10'; mg.lineWidth = 1.5; mg.stroke();
+    mg.fillStyle = '#2a1a10';
+    labelNb.place(q.x, q.y-8, 'Moses', false);
+  }
 
-  // Compass rose.
-  mg.strokeStyle = 'rgba(60,40,20,.45)';
-  mg.fillStyle = 'rgba(60,40,20,.65)';
-  mg.lineWidth = 1;
-  mg.beginPath(); mg.arc(mw-40,42,18,0,6.28); mg.stroke();
-  mg.beginPath(); mg.moveTo(mw-40,20); mg.lineTo(mw-35,42); mg.lineTo(mw-40,37); mg.lineTo(mw-45,42); mg.closePath(); mg.fill();
-  mg.font = '10px Georgia, serif'; mg.textAlign = 'center';
-  mg.fillText('N', mw-40, 17);
+  // Compass: north runs up the right-hand diagonal of the chart.
+  const nAng = Math.atan2(-.5*A, A) + Math.PI/2;
+  mg.save();
+  mg.translate(mw-44, 46);
+  mg.rotate(nAng);
+  mg.strokeStyle = 'rgba(60,40,20,.5)'; mg.fillStyle = 'rgba(60,40,20,.7)'; mg.lineWidth = 1;
+  mg.beginPath(); mg.arc(0,0,15,0,6.28); mg.stroke();
+  mg.beginPath(); mg.moveTo(0,-13); mg.lineTo(4.5,0); mg.lineTo(0,-5); mg.lineTo(-4.5,0); mg.closePath(); mg.fill();
+  mg.restore();
+  // 'N' rides the tip of the needle: north climbs the chart's right diagonal.
+  mg.font = '9px Georgia, serif'; mg.textAlign = 'center'; mg.fillStyle = 'rgba(60,40,20,.8)';
+  mg.fillText('N', mw-44 + Math.cos(nAng - Math.PI/2)*21, 46 + Math.sin(nAng - Math.PI/2)*21 + 3);
 
-  // True scale, bottom-left.
-  const barTiles = 1000 / GEO_M_PER_TILE, barPx = barTiles*scale;
+  // True scale, bottom-left: one chart cell is a hundred metres.
+  const barPx = 40*A;   // 1000 m / 25 m per tile
   mg.fillStyle = 'rgba(42,26,16,.8)';
-  mg.fillRect(16, mh-22, barPx, 4);
+  mg.fillRect(16, mh-24, barPx, 4);
   mg.fillStyle = 'rgba(42,26,16,.85)';
   mg.font = '10px Cinzel, Georgia, serif'; mg.textAlign = 'left';
-  mg.fillText('1 km', 16, mh-28);
+  mg.fillText('1 km · one cell = 100 m', 16, mh-30);
   mg.textAlign = 'right';
-  mg.fillText(`1 tile = ${GEO_M_PER_TILE} m · the wilderness is ${fmtDist(T)} across`, mw-52, mh-16);
+  mg.fillText(`the charted lands run ${fmtDist(ax1-ax0)} by ${fmtDist(ay1-ay0)}`, mw-52, mh-16);
 }
+
+/* Tap a pin: the card beneath the chart retells that place's story. */
+function renderMapInfo(){
+  const box = $('mapInfo');
+  if (!box) return;
+  if (!mapSelection){
+    box.innerHTML = `<span class="mi-hint">${state.visited.size ? `Tap a visited station or the camp — ${state.visited.size} of ${STATIONS.length} stations reached.` : 'Follow the pillar to the first station; its story will gather here.'}</span>`;
+    return;
+  }
+  if (mapSelection.kind === 'station'){
+    const i = mapSelection.i, st = STATIONS[i];
+    if (!st){ mapSelection = null; return renderMapInfo(); }
+    const active = state.stationIndex === i;
+    const halt = (state.routeLog||[]).indexOf(st.id);
+    const when = isoVisitText((state.stationVisits||{})[st.id]?.d);
+    const chips = st.blessing
+      ? Object.entries(st.blessing).map(([k,v]) => `<span class="mi-chip"><b>${BLESSING_NAMES[k]||k}</b> +${v}</span>`).join('')
+      : '';
+    box.innerHTML =
+      `<div class="mi-kicker">${st.scripture}${halt >= 0 ? ` · halt ${halt+1} of the journey` : ''}</div>` +
+      `<h4>${st.name}</h4>` +
+      `<div class="mi-title">${st.title}</div>` +
+      `<p>${st.text}</p>` +
+      (st.trial ? `<p class="mi-trial">The trial: ${st.trial}</p>` : '') +
+      (chips ? `<div class="mi-chips">${chips}</div>` : '') +
+      `<div class="mi-visit">${active ? 'The pillar of cloud stands here now' : `Reached · ${when}`}</div>`;
+  } else {
+    const souls = TRIBES.reduce((s,t) => s + ((state.tribeStats[t.name]||{}).population || t.population), 0);
+    const flocks = totalLivestock();
+    const past = mapSelection.i >= 0;
+    box.innerHTML =
+      `<div class="mi-kicker">A halt of Israel${past ? ' · earlier camp' : ''}</div>` +
+      `<h4>${past ? 'An earlier camp' : 'The camp of the Twelve Tribes'}</h4>` +
+      `<p>The tents stand pitched, the flocks penned, the watch set from the towers. From here the pillar leads the people on.</p>` +
+      `<div class="mi-chips"><span class="mi-chip"><b>Souls</b> ${souls.toLocaleString()}</span>` +
+      `<span class="mi-chip"><b>Flocks</b> ${Math.round(flocks).toLocaleString()}</span>` +
+      `<span class="mi-chip"><b>Manna</b> ${Math.floor(state.manna)}</span>` +
+      `<span class="mi-chip"><b>Water</b> ${Math.round(state.campWater)}</span></div>` +
+      `<div class="mi-visit">${past ? `Pitched · ${isoVisitText(mapSelection.d)}` : 'The camp rests here now'}</div>`;
+  }
+}
+
+$('mapCanvas').addEventListener('click', e => {
+  const c = $('mapCanvas'), r = c.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (c.width/Math.max(1, r.width));
+  const y = (e.clientY - r.top) * (c.height/Math.max(1, r.height));
+  let best = null, bd = 1e9;
+  for (const h of mapHotspots){
+    const d = Math.hypot(h.x-x, h.y-y);
+    if (d < h.r+6 && d < bd){ bd = d; best = h; }
+  }
+  if (!best) return;
+  mapSelection = { kind: best.kind, i: best.i, d: best.d };
+  renderMapInfo();
+  playSfx('click', .12);
+  drawMap();
+});
 
 /* ------------------------------ input -------------------------------- */
 
 /* ---- The stage menu -------------------------------------------------------
-   The leadership of Moses runs in five stages, and the footer menu changes
-   with them so it always offers what the moment asks and nothing else:
+   The leadership of Moses runs in five stages, and the footer menu keeps
+   all five within reach, after the war panel's two faces:
      1. Journey — walk as Moses, follow the pillar to the next station
      2. Camp — manage the camp: tents, watch towers, sentry posts
      3. Judge — hear the people's hard cases at the gate
-     4. Battle — a foe of Israel stands at hand (appears only then)
-     5. Defend — raiders are in the camp (appears only then) */
+     4. Attack — march on a foe of Israel camped near the way
+     5. Defend — set the watch and repel the raiders */
 function setStage(stage){
   if (state.mode !== 'playing') return;
   playSfx('click', 0.15);
@@ -10647,16 +10882,24 @@ function setStage(stage){
   } else if (stage === 'judge'){
     openGateCourt();
   } else if (stage === 'battle'){
-    openBattle();
+    if (state.foeCamp){
+      openBattle();
+    } else {
+      say('No foe of Israel is camped near the way. When one marches out, Attack lights the road to it.');
+    }
   } else if (stage === 'raid'){
-    openRaidDefense(raiders[0]);
+    if (raiders.length){
+      openRaidDefense(raiders[0]);
+    } else {
+      say('The camp is quiet — no raiders among the tents. Build watch towers and sentry posts from Camp.');
+    }
   }
   updateStageMenu();
 }
 
 /* Which stage the moment calls for: the walk stage is lit while Moses simply
-   walks; the camp stage glows while the camp panel is open; battle and
-   defend light up urgently whenever their moment comes. */
+   walks; the camp stage glows while the camp panel is open; attack and
+   defend stand ready always and burn urgent when their moment comes. */
 function currentStage(){
   if (raiders.length) return 'raid';
   if (state.foeCamp && dist(state.player, state.foeCamp) < 10) return 'battle';
@@ -10669,15 +10912,12 @@ function updateStageMenu(){
   const menu = $('stageMenu');
   if (!menu) return;
   const battleBtn = $('stageBattle'), raidBtn = $('stageRaid');
-  // Battle appears when a foe of Israel marches on the camp; defend when
-  // raiders are actually among the tents. The rest of the time the row
-  // keeps its simple three stages.
-  if (battleBtn) battleBtn.hidden = !state.foeCamp;
-  if (raidBtn) raidBtn.hidden = !raiders.length;
+  // Attack and Defend keep their places in the row; they burn urgent when a
+  // foe is at hand or raiders are among the tents.
   const stage = currentStage();
   menu.querySelectorAll('.stage-btn').forEach(b => {
     b.classList.toggle('on', b.dataset.stage === stage);
-    b.classList.toggle('urgent', (b.dataset.stage === 'battle' && !b.hidden) || (b.dataset.stage === 'raid' && !b.hidden));
+    b.classList.toggle('urgent', (b.dataset.stage === 'battle' && !!state.foeCamp) || (b.dataset.stage === 'raid' && raiders.length > 0));
   });
 }
 
