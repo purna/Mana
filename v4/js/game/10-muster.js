@@ -1,0 +1,714 @@
+
+let musterCopyFrom = null;
+let musterView = 'overview'; // 'overview' or a tribe name
+
+function renderRoleMuster(){
+  const totals = laborTotals();
+  const yields = laborYields(totals);
+  const { sabbath, sixth } = musterDayInfo();
+  const totalCap = TRIBES.reduce((sum, t) => sum + tribeCrewCap(t.name), 0);
+  const assigned = LABOR_ROLES.reduce((sum, role) => sum + totals[role.id], 0);
+  const needs = musterNeeds();
+  $('rolesKicker').textContent = `Year ${yearOfMonth()} · Month ${monthName()} · Day ${dayOfMonth()} · morning muster`;
+  $('musterBanner').hidden = !sabbath && !sixth && !musterCopyFrom;
+  $('musterBanner').innerHTML = musterCopyFrom
+    ? `<span>Copying <b>${musterCopyFrom}</b>'s plan — tap Paste on another tribe</span>` +
+      `<button data-paste-idle>Paste onto idle tribes</button><button data-copy-cancel>Done</button>`
+    : sabbath
+      ? `<span>The Sabbath — no manna falls today. Set crews to keep order and guard the camp.</span>`
+      : sixth
+        ? `<span>The sixth day — double manna falls tonight. Set twice the gatherers for the Sabbath table.</span>`
+        : '';
+  // The whole camp's reading — tonight's yields and every need — belongs to
+  // the All tribes overview only; a single tribe's page stays clean.
+  const overview = (musterView || 'overview') === 'overview';
+  $('roleSummary').hidden = !overview;
+  $('roleNeeds').hidden = !overview;
+  if (overview){
+    $('roleSummary').innerHTML =
+      `<span>Crews <b>${assigned}/${totalCap}</b></span>` +
+      `<span>Manna <b>${sabbath ? '—' : `+${yields.manna}`}</b></span>` +
+      `<span>Water <b>+${yields.water}</b></span>` +
+      `<span>Wood <b>+${yields.wood}</b></span>` +
+      `<span>Faith <b>+${yields.faith.toFixed(1)}</b></span>` +
+      `<span>Watch <b>${yields.watch}</b></span>`;
+    $('roleNeeds').innerHTML = needs.map(n =>
+      `<span class="need-chip ${n.met ? 'met' : n.urgent ? 'short' : 'warn'}" title="${n.text}">${n.label} · ${n.text}` +
+      (!n.met && n.crews && !sabbath ? ` — set <b>${n.crews}</b> crews` : '') + `</span>`).join('');
+  }
+
+  const view = musterView || 'overview';
+  const idle = totalCap - assigned;
+  /* Tribes with cases before the judges are flagged in the summary. */
+  const caseCounts = {};
+  for (const o of buildOffenders(9999)) caseCounts[o.tribe] = (caseCounts[o.tribe] || 0) + 1;
+  const caseChip = (name) => caseCounts[name]
+    ? `<span class="ov-cases" title="${caseCounts[name]} case${caseCounts[name] > 1 ? 's' : ''} before the judges — open ${name} to act">${caseCounts[name]}</span>`
+    : '';
+
+  /* ---- Left-hand rail: shown inside a tribe's page, not on the overview ---- */
+  $('musterRail').hidden = view === 'overview';
+  $('musterRail').innerHTML =
+    `<button class="rail-item${view === 'overview' ? ' sel' : ''}" data-muster-nav="overview">` +
+      `<span class="rail-glyph" aria-hidden="true">${SVG(`<path d="M4 5.5h16M4 12h16M4 18.5h16" stroke="${IO}" stroke-width="2" stroke-linecap="round"/>`)}</span>` +
+      `<span class="rail-name"><b>All tribes</b><i>Overview</i></span>` +
+      `<span class="rail-tag">${assigned}/${totalCap}</span>` +
+    `</button>` +
+    TRIBES.map(t => {
+      const cap = tribeCrewCap(t.name);
+      const alloc = state.tribeRoles[t.name] || emptyTribeRoles()[t.name];
+      const used = roleAllocationTotal(alloc);
+      const row = state.tribeStats[t.name] || { population:t.population, unrest:0 };
+      const unrest = Math.round(row.unrest || 0);
+      return `<button class="rail-item${view === t.name ? ' sel' : ''}" data-muster-nav="${t.name}">` +
+        `${tribeBadge(t.name)}` +
+        `<span class="rail-name"><b>${t.name}</b><i>${used}/${cap} crews</i>` +
+          `<i class="unrest-bar" style="--uc:${unrestColor(unrest)}"><u style="width:${unrest}%"></u></i>` +
+        `</span>` +
+        `${caseChip(t.name)}` +
+        `<span class="rail-tag${used < cap ? ' idle' : ''}">${Math.round(used/cap*100)}%</span>` +
+      `</button>`;
+    }).join('');
+
+  /* ---- Detail panel ---- */
+  if (view === 'overview'){
+    const head = `<div class="ov-row ov-head">` +
+      `<div class="ov-who"><span class="head-tribe">Tribe</span></div>` +
+      `<div class="ov-crews"><span class="head-tribe">Crews</span></div>` +
+      `<div class="ov-roles">${LABOR_ROLES.map(role =>
+        `<span class="mini-head" title="${role.label} — ${role.hint}">${role.icon}</span>`).join('')}</div>` +
+      `<div class="ov-act"><span class="head-tribe">Plan</span></div>` +
+    `</div>`;
+    const rows = TRIBES.map(t => {
+      const cap = tribeCrewCap(t.name);
+      const alloc = state.tribeRoles[t.name] || emptyTribeRoles()[t.name];
+      const used = roleAllocationTotal(alloc);
+      const isSource = musterCopyFrom === t.name;
+      const actions = isSource
+        ? `<span class="copy-chip">source</span>`
+        : musterCopyFrom
+          ? `<button class="paste-btn" data-paste-tribe="${t.name}" title="Copy ${musterCopyFrom}'s plan onto ${t.name}">Paste</button>`
+          : `<button class="copy-btn" data-copy-tribe="${t.name}" title="Copy ${t.name}'s plan to another tribe" aria-label="Copy ${t.name}'s plan">⧉</button>`;
+      return `<div class="ov-row${caseCounts[t.name] ? ' has-cases' : ''}" data-muster-nav="${t.name}" role="button" tabindex="0">` +
+        `<div class="ov-who">${tribeBadge(t.name)}<b>${t.name}</b>${caseChip(t.name)}</div>` +
+        `<div class="ov-crews"><b>${used}</b><i>/${cap}</i></div>` +
+        `<div class="ov-roles">${LABOR_ROLES.map(role =>
+          `<span class="ov-cell${role.id === 'guard' && !canAssignRole(t.name, role.id) ? ' muted' : ''}" title="${role.label}">${alloc[role.id] || 0}</span>`).join('')}</div>` +
+        `<div class="ov-act">${actions}</div>` +
+      `</div>`;
+    });
+    const half = Math.ceil(rows.length/2);
+    $('musterDetail').innerHTML =
+      `<div class="ov-list">` +
+        `<div class="ov-col">${head}${rows.slice(0, half).join('')}</div>` +
+        `<div class="ov-col">${head}${rows.slice(half).join('')}</div>` +
+      `</div>`;
+    $('roleHint').textContent = musterCopyFrom
+      ? `Tap Paste on a tribe to stamp ${musterCopyFrom}'s plan onto it, or paste onto all idle tribes at once.`
+      : `This is the whole muster at a glance. Tap a tribe to set its crews.`;
+  } else {
+    const t = TRIBES.find(tr => tr.name === view);
+    if (!t){ musterView = 'overview'; return renderRoleMuster(); }
+    const cap = tribeCrewCap(t.name);
+    const alloc = state.tribeRoles[t.name] || emptyTribeRoles()[t.name];
+    const used = roleAllocationTotal(alloc);
+    const row = state.tribeStats[t.name] || { population:t.population, unrest:0 };
+    const unrest = Math.round(row.unrest || 0);
+    const isSource = musterCopyFrom === t.name;
+    const actions = isSource
+      ? `<span class="copy-chip">source</span>`
+      : musterCopyFrom
+        ? `<button class="paste-btn" data-paste-tribe="${t.name}" title="Copy ${musterCopyFrom}'s plan onto ${t.name}">Paste</button>`
+        : `<button class="copy-btn" data-copy-tribe="${t.name}" title="Copy ${t.name}'s plan to another tribe" aria-label="Copy ${t.name}'s plan">⧉</button>`;
+    const tribePeople = people.filter(p => p.tribe === t.name);
+    const pop = row.population || tribePeople.length || t.population;
+    const flocks = state.tribeStats[t.name]?.livestock ?? (tribePeople.reduce((sum, p) => sum + (p.flocks || 0), 0));
+    const cases = buildOffenders(9999).filter(o => o.tribe === t.name);
+    const cells = LABOR_ROLES.map(role => {
+      const n = alloc[role.id] || 0;
+      if (!canAssignRole(t.name, role.id)){
+        return `<div class="unit-cell locked" title="Levi is set apart for service at the tabernacle and was excluded from the military census (Numbers 1:47-49). Its crews do not stand guard.">` +
+          `<span class="u-ico">${role.icon}</span>` +
+          `<span class="u-lock" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#a8916a" stroke-width="2.4" stroke-linecap="round"/></svg></span>` +
+          `<small>set apart</small></div>`;
+      }
+      const mannaRest = sabbath && role.id === 'manna';
+      const canAdd = used < cap && !mannaRest;
+      const addTitle = mannaRest ? 'No manna falls on the Sabbath' : `Add ${role.label} crew`;
+      return `<div class="unit-cell" title="${role.label} — ${role.hint}">` +
+        `<span class="u-ico">${role.icon}</span>` +
+        `<span class="u-name">${role.short}</span>` +
+        `<b class="u-count">${n}</b>` +
+        `<div class="u-btns">` +
+          `<button class="u-sub" data-role-tribe="${t.name}" data-role-key="${role.id}" data-role-delta="-1" ${n ? '' : 'disabled'} aria-label="Fewer ${role.label} crews for ${t.name}">−</button>` +
+          `<button class="u-add" data-role-tribe="${t.name}" data-role-key="${role.id}" data-role-delta="1" ${canAdd ? '' : 'disabled'} title="${addTitle}" aria-label="More ${role.label} crews for ${t.name}">+</button>` +
+        `</div></div>`;
+    }).join('');
+    $('musterDetail').innerHTML =
+      `<div class="tribe-head">` +
+        `${tribeBadge(t.name)}` +
+        `<div class="tribe-head-name"><b>${t.name}</b><i>${t.camp}</i></div>` +
+        `<span class="tribe-unrest" style="--uc:${unrestColor(unrest)}">Unrest ${unrest}%</span>` +
+        `${actions}` +
+      `</div>` +
+      `<div class="tribe-deploy">` +
+        `<span class="deploy-label">Crews deployed <b>${used}/${cap}</b></span>` +
+        `<input class="deploy-slider" type="range" min="0" max="${cap}" step="1" value="${used}" data-deploy-tribe="${t.name}" aria-label="Crews deployed by ${t.name}" ${musterCopyFrom ? 'disabled' : ''}>` +
+        `<span class="deploy-pct">${Math.round(used/cap*100)}%</span>` +
+      `</div>` +
+      `<div class="tribe-cells">${cells}</div>` +
+      `<div class="tribe-census">` +
+        `<span title="Souls of ${t.name} in the census">${ICON_SOULS}<b>${pop.toLocaleString()}</b> souls</span>` +
+        `<span title="Flocks pastured with ${t.name}">${ICON_FLOCK}<b>${flocks.toLocaleString()}</b> flocks</span>` +
+        `<span class="census-unrest" style="--uc:${unrestColor(unrest)}" title="Unrest breeds rebellion if it is left alone">Unrest <b>${unrest}%</b></span>` +
+      `</div>` +
+      (cases.length ? cases.map(o => trialEventHTML(o)).join('') : '');
+    $('roleHint').textContent = idle > 0
+      ? `${idle} crews stand idle. Idle tribes grow resentful; camp crews calm unrest and watch crews improve raid defense.`
+      : 'All crews are assigned. Hard labour without camp or watch crews slowly breeds resentment.';
+  }
+}
+
+
+function openDailyRoles(force = false){
+  if (state.trial) return;
+  if (!force && state.roleDay === state.day) return;
+  if (state.roleDay !== state.day) state.tribeRoles = emptyTribeRoles();
+  musterCopyFrom = null;
+  state.rolesReturn = state.mode === 'camp' ? 'camp' : 'playing';
+  state.mode = 'roles';
+  state.raidDefense = null;
+  musterView = 'overview';
+  $('raidOverlay').classList.remove('open');
+  $('pauseOverlay').classList.remove('open');
+  renderRoleMuster();
+  $('rolesOverlay').classList.add('open');
+}
+
+function confirmDailyRoles(){
+  state.roleDay = state.day;
+  musterCopyFrom = null;
+  $('rolesOverlay').classList.remove('open');
+  state.mode = state.rolesReturn === 'camp' ? 'camp' : 'playing';
+  if (state.mode === 'camp'){ updateCampUI(); }
+  else {
+    say(`Day ${dayOfMonth()} begins. The tribes take up their assigned work.`);
+    updateHud(true);
+  }
+  saveGame();
+}
+
+function adjustRole(tribeName, roleKey, delta){
+  const alloc = state.tribeRoles[tribeName];
+  if (!alloc) return;
+  if (delta > 0 && !canAssignRole(tribeName, roleKey)) return;
+  const cap = tribeCrewCap(tribeName);
+  const used = roleAllocationTotal(alloc);
+  if (delta > 0 && used >= cap) return;
+  alloc[roleKey] = Math.max(0, (alloc[roleKey] || 0) + delta);
+  renderRoleMuster();
+  playSfx('click', 0.15);
+}
+
+// The deploy slider: set how many of a tribe's crews take up work, keeping
+// their current mix of tasks. A tribe with no plan yet is pointed at today's
+// greatest need.
+function setTribeDeploy(tribeName, target){
+  const alloc = state.tribeRoles[tribeName];
+  if (!alloc) return;
+  const cap = tribeCrewCap(tribeName);
+  target = Math.max(0, Math.min(cap, Math.round(Number(target) || 0)));
+  const used = roleAllocationTotal(alloc);
+  if (used === target) return;
+  if (target === 0){
+    for (const role of LABOR_ROLES) alloc[role.id] = 0;
+  } else if (used === 0){
+    for (const role of LABOR_ROLES) alloc[role.id] = 0;
+    alloc[musterPriority(tribeName)] = target;
+  } else if (target < used){
+    // Scale down: take from the largest crews first, keep the mix.
+    const order = LABOR_ROLES.map(r => r.id)
+      .filter(id => canAssignRole(tribeName, id))
+      .sort((a,b) => (alloc[b]||0) - (alloc[a]||0));
+    let remaining = target;
+    for (const id of order){
+      alloc[id] = Math.min(alloc[id] || 0, remaining);
+      remaining -= alloc[id];
+    }
+  } else {
+    // Scale up: grow proportionally, then fill the remainder into priority.
+    const order = LABOR_ROLES.map(r => r.id)
+      .filter(id => canAssignRole(tribeName, id))
+      .sort((a,b) => (alloc[b]||0) - (alloc[a]||0));
+    let remaining = target - used;
+    for (const id of order){
+      const add = Math.min(remaining, Math.max(1, Math.round((alloc[id]||0)/used*(target-used))));
+      alloc[id] = (alloc[id] || 0) + add;
+      remaining -= add;
+    }
+    const priority = musterPriority(tribeName);
+    while (remaining > 0 && canAssignRole(tribeName, priority)){
+      alloc[priority]++; remaining--;
+    }
+    for (const id of order){
+      if (remaining <= 0) break;
+      alloc[id]++; remaining--;
+    }
+  }
+  renderRoleMuster();
+  playSfx('click', 0.12);
+}
+
+// Stamp one tribe's plan onto another, clamped to the target's crew cap and
+// Levi's census exemption.
+function pasteMusterPlan(targetName, sourceName = musterCopyFrom){
+  const src = state.tribeRoles[sourceName];
+  const alloc = state.tribeRoles[targetName];
+  if (!src || !alloc) return;
+  const cap = tribeCrewCap(targetName);
+  let used = 0;
+  for (const role of LABOR_ROLES){
+    let n = Number(src[role.id]) || 0;
+    if (!canAssignRole(targetName, role.id)) n = 0;
+    n = Math.min(n, cap - used);
+    alloc[role.id] = n;
+    used += n;
+  }
+  renderRoleMuster();
+  playSfx('click', 0.2);
+}
+
+function updateCampUI(){
+  updateStageMenu();
+  const hoard = totalHoard();
+  const sentries = structures.filter(s => s.kind === 'sentry').length;
+  const towers = structures.filter(s => s.kind === 'tower').length;
+  const tents = structures.filter(s => s.kind === 'tent').length;
+  const order = orderInfo();
+  const totalSouls = totalPopulation();
+  $('campSummary').innerHTML =
+    `<span>Souls of Israel <b>${totalSouls.toLocaleString()}</b></span>` +
+    `<span>Represented <b>${people.length}</b></span>` +
+    `<span>Flocks <b>${totalLivestock().toLocaleString()}</b></span>` +
+    `<span>Order <b style="color:${order.color}">${order.label}</b></span>` +
+    `<span>Faith <b>${Math.round(state.faith)}%</b></span>` +
+    `<span>Calf <b>${Math.round(state.calf)}%</b></span>`;
+  /* Camp-wide stores, shown as a strip at the head of the All Tribes list. */
+  $('campStoresStrip').innerHTML =
+    `<span>Basket manna <b>${state.manna}</b></span>` +
+    `<span>Hoarded manna <b>${hoard}</b></span>` +
+    `<span>Rot <b>${state.rot}</b></span>` +
+    `<span>Wood <b>${state.wood}</b></span>` +
+    `<span>Stone <b>${state.stone}</b></span>` +
+    `<span>Structures <b>${structures.length}</b></span>` +
+    `<span>Watch store <b>${(state.defenseStore.tower||0)}T · ${(state.defenseStore.sentry||0)}S</b></span>`;
+  const byTribe = {};
+  TRIBES.forEach(t => { byTribe[t.name] = { tribe:t, rep:0, sick:0, hoard:0, traits:{ greedy:0, lazy:0, murmurer:0, faithful:0, ordinary:0 } }; });
+  for (const p of people){
+    const row = byTribe[p.tribe];
+    if (!row) continue;
+    row.rep++;
+    row.traits[p.trait] = (row.traits[p.trait] || 0) + 1;
+    if (p.sick) row.sick++;
+    row.hoard += p.hoard || 0;
+  }
+  /* The Twelve Tribes: the muster's left rail of tribes plus a detail card. */
+  let campSel = state.campTribeSel;
+  if (!campSel || !byTribe[campSel]) campSel = state.campTribeSel = TRIBES[0].name;
+  $('campTribeRail').innerHTML =
+    TRIBES.map(t => {
+      const st = state.tribeStats[t.name] || { population:t.population };
+      const r = byTribe[t.name];
+      const unrest = Math.round(st.unrest || 0);
+      return `<button class="rail-item${t.name === campSel ? ' sel' : ''}" data-camp-tribe="${t.name}">` +
+        `${tribeBadge(t.name)}` +
+        `<span class="rail-name"><b>${t.name}</b><i>${r.rep} represented</i>` +
+          `<i class="unrest-bar" style="--uc:${unrestColor(unrest)}"><u style="width:${unrest}%"></u></i>` +
+        `</span>` +
+        `<span class="rail-tag">${st.population.toLocaleString()}</span>` +
+      `</button>`;
+    }).join('') +
+    `<div class="camp-rail-totals">Souls of Israel <b>${totalSouls.toLocaleString()}</b><br>Flocks <b>${totalLivestock().toLocaleString()}</b></div>`;
+  /* The All Tribes section: a detail card for every tribe, each with its own
+     People and Stores & Health columns. */
+  const tentsPerTribe = {};
+  for (const s of structures) if (s.kind === 'tent') tentsPerTribe[s.tribe || '—'] = (tentsPerTribe[s.tribe || '—']||0) + 1;
+  for (const d of decor) if (d.kind === 'tent') tentsPerTribe[d.tribe || '—'] = (tentsPerTribe[d.tribe || '—']||0) + 1;
+  $('campAllTribes').innerHTML =
+    TRIBES.map(t => {
+      const name = t.name;
+      const r = byTribe[name];
+      const st = state.tribeStats[name] || { population:t.population, livestock:0 };
+      const tents = tentsPerTribe[name] || 0;
+      const unrest = Math.round(st.unrest || 0);
+      const traitsHtml = Object.entries(TRAITS).map(([id, tr]) =>
+        `<div class="camp-trait"><i style="background:${tr.color}"></i>${tr.label}<b>${r.traits[id] || 0}</b></div>`).join('');
+      const storesHtml =
+        `<div class="camp-store"><i style="background:#c9a45e"></i>Flocks<b>${st.livestock.toLocaleString()}</b></div>` +
+        `<div class="camp-store"><i style="background:#e0a24a"></i>Hoarded manna<b>${r.hoard}</b></div>` +
+        `<div class="camp-store"><i style="background:#e0584a"></i>Sick<b>${r.sick}</b></div>` +
+        `<div class="camp-store"><i style="background:#c99a5a"></i>Tents<b>${tents}</b></div>` +
+        `<div class="camp-store"><i style="background:${unrestColor(unrest)}"></i>Unrest<b style="color:${unrestColor(unrest)}">${unrest}%</b></div>`;
+      return `<div class="camp-tribe-card${name === campSel ? ' sel' : ''}" id="campCard-${name}" data-camp-card="${name}">` +
+        `<div class="camp-tribe-head">${tribeBadge(name, 30)}<b>${name}</b><span>${st.population.toLocaleString()} souls</span></div>` +
+        `<div class="camp-tribe-line">Represented <b>${r.rep}</b> · Work <b>${roleSummaryForTribe(name)}</b></div>` +
+        `<div class="camp-columns camp-card-cols">` +
+          `<div class="camp-block"><h4>People</h4><div class="camp-trait-list">${traitsHtml}</div></div>` +
+          `<div class="camp-block"><h4>Stores &amp; Health</h4><div class="camp-store-list">${storesHtml}</div></div>` +
+        `</div>` +
+      `</div>`;
+    }).join('');
+  const coverNow = coverageSummary();
+  const weakNow = coverNow.weak.filter(q => q !== 'none');
+  const armed = armySize();
+  const foeNow = state.foeCamp ? FOES[state.foeCamp.id] : null;
+  $('defenseInfo').innerHTML = `Defense: <b>${sentries}</b> sentry posts · <b>${towers}</b> watchtowers · <b>${tents}</b> tents.` +
+    ` <br>Cover: <b style="color:${coverageStatus().color}">${coverageStatus().text}</b>` +
+    (weakNow.length ? ` · weak: ${weakNow.join(', ')}` : '') +
+    ` <br>Watch store: <b>${(state.defenseStore.tower||0)} watchtower${(state.defenseStore.tower||0)===1?'':'s'}</b>, <b>${(state.defenseStore.sentry||0)} sentry post${(state.defenseStore.sentry||0)===1?'':'s'}</b> to set out.` +
+    ` <br>Army of Israel: <b>${armed.toLocaleString()}</b> fighting men` +
+    (state.armyCasualties ? ` · ${state.armyCasualties.toLocaleString()} fallen` : '') +
+    (foeNow ? ` <br>Foe at hand: <b style="color:#ff8a6a">${foeNow.name}</b> (${foeNow.scripture}) — meet them at the red tents.` : '') +
+    (state.buildMode ? ` <br>Placing: <b>${BUILD_LABELS[state.buildMode]}</b>${state.buildMode === 'fell' ? ' — click a standing palm.' : state.buildMode === 'rock' ? ' — click a boulder.' : ' — click the ground near camp.'}` : '');
+  document.querySelectorAll('#buildButtons button').forEach(b => {
+    const kind = b.dataset.build;
+    b.disabled = !canAfford(kind);
+    b.classList.toggle('selected', state.buildMode === kind);
+  });
+  const layoutBtn = $('layoutEditBtn');
+  if (layoutBtn) layoutBtn.textContent = state.layoutEdit ? 'Finish moving' : 'Move structures';
+  const undoBtn = $('layoutUndoBtn');
+  if (undoBtn) undoBtn.disabled = !state.layoutUndo.length;
+  const redoBtn = $('layoutRedoBtn');
+  if (redoBtn) redoBtn.disabled = !state.layoutRedo.length;
+  const slots = $('blueprintSlots');
+  if (slots) slots.innerHTML = state.blueprints.map((slot, i) => {
+    const count = Array.isArray(slot) ? slot.length : 0;
+    return `<div class="blueprint"><small>Blueprint ${i+1} · ${count ? count + ' pieces' : 'empty'}</small>` +
+      `<button data-blueprint-save="${i}">Save</button>` +
+      `<button data-blueprint-restore="${i}" ${count ? '' : 'disabled'}>Restore</button></div>`;
+  }).join('');
+}
+
+function showBuildBanner(){
+  updateBuildBar();
+  const banner = $('buildBanner');
+  if (!state.buildMode){ banner.hidden = true; return; }
+  banner.hidden = false;
+  const kind = state.buildMode;
+  if (kind === 'fell'){
+    banner.innerHTML = `Felling · click a standing palm · <b>+3 wood</b>, a stump remains · <b>Esc</b> to stop`;
+    return;
+  }
+  if (kind === 'rock'){
+    banner.innerHTML = `Collecting · click a boulder · <b>+3 stone</b> · <b>Esc</b> to stop`;
+    return;
+  }
+  const store = state.defenseStore[kind] || 0;
+  banner.innerHTML = `Placing <b>${BUILD_LABELS[kind]}</b> · ${store ? `${store} in store (free)` : costLabel(kind)} · click near camp · <b>Esc</b> to cancel`;
+}
+
+/* The floating build & gather bar (Desert Outpost tool row). */
+function toggleBuildTool(kind){
+  if (state.buildMode === kind) cancelBuild();
+  else startBuild(kind);
+}
+/* The build & gather tools are reached from the stage menu (Camp) and the
+   4-8 keys; while placing, the floating banner tells Moses what to click. */
+function updateBuildBar(){
+  // The old floating tool bar is gone; the stage menu carries the stages and
+  // the camp panel carries the build buttons. Kept as a hook for placement
+  // affordances and called wherever the bar used to refresh.
+  updateStageMenu();
+}
+
+function costOf(kind){
+  const c = BUILD_COSTS[kind] || {};
+  return { wood: c.wood||0, stone: c.stone||0 };
+}
+
+/* Standing-palm and boulder lookups for the gather tools. */
+function palmAt(x,y){
+  const i = Math.floor(x), j = Math.floor(y);
+  return inMap(i,j) && !!palm[i][j] && !felled.has(i+","+j);
+}
+function rockAt(x,y){
+  return rockNodes.find(n => n.stone > 0 && Math.hypot(n.x - x, n.y - y) < 0.9) || null;
+}
+
+/* Fell a standing palm: +3 wood, the tree leaves a stump until it regrows. */
+function fellTree(i,j){
+  felled.add(i+","+j);
+  state.wood += 3;
+  state.areaHarvest = (state.areaHarvest || 0) + 3;
+  if (state.monthTracking) state.monthTracking.woodGathered += 3;
+  if (state.dayTracking) state.dayTracking.wood += 3;
+  spawnFlight(i+0.5, j+0.5, 'wood', 3, true);
+  burst(i+0.5, j+0.5, '#c99a5a', 6);
+  pops.push({ x:i+0.5, y:j+0.5, text:'+3 wood', color:'#c99a5a', t:1.1, max:1.1 });
+  playSfx('click', 0.2);
+  haptic(10);
+  markRebuild();
+  say('The palm comes down. +3 acacia wood; a stump remains.');
+  updateHud(true);
+}
+
+function costLabel(kind){
+  const c = costOf(kind);
+  const parts = [];
+  if (c.wood) parts.push(c.wood + ' wood');
+  if (c.stone) parts.push(c.stone + ' stone');
+  return parts.join(' · ') || 'free';
+}
+
+function canAfford(kind){
+  if ((state.defenseStore[kind]||0) > 0) return true;   // re-pitching from the store is free
+  const c = costOf(kind);
+  return state.wood >= c.wood && state.stone >= c.stone;
+}
+
+function payFor(kind){
+  if ((state.defenseStore[kind]||0) > 0){
+    state.defenseStore[kind]--;
+    return true;
+  }
+  const c = costOf(kind);
+  if (state.wood < c.wood || state.stone < c.stone) return false;
+  state.wood -= c.wood; state.stone -= c.stone;
+  return true;
+}
+
+/* Which tribal quarter does a spot belong to? Determines whose tent it is. */
+function quarterTribeAt(x,y){
+  const dx = x - CAMP.x, dy = y - CAMP.y;
+  if (Math.hypot(dx,dy) < 2.4) return 'Levi';
+  return Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'Judah' : 'Joseph') : (dy >= 0 ? 'Reuben' : 'Dan');
+}
+
+function startBuild(kind){
+  if (state.layoutEdit) closeLayoutEditor();
+  if (!BUILD_COSTS[kind]) return;
+  if (!canAfford(kind)){
+    const c = costOf(kind);
+    const store = state.defenseStore[kind] || 0;
+    say(`Not enough materials. ${BUILD_LABELS[kind]} needs ${costLabel(kind)}${store ? ` — ${store} wait${store===1?'s':''} in the store` : ''}.`);
+    return;
+  }
+  state.buildMode = kind;
+  state.clickMode = 'build';
+  closeCamp();
+  showBuildBanner();
+  updateBuildBar();
+  updateHud(true);
+}
+
+function cancelBuild(){
+  state.buildMode = null;
+  state.clickMode = 'walk';
+  state.mouseWorld = null;
+  showBuildBanner();
+  updateBuildBar();
+  updateHud(true);
+}
+
+function placeStructure(x,y){
+  const kind = state.buildMode;
+  if (!kind) return false;
+  if (kind === 'fell'){
+    const i = Math.floor(x), j = Math.floor(y);
+    if (!inMap(i,j) || !palm[i][j] || felled.has(i+","+j)){ say('Click a standing palm to fell it.'); return true; }
+    fellTree(i, j);
+    return true;
+  }
+  if (kind === 'rock'){
+    const node = rockNodes.find(n => Math.hypot(n.x - x, n.y - y) < 0.9);
+    if (!node){ say('Click a boulder to collect stone.'); return true; }
+    if (node.stone <= 0){ say('That boulder is spent.'); return true; }
+    gatherStone(node);
+    return true;
+  }
+  const c = costOf(kind);
+  if (state.wood < c.wood || state.stone < c.stone){ if (!(state.defenseStore[kind]||0)){ say('Not enough wood and stone for that.'); cancelBuild(); return true; } }
+  if (Math.hypot(x-CAMP.x, y-CAMP.y) > CAMP_RADIUS){ say('Build closer to the camp.'); return true; }
+  if (Math.hypot(x-CAMP.x, y-CAMP.y) < TABERNACLE_RADIUS + 0.8){ say('The Tabernacle court is sacred ground — build no shelter there.'); return true; }
+  if (blocked(x,y)){ say('You cannot build on rock or water.'); return true; }
+  if (sinaiG[Math.floor(x)]?.[Math.floor(y)]){ say('The mountain of God is sacred ground — build no shelter there.'); return true; }
+  if (structures.some(s => Math.hypot(s.x-x, s.y-y) < 1.0)){ say('Something already stands there.'); return true; }
+  if (campTents.some(d => Math.hypot(d.x-x, d.y-y) < 0.9)){ say('A tent already stands there.'); return true; }
+
+  const fromStore = (state.defenseStore[kind]||0) > 0;
+  payFor(kind);
+  const tribe = kind === 'tent' ? quarterTribeAt(x,y) : undefined;
+  structures.push({ kind, x, y, s: kind === 'tent' ? 1.05 : 1, tribe });
+  markRebuild();
+  if (kind === 'tent') state.faith = clamp(state.faith + 1, 0, 100);
+  pops.push({ x, y, text:`${BUILD_LABELS[kind]} built`, color:'#e8b84a', t:1.2, max:1.2 });
+  burst(x, y, '#c99a5a', 10);
+  playSfx('click', 0.3);
+  haptic(12);
+  say(`Built a ${BUILD_LABELS[kind]}${tribe ? ` for ${tribe}` : ''}${fromStore ? ' — re-pitched from the camp store' : ` (${costLabel(kind)})`}.`);
+  if (!canAfford(kind) && !(state.defenseStore[kind]||0)) cancelBuild();
+  else { showBuildBanner(); updateHud(true); }
+  updateCampUI();
+  return true;
+}
+
+/* ---------------------- camp layout editor ---------------------- */
+
+function structureAt(x,y){
+  for (let i=structures.length-1;i>=0;i--){
+    const s = structures[i];
+    if (Math.hypot(s.x-x, s.y-y) < 1.15) return i;
+  }
+  return -1;
+}
+
+function layoutSpotOk(x,y,ignore){
+  if (Math.hypot(x-CAMP.x,y-CAMP.y) > CAMP_RADIUS) return 'Build closer to the camp.';
+  if (Math.hypot(x-CAMP.x,y-CAMP.y) < TABERNACLE_RADIUS + 0.8) return 'The Tabernacle court is sacred ground.';
+  if (blocked(x,y)) return 'You cannot build on rock or water.';
+  for (let i=0;i<structures.length;i++){
+    if (i === ignore) continue;
+    if (Math.hypot(structures[i].x-x, structures[i].y-y) < 1.0) return 'Too close to another structure.';
+  }
+  return '';
+}
+
+/* Structures snap to a half-tile grid so camps stay tidy and
+   share codes/save data round-trip through Math.floor cleanly. */
+function snapStructureSpot(x,y){
+  return { x: clamp(Math.round(x*2)/2, 1, N-2), y: clamp(Math.round(y*2)/2, 1, N-2) };
+}
+
+function showLayoutBanner(reason){
+  const banner = $('buildBanner');
+  if (!state.layoutEdit){ banner.hidden = true; return; }
+  banner.hidden = false;
+  const selected = state.layoutEdit.selected;
+  if (selected == null){
+    banner.innerHTML = `Camp layout · click a structure to pick it up · <b>Esc</b> to finish`;
+    return;
+  }
+  const name = BUILD_LABELS[structures[selected]?.kind] || 'structure';
+  banner.innerHTML = `Moving <b>${name}</b> · click clear ground · ` +
+    (reason ? `<span style="color:#ff8a6a">${reason}</span>` : `snaps to the half-tile grid`) +
+    ` · <b>Esc</b> to finish`;
+}
+
+function openLayoutEditor(){
+  if (state.mode !== 'camp' && state.mode !== 'playing') return;
+  state.mode = 'playing';
+  $('campOverlay').classList.remove('open');
+  state.layoutEdit = { selected:null, reason:'' };
+  state.layoutUndo = [];
+  state.layoutRedo = [];
+  state.buildMode = null; state.clickMode = 'walk';
+  showLayoutBanner();
+  updateHud(true);
+  say('Camp layout: click a structure to move it, or press Esc to finish. Moves snap to the half-tile grid.');
+}
+
+function closeLayoutEditor(){
+  state.layoutEdit = null;
+  state.mouseWorld = null;
+  $('buildBanner').hidden = true;
+  state.mode = 'playing';
+  updateCampUI();
+  updateHud(true);
+}
+
+function moveStructure(index,x,y){
+  const s = structures[index];
+  if (!s) return false;
+  const spot = snapStructureSpot(x,y);
+  const reason = layoutSpotOk(spot.x,spot.y,index);
+  if (reason){ say(reason); return false; }
+  state.layoutUndo.push({ index, x:s.x, y:s.y });
+  state.layoutRedo = [];
+  s.x = spot.x; s.y = spot.y;
+  markRebuild();
+  burst(x, y, '#e8b84a', 7);
+  playSfx('click', 0.2);
+  say(`Moved the ${(BUILD_LABELS[s.kind] || 'structure').toLowerCase()}.`);
+  updateCampUI();
+  updateHud(true);
+  return true;
+}
+
+function undoLayoutMove(){
+  const last = state.layoutUndo.pop();
+  if (!last){ say('No camp move to undo.'); return; }
+  if (last.blueprint){
+    state.layoutRedo.push({ blueprint:snapshotStructures() });
+    structures = last.blueprint.map(s => ({ ...s }));
+    markRebuild();
+    playSfx('click', 0.2);
+    say('Camp blueprint restored to its previous layout.');
+    updateCampUI(); updateHud(true); saveGame();
+    return;
+  }
+  const s = structures[last.index];
+  if (!s){ say('That structure is no longer there.'); return; }
+  state.layoutRedo.push({ index:last.index, x:s.x, y:s.y });
+  s.x = last.x; s.y = last.y;
+  markRebuild();
+  playSfx('click', 0.2);
+  say('Camp move undone.');
+  updateCampUI(); updateHud(true);
+}
+
+function redoLayoutMove(){
+  const next = state.layoutRedo.pop();
+  if (!next){ say('Nothing to redo.'); return; }
+  if (next.blueprint){
+    state.layoutUndo.push({ blueprint:snapshotStructures() });
+    structures = next.blueprint.map(s => ({ ...s }));
+    markRebuild();
+    playSfx('click', 0.2);
+    say('Blueprint layout reapplied.');
+    updateCampUI(); updateHud(true); saveGame();
+    return;
+  }
+  const s = structures[next.index];
+  if (!s){ say('That structure is no longer there.'); return; }
+  state.layoutUndo.push({ index:next.index, x:s.x, y:s.y });
+  s.x = next.x; s.y = next.y;
+  markRebuild();
+  playSfx('click', 0.2);
+  say('Camp move reapplied.');
+  updateCampUI(); updateHud(true);
+}
+
+function snapshotStructures(){
+  return structures.map(s => ({ kind:s.kind, x:s.x, y:s.y, s:s.s }));
+}
+
+function saveBlueprint(slot){
+  if (slot < 0 || slot > 2) return;
+  state.blueprints[slot] = snapshotStructures();
+  playSfx('coins', 0.2);
+  say(`Blueprint ${slot+1} saved (${state.blueprints[slot].length} structures).`);
+  updateCampUI(); saveGame();
+}
+
+function restoreBlueprint(slot){
+  const blueprint = state.blueprints[slot];
+  if (!Array.isArray(blueprint) || !blueprint.length){ say(`Blueprint ${slot+1} is empty.`); return; }
+  const previous = structures;
+  structures = [];
+  let reason = '';
+  for (const s of blueprint){
+    reason = layoutSpotOk(s.x, s.y, -1);
+    if (reason) break;
+  }
+  structures = previous;
+  if (reason){ say(`Blueprint ${slot+1} cannot be restored: ${reason}`); return; }
+  state.layoutUndo.push({ blueprint:snapshotStructures() });
+  structures = blueprint.map(s => ({ ...s }));
+  markRebuild();
+  for (const s of structures){ if (s.kind === 'wall') s.kind = 'sentry'; }
+  playSfx('coins', 0.25);
+  say(`Blueprint ${slot+1} restored.`);
+  updateCampUI(); updateHud(true); saveGame();
+}
+

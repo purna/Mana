@@ -1,0 +1,273 @@
+/* ------------------------------ overlays ----------------------------- */
+
+$('menuBegin').addEventListener('click', startGame);
+$('menuContinue').addEventListener('click', loadGame);
+$('pauseTrials').addEventListener('click', openTrials);
+$('trialsClose').addEventListener('click', closeTrials);
+$('trialList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-trial]');
+  if (btn) startTrial(Number(btn.dataset.trial));
+});
+$('trialLeave').addEventListener('click', () => leaveTrial(false));
+$('trialResultClose').addEventListener('click', () => $('trialResultOverlay').classList.remove('open'));
+$('pauseTrials').addEventListener('click', openTrials);
+$('pauseShare').addEventListener('click', openShare);
+$('saveImport').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (file) importSaveFile(file);
+});
+$('shareCopy').addEventListener('click', copyShareLink);
+$('shareLoad').addEventListener('click', () => {
+  const text = $('shareCode').value.trim();
+  const code = /[#&]journey=([^&\s]+)/.exec(text)?.[1] || text;
+  if (loadShareCode(code)) closeShare();
+});
+$('shareClose').addEventListener('click', closeShare);
+$('layoutEditBtn').addEventListener('click', () => {
+  if (state.layoutEdit) { closeLayoutEditor(); return; }
+  openLayoutEditor();
+});
+$('layoutUndoBtn').addEventListener('click', undoLayoutMove);
+$('layoutRedoBtn').addEventListener('click', redoLayoutMove);
+$('blueprintSlots').addEventListener('click', e => {
+  const save = e.target.closest('[data-blueprint-save]');
+  const restore = e.target.closest('[data-blueprint-restore]');
+  if (save) saveBlueprint(Number(save.dataset.blueprintSave));
+  if (restore) restoreBlueprint(Number(restore.dataset.blueprintRestore));
+});
+$('stationContinue').addEventListener('click', closeStation);
+$('btnPause').addEventListener('click', openPause);
+$('btnMute').addEventListener('click', () => setMuted(!state.muted));
+$('btnMap').addEventListener('click', () => state.mode === 'playing' && openMap());
+$('btnAbout').addEventListener('click', openAbout);
+$('btnSettings').addEventListener('click', openSettings);
+$('aboutPanel-all').addEventListener('click', e => {
+  const row = e.target.closest('[data-all-tribe]');
+  if (!row) return;
+  const i = TRIBES.findIndex(t => t.name === row.dataset.allTribe);
+  if (i >= 0) selectAboutTab('tribe-' + i);
+});
+$('aboutPanel-all').addEventListener('keydown', e => {
+  const row = e.target.closest('[data-all-tribe]');
+  if (row && (e.key === 'Enter' || e.key === ' ')){
+    e.preventDefault();
+    const i = TRIBES.findIndex(t => t.name === row.dataset.allTribe);
+    if (i >= 0) selectAboutTab('tribe-' + i);
+  }
+});
+$('aboutTribePanels').addEventListener('click', e => {
+  const btn = e.target.closest('[data-tribe-aid]');
+  if (btn && !btn.disabled) aidTribe(btn.dataset.tribeAid, btn.dataset.aid);
+});
+$('aboutClose').addEventListener('click', closeAbout);
+$('creditsClose').addEventListener('click', closeCredits);
+const toggleMusic = () => {
+  state.musicOn = !state.musicOn;
+  applyMusic();
+  updateMusicToggle();
+  saveAppSettings();
+};
+$('musicToggle').addEventListener('click', toggleMusic);
+$('creditsMusicToggle').addEventListener('click', toggleMusic);
+$('settingsClose').addEventListener('click', closeSettings);
+$('setMusic').addEventListener('click', () => {
+  state.musicOn = !state.musicOn;
+  applyMusic(); updateMusicToggle(); saveAppSettings();
+});
+$('setSfx').addEventListener('click', () => {
+  state.sfxOn = state.sfxOn === false;
+  updateSettingsUI(); saveAppSettings();
+  if (state.sfxOn) playSfx('click', 0.2);
+});
+$('setHaptics').addEventListener('click', () => {
+  state.haptics = !state.haptics;
+  updateSettingsUI(); saveAppSettings();
+  if (state.haptics) haptic(12);
+});
+$('setMotion').addEventListener('click', () => {
+  cycleMotionMode();
+  if (state.sfxOn) playSfx('click', 0.2);
+});
+$('setPerf').addEventListener('click', () => {
+  cyclePerfMode();
+  if (state.sfxOn) playSfx('click', 0.2);
+});
+$('setFullscreen').addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (_) {}
+  updateSettingsUI();
+});
+$('settingsTabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-settings-tab]');
+  if (tab) selectSettingsTab(tab.dataset.settingsTab);
+});
+$('pauseControls').addEventListener('click', openControls);
+$('pauseTutorial').addEventListener('click', () => {
+  closePause();
+  if (!state.started) startGame();
+  beginTutorial();
+});
+$('controlsClose').addEventListener('click', closeControls);
+$('setExport').addEventListener('click', exportSave);
+$('setImport').addEventListener('click', () => $('saveImport').click());
+$('campTribeRail').addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-camp-tribe]');
+  if (tab){
+    state.campTribeSel = tab.dataset.campTribe;
+    updateCampUI();
+    playSfx('click', 0.12);
+    const card = document.querySelector(`[data-camp-card="${tab.dataset.campTribe}"]`);
+    if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+});
+$('campRoles').addEventListener('click', () => openDailyRoles(true));
+$('musterDetail').addEventListener('click', (e) => {
+  // The narrative event cards use .trial-resp; match any offender action button.
+  const btn = e.target.closest('button[data-offender]');
+  if (!btn) return;
+  disciplineOffender(Number(btn.dataset.offender), btn.dataset.action);
+  playSfx('click', 0.12);
+  renderRoleMuster();
+});
+$('rolesOverlay').addEventListener('click', e => {
+  // Left-hand rail and overview rows navigate between the tribes.
+  const nav = e.target.closest('[data-muster-nav]');
+  if (nav && !e.target.closest('[data-role-tribe],[data-copy-tribe],[data-paste-tribe],[data-paste-idle],[data-copy-cancel]')){
+    musterView = nav.dataset.musterNav;
+    renderRoleMuster();
+    // Landing on a tribe should show its window, not leave the reader at the
+    // list they tapped: bring the detail panel to the top of the sheet.
+    if (musterView !== 'overview'){
+      requestAnimationFrame(() => {
+        $('musterDetail')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+    } else {
+      document.querySelector('#rolesOverlay .sheet')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    playSfx('click', 0.1);
+    return;
+  }
+  const btn = e.target.closest('[data-role-tribe]');
+  if (btn){
+    adjustRole(btn.dataset.roleTribe, btn.dataset.roleKey, Number(btn.dataset.roleDelta));
+    return;
+  }
+  const copyBtn = e.target.closest('[data-copy-tribe]');
+  if (copyBtn){
+    musterCopyFrom = copyBtn.dataset.copyTribe;
+    renderRoleMuster();
+    playSfx('click', 0.15);
+    return;
+  }
+  const pasteBtn = e.target.closest('[data-paste-tribe]');
+  if (pasteBtn && musterCopyFrom){
+    pasteMusterPlan(pasteBtn.dataset.pasteTribe);
+    musterCopyFrom = null;
+    renderRoleMuster();
+    return;
+  }
+  if (e.target.closest('[data-paste-idle]') && musterCopyFrom){
+    for (const t of TRIBES){
+      if (t.name !== musterCopyFrom && !roleAllocationTotal(state.tribeRoles[t.name])){
+        pasteMusterPlan(t.name);
+      }
+    }
+    musterCopyFrom = null;
+    renderRoleMuster();
+    return;
+  }
+  if (e.target.closest('[data-copy-cancel]')){
+    musterCopyFrom = null;
+    renderRoleMuster();
+  }
+});
+$('rolesOverlay').addEventListener('input', e => {
+  const slider = e.target.closest('[data-deploy-tribe]');
+  if (!slider) return;
+  const cap = tribeCrewCap(slider.dataset.deployTribe);
+  const pct = slider.parentElement.querySelector('.deploy-pct');
+  if (pct) pct.textContent = `${Math.round(slider.value/cap*100)}%`;
+});
+$('rolesOverlay').addEventListener('change', e => {
+  const slider = e.target.closest('[data-deploy-tribe]');
+  if (!slider || musterCopyFrom) return;
+  setTribeDeploy(slider.dataset.deployTribe, slider.value);
+});
+$('rolesConfirm').addEventListener('click', confirmDailyRoles);
+$('mapClose').addEventListener('click', closeMap);
+$('campClose').addEventListener('click', closeCamp);
+$('reportContinue').addEventListener('click', () => { closeReport(); openGateCourt(); });
+$('gateClose').addEventListener('click', closeGateCourt);
+$('tutorialNext').addEventListener('click', advanceTutorial);
+$('tutorialSkip').addEventListener('click', hideTutorial);
+$('eventChoices').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-event-action]');
+  if (btn && !btn.disabled) handleEventAction(btn.dataset.eventAction);
+});
+$('reportOffenders').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-offender]');
+  if (btn) disciplineOffender(Number(btn.dataset.offender), btn.dataset.action);
+});
+$('raidCards').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-raid-tribe]');
+  if (btn && !btn.disabled) resolveRaidDefense('tribe', btn.dataset.raidTribe);
+});
+$('raidSpecials').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-raid-action]');
+  if (btn && !btn.disabled) resolveRaidDefense(btn.dataset.raidAction);
+});
+$('raidRetreat').addEventListener('click', closeRaidDefense);
+$('battleActions').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-battle-action]');
+  if (btn && !btn.disabled) resolveBattle(btn.dataset.battleAction);
+});
+$('battleClose').addEventListener('click', closeBattle);
+wireTablist($('reportOverlay').querySelector('.report-tabs'), 'reportTab', REPORT_TABS, selectReportTab);
+const aboutRail = $('aboutOverlay').querySelector('.about-rail');
+wireTablist(aboutRail, 'aboutTab', ABOUT_TABS, selectAboutTab);
+// The guide rail is a vertical column on desktop and a horizontal strip on
+// narrow screens; keep the ARIA orientation in step with the layout.
+const aboutRailMQ = window.matchMedia('(max-width: 720px)');
+const syncAboutOrientation = () => aboutRail.setAttribute('aria-orientation', aboutRailMQ.matches ? 'horizontal' : 'vertical');
+syncAboutOrientation();
+if (aboutRailMQ.addEventListener) aboutRailMQ.addEventListener('change', syncAboutOrientation);
+document.querySelectorAll('#buildButtons button').forEach(btn => {
+  btn.addEventListener('click', () => startBuild(btn.dataset.build));
+});
+$('pauseResume').addEventListener('click', closePause);
+$('pauseSave').addEventListener('click', () => { saveGame(); $('saveHint').textContent = 'Journey saved.'; closePause(); });
+$('pauseRestart').addEventListener('click', () => {
+  $('pauseOverlay').classList.remove('open');
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_BACKUP_KEY); } catch (_) {}
+  state.sharedJourney = null;
+  startGame();
+});
+$('endRestart').addEventListener('click', () => { $('endOverlay').classList.remove('open'); startGame(); });
+
+$('mSell').addEventListener('click', () => {
+  if (state.manna < 5) return;
+  state.manna -= 5; state.silver += 10; state.score += 5;
+  say('You sell five measures of manna at the market.');
+  playSfx('coins', 0.3); updateMarket(); updateHud(true);
+});
+$('mWater').addEventListener('click', () => {
+  if (state.silver < 8) return;
+  state.silver -= 8; state.campWater = clamp(state.campWater + 30, 0, 100);
+  say('You buy water for the camp.');
+  playSfx('water', 0.3); updateMarket(); updateHud(true);
+});
+$('mTithe').addEventListener('click', () => {
+  if (state.silver < 10) return;
+  state.silver -= 10; state.faith = clamp(state.faith + 8, 0, 100);
+  say('You tithe silver to the Lord. Faith strengthens.');
+  playSfx('coins', 0.3); updateMarket(); updateHud(true);
+});
+$('mClose').addEventListener('click', closeMarket);
+
+/* Raider-camp chip: raid the raiders and bring the plunder home. */
+const raidCampChip = $('rRaidCamp');
+if (raidCampChip) raidCampChip.addEventListener('click', () => openRaiderCampRaid());
+

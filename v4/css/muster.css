@@ -1,0 +1,205 @@
+/* ---------- daily work muster (CoC-style deployment) ---------- */
+.roles-sheet{max-width:980px;width:min(980px,100%)}
+.role-summary{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0 8px}
+.role-summary[hidden],.need-chips[hidden]{display:none}
+.role-summary span{border:1px solid rgba(232,184,74,.25);border-radius:999px;padding:3px 8px;font-size:10px;color:#cbb894;background:rgba(255,255,255,.03)}
+.role-summary b{color:#f2cc6b}
+.muster-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;padding:7px 10px;
+  border:1px solid rgba(232,184,74,.35);border-radius:9px;background:linear-gradient(180deg,rgba(242,204,107,.12),rgba(0,0,0,.18));
+  font-size:11px;color:#f2dfb4;text-align:center}
+.muster-banner[hidden]{display:none}
+.muster-banner b{color:#f7e8bf}
+.muster-banner button{padding:4px 9px;font-size:10px}
+.muster-banner button[data-paste-idle]{border-color:#9dbb7488;color:#c9e0a4}
+.need-chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:0 0 10px}
+.need-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 9px;font-size:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.22);color:#cbb894}
+.need-chip b{font-size:11px}
+.need-chip.met{border-color:#9dbb7455;color:#b9d18f}
+.need-chip.warn{border-color:#e0a24a66;color:#e8c48f}
+.need-chip.short{border-color:#e0584a77;color:#ffab9e;background:rgba(224,88,74,.08)}
+.roles-table{display:grid;gap:5px;text-align:left}
+/* Muster layout: a fixed left rail of tribes plus a detail panel. */
+.muster-layout{display:flex;gap:10px;align-items:stretch;text-align:left}
+.muster-rail{width:224px;flex:none;display:flex;flex-direction:column;gap:4px;max-height:min(58vh,430px);overflow-y:auto;padding-right:2px}
+.muster-rail[hidden]{display:none}
+/* Rail rows can never overlap: small shields, one-line names, flexible middle. */
+.muster-rail .tribe-badge{width:26px;height:30px}
+.rail-item{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid rgba(232,184,74,.18);border-radius:10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.14));color:inherit;cursor:pointer;text-align:left;font:inherit;min-width:0}
+.rail-item:hover{border-color:rgba(232,184,74,.42);filter:brightness(1.08)}
+.rail-item.sel{border-color:#f2cc6b;background:linear-gradient(180deg,rgba(242,204,107,.13),rgba(0,0,0,.16));box-shadow:0 0 14px rgba(242,204,107,.25)}
+.rail-glyph{display:grid;place-items:center;width:20px;flex:none}
+.rail-glyph svg{width:16px;height:16px;display:block}
+.rail-name{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.rail-name b{font-size:12.5px;color:#f7e8bf;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-name i{font-style:normal;font-size:10px;color:var(--dim);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unrest-bar{display:block;width:100%;height:3px;border-radius:2px;background:rgba(0,0,0,.4);overflow:hidden}
+.unrest-bar u{display:block;height:100%;background:var(--uc,#c99a5a)}
+.rail-tag{flex:none;font-size:10.5px;font-weight:700;color:#f2cc6b;min-width:34px;text-align:right}
+.rail-tag.idle{color:#e0a35a}
+.muster-detail{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+/* Narrow screens: the rail becomes a short scrolling list above the detail. */
+@media (max-width:760px){
+  .muster-layout{flex-direction:column}
+  .muster-rail{width:auto;max-height:186px}
+  .muster-rail .rail-item{width:100%}
+}
+/* About "All tribes" summary table. */
+.about-all-row{display:grid;grid-template-columns:26px 1.4fr .8fr .6fr 1fr .7fr 1.3fr .5fr;gap:8px;align-items:center;
+ padding:7px 9px;border:1px solid rgba(232,184,74,.16);border-radius:8px;background:rgba(255,255,255,.03);
+ font-size:11.5px;color:#e8dcc4;text-align:left;cursor:pointer;margin-bottom:4px}
+.about-all-row:not(.about-all-head):hover{border-color:rgba(232,184,74,.45);background:rgba(232,184,74,.05)}
+.about-all-head{cursor:default;background:none;border-color:transparent;font-family:Cinzel,serif;font-size:9px;
+ letter-spacing:.09em;text-transform:uppercase;color:#a8916a;padding:2px 9px 6px}
+.about-all-head span:last-child{text-align:center}
+.about-all-row .all-name b, .about-all-row .all-name{font-weight:700;color:#f7e8bf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.about-all-row .all-name i{font-style:normal;font-size:9.5px;color:#a8916a;margin-left:4px}
+.about-all-row b{font-family:Cinzel,serif;color:#f2cc6b}
+.about-all-row .all-unrest{display:flex;align-items:center;gap:6px}
+.about-all-row .all-unrest .unrest-bar{flex:1}
+.about-all-row .all-work{color:#cbb894;font-size:10.5px}
+.about-all-row .ov-cases{margin:0 auto}
+.about-all-totals{font-size:10.5px;color:#cbb894;margin-top:8px}
+.about-all-totals b{color:#f2cc6b;font-family:Cinzel,serif}
+/* Case chip: tribes with discipline cases stand out in the summary. */
+.ov-cases{flex:none;min-width:15px;height:15px;padding:0 3px;border-radius:8px;display:inline-grid;place-items:center;
+ background:rgba(224,88,74,.16);border:1px solid rgba(224,88,74,.5);color:#ffab9e;font-size:9.5px;font-weight:700;font-family:Cinzel,serif}
+.ov-row.has-cases{border-color:rgba(224,88,74,.4)}
+.ov-row.has-cases:hover{border-color:rgba(224,88,74,.7)}
+/* Overview rows: two columns of tribes, each with its own header row.
+   Narrow screens compress the cells first, then stack to one column, so the
+   fixed-width role cells never push a row past its column edge. */
+.ov-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+@media (max-width:840px){
+  .ov-row .ov-cell{min-width:24px}
+  .ov-row .ov-who{width:94px}
+  .ov-row .ov-crews{width:38px}
+  .ov-row .ov-act{width:30px}
+}
+@media (max-width:780px){
+  .ov-list{grid-template-columns:1fr}
+}
+.ov-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ov-row{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid rgba(232,184,74,.16);border-radius:10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.14));cursor:pointer}
+.ov-row:hover{border-color:rgba(232,184,74,.4)}
+.ov-row.ov-head{cursor:default;background:rgba(0,0,0,.3)}
+.ov-who{display:flex;align-items:center;gap:6px;width:104px;flex:none;min-width:0}
+.ov-who b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-who .tribe-badge{width:24px;height:28px}
+.ov-crews{width:42px;flex:none;color:#f2cc6b;font-size:12.5px}
+.ov-crews i{font-style:normal;font-size:10.5px;color:var(--dim)}
+.ov-roles{display:flex;gap:4px;flex:1;justify-content:flex-end}
+.ov-cell{min-width:28px;text-align:center;padding:2px 3px;border-radius:6px;background:rgba(0,0,0,.26);font-size:11.5px;font-weight:700;color:#f7e8bf}
+.ov-cell.muted{opacity:.4}
+.ov-act{width:34px;flex:none;display:flex;justify-content:flex-end}
+/* Tribe census strip and discipline cases inside the muster detail. */
+.tribe-census{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:5px 10px;border:1px solid rgba(232,184,74,.14);border-radius:9px;background:rgba(0,0,0,.16);font-size:11.5px;color:#cbb894}
+.tribe-census span{display:inline-flex;align-items:center;gap:6px}
+.tribe-census svg{width:15px;height:15px;display:block;opacity:.8}
+.tribe-census b{color:#f2cc6b;font-family:Cinzel,serif;font-size:12px}
+.tribe-census .census-unrest{color:var(--uc,#c99a5a)}
+/* Discipline cases retold as narrative events: a matter before the elders. */
+.trial-event{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid rgba(224,88,74,.28);border-radius:12px;
+  background:linear-gradient(180deg,rgba(224,88,74,.07),rgba(0,0,0,.18))}
+.trial-event-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.trial-kicker{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#ffab9e;font-weight:700;font-family:Cinzel,serif}
+.trial-where{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#a8916a;font-weight:600}
+.trial-person{display:flex;align-items:center;gap:8px;font-size:13px;color:#f7e8bf}
+.trial-person .tribe-badge{width:20px;height:23px}
+.trial-person b{font-family:Cinzel,serif;font-size:13.5px}
+.trial-quote{margin:0;padding:9px 13px;border-left:3px solid rgba(224,88,74,.45);border-radius:0 9px 9px 0;background:rgba(0,0,0,.22);
+  font-family:'EB Garamond',Georgia,serif;font-style:italic;font-size:14px;line-height:1.5;color:#e8dcc4}
+.trial-ask{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#cbb894;font-weight:700}
+.trial-responses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.trial-resp{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px 10px;border-radius:9px;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.14));cursor:pointer;font-family:inherit}
+.trial-resp:hover{filter:brightness(1.2);border-color:rgba(232,184,74,.6)}
+.trial-resp b{font-size:12px;font-family:Cinzel,serif;letter-spacing:.02em}
+.trial-resp i{font-style:normal;font-size:11px;color:#e8dcc4;opacity:.85}
+.trial-resp em{font-style:normal;font-size:10px;color:#cbb894}
+.trial-resp.punish{border-color:#e0584a66;color:#ffab9e}
+.trial-resp.counsel{border-color:#f2cc6b66;color:#f2cc6b}
+.trial-resp.assign{border-color:#c9a45e88;color:#e8d5a8}
+.trial-resp.forgive{border-color:#9dbb7488;color:#c9e0a4}
+@media (max-width:760px){
+  .trial-responses{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trial-event{padding:10px 12px}
+}
+.crime-btn{padding:3px 8px;font-size:10px;border-radius:7px}
+.crime-btn.punish{border-color:#e0584a66;color:#ffab9e}
+.crime-btn.counsel{border-color:#f2cc6b66;color:#f2cc6b}
+.crime-btn.assign{border-color:#c9a45e88;color:#e8d5a8}
+.crime-btn.mercy{border-color:#9dbb7488;color:#c9e0a4}
+/* Tribe editor. */
+.tribe-head .tribe-badge{width:58px;height:65px}
+.tribe-head{display:flex;align-items:center;gap:11px;padding:8px 10px;border:1px solid rgba(232,184,74,.22);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.16))}
+.tribe-head-name{display:flex;flex-direction:column;flex:1;min-width:0}
+.tribe-head-name b{font-size:15px;color:#f7e8bf}
+.tribe-head-name i{font-style:normal;font-size:11px;color:var(--dim)}
+.tribe-unrest{flex:none;font-size:10.5px;font-weight:700;color:var(--uc,#c99a5a)}
+.tribe-deploy{display:flex;align-items:center;gap:9px;padding:4px 2px}
+.deploy-label{font-size:11.5px;color:var(--dim);white-space:nowrap}
+.deploy-label b{color:#f2cc6b}
+.tribe-cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:760px}
+.tribe-cells .unit-cell{min-width:0;padding:9px 6px 8px}
+.head-tribe{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:700}
+.role-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid rgba(232,184,74,.2);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(0,0,0,.14))}
+.role-row.copy-src{border-color:#f2cc6b88;background:linear-gradient(180deg,rgba(242,204,107,.1),rgba(0,0,0,.14))}
+.role-who{display:flex;align-items:center;gap:8px;width:132px;flex:none}
+.tribe-badge{width:34px;height:38px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(180deg,var(--tc,#c9a45e),color-mix(in srgb,var(--tc,#c9a45e) 55%,#241708));
+  clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);
+  filter:saturate(.9);box-shadow:inset 0 0 0 1.5px rgba(255,244,210,.55)}
+.tribe-badge svg{width:66%;height:62%;display:block}
+.tribe-badge .r-ico{display:contents}
+.icon-btn svg{width:20px;height:20px;display:block}
+@media (max-width:560px){
+  .icon-btn svg{width:20px;height:20px}
+}
+.role-name{min-width:0}
+.role-name b{display:block;font-family:Cinzel,serif;font-size:12.5px;color:#f7e8bf;letter-spacing:.03em;white-space:nowrap}
+.role-name .unrest-bar{display:block;width:64px;height:5px;border-radius:3px;background:#0007;border:1px solid #ffffff14;overflow:hidden;margin-top:2px}
+.role-name .unrest-bar u{display:block;height:100%;background:var(--uc,#9dbb74);border-radius:3px}
+.unrest-pct{font-size:8.5px;color:#a8916a;margin-left:3px}
+.deploy{display:flex;align-items:center;gap:6px;width:118px;flex:none}
+.deploy-slider{flex:1;min-width:0;height:14px;accent-color:#f2cc6b;cursor:pointer;margin:0}
+.deploy-slider:disabled{opacity:.35;cursor:default}
+.deploy-pct{flex:none;min-width:32px;text-align:right;font-size:11px;color:#f2cc6b;font-weight:700}
+.role-mini{display:flex;gap:5px;flex:1;justify-content:flex-end;flex-wrap:wrap}
+.unit-cell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 7px 9px;border:1px solid rgba(232,184,74,.18);border-radius:10px;background:rgba(0,0,0,.24);min-width:62px}
+.unit-cell .u-ico{width:40px;height:40px;display:grid;place-items:center}
+.unit-cell .u-ico svg{width:34px;height:34px;display:block}
+.unit-cell .u-name{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#cbb894;font-weight:700}
+.unit-cell .u-count{font-size:20px;line-height:1;color:#f7e8bf;min-height:20px;font-family:Cinzel,serif}
+.unit-cell .u-btns{display:flex;gap:4px;width:100%}
+.unit-cell .u-add{flex:1;height:28px;padding:0;border-radius:7px;font-size:16px;line-height:1;font-weight:700;
+  border-color:#f2cc6b;color:#1b1206;background:linear-gradient(180deg,#f7dc93,#d8a83f)}
+.unit-cell .u-add:hover:not(:disabled){filter:brightness(1.12)}
+.unit-cell .u-add:disabled{opacity:.25;cursor:default}
+.unit-cell .u-sub{flex:1;height:28px;padding:0;border-radius:7px;font-size:15px;line-height:1}
+.unit-cell .u-sub:disabled{opacity:.22;cursor:default}
+.unit-cell.locked{opacity:.6;background:rgba(0,0,0,.32)}
+.unit-cell.locked .u-lock{width:10px;height:10px}
+.unit-cell.locked .u-lock svg{width:10px;height:10px;display:block}
+.unit-cell.locked small{font-size:8.5px;color:#a8916a;text-transform:uppercase;letter-spacing:.05em}
+.role-header{border-color:transparent;background:none;padding:0 9px 2px}
+.role-header .head-tribe{font-size:9.5px;color:#a8916a;letter-spacing:.06em;text-transform:uppercase}
+.mini-head{display:flex;align-items:center;gap:4px;justify-content:center;min-width:30px;color:#cbb894}
+.mini-head svg{width:14px;height:14px;display:block}
+.role-actions{flex:none;width:64px;display:flex;justify-content:flex-end;align-items:center}
+.copy-btn{width:30px;height:26px;padding:0;font-size:13px;border-radius:7px}
+.copy-btn:hover{border-color:#f2cc6b99;color:#f7e8bf}
+.paste-btn{padding:5px 9px;font-size:10px;border-color:#9dbb7488;color:#c9e0a4;font-weight:700}
+.paste-btn:hover{background:rgba(157,187,116,.14)}
+.copy-chip{font-size:9px;color:#f2cc6b;letter-spacing:.08em;text-transform:uppercase}
+.role-preview{font-size:10px;color:#a8916a;line-height:1.35;margin:5px 0 0;text-align:center}
+@media (max-width:640px){
+  .muster-layout{flex-direction:column}
+  .ov-list{grid-template-columns:1fr}
+  .ov-col + .ov-col .ov-head{display:none}
+  .muster-rail{width:auto;flex-direction:row;flex-wrap:wrap;max-height:none}
+  .rail-item{width:calc(50% - 3px)}
+  .tribe-cells{grid-template-columns:repeat(3,1fr)}
+}
+

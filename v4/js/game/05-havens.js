@@ -1,0 +1,442 @@
+/* ------------------------------ helpers ------------------------------ */
+
+function blocked(x,y){
+  const i = Math.floor(x), j = Math.floor(y);
+  if (i<1||i>N-2||j<1||j>N-2) return true;
+  if (rampG[i] && rampG[i][j]) return false;   // the Sinai ramp is walkable
+  return gtype[i][j] === 2 || !!kind[i][j] || ter[i][j] >= 2;
+}
+/* No entity may leap a two-level cliff, ramp tiles included. */
+function canStep(e, nx, ny){
+  if (blocked(nx,ny)) return false;
+  const a = Math.floor(e.x), b = Math.floor(e.y), c = Math.floor(nx), d = Math.floor(ny);
+  if (!inMap(a,b) || !inMap(c,d)) return false;
+  return Math.abs(ter[a][b] - ter[c][d]) < 2;
+}
+/* Moses stands just south of the tabernacle fence: the tabernacle footprint
+   is blocked ground (K_TAB is stamped around the camp centre), so spawning on
+   the camp tile itself traps him — he could not step in any direction.
+   findWalk() steps out to the nearest free tile if the spot is taken. */
+function placePlayerAtCamp(){
+  const p = state.player;
+  const [sx, sz] = findWalk(CAMP.x, CAMP.y + 2);
+  p.x = sx + .5; p.y = sz + .5;
+  p.tx = null; p.ty = null; p.moving = false;
+}
+
+function say(msg){
+  if (!msg) return;
+  if (state.log[state.log.length-1] === msg) return;
+  state.log.push(msg);
+  if (state.log.length > 4) state.log.shift();
+  renderLog();
+}
+function renderLog(){
+  $('log').innerHTML = state.log.map(line => `<div>${escapeHtml(line)}</div>`).join('');
+}
+
+/* A quest is an errand the pillar names for Moses, so the journey is never
+   aimless: destination, trial and bearing, read aloud once, dismissable. */
+function showQuest(s){
+  if (!s || state.mode === 'trial') return;
+  let old = document.getElementById('questBanner');
+  if (old) old.remove();
+  const el = document.createElement('div');
+  el.id = 'questBanner';
+  el.className = 'quest-banner';
+  el.setAttribute('role', 'status');
+  const heading = 'Go up to ' + s.name;
+  const text = s.trial || s.text || '';
+  let where = 'follow the pillar';
+  if (s.x !== undefined){
+    const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+    const bearing = Math.atan2(s.x - state.player.x, -(s.y - state.player.y)) - settledYaw();
+    const degrees = (bearing * 180 / Math.PI + 360) % 360;
+    const cardinal = dirs[Math.round(degrees/45) % 8];
+    where = `${fmtDist(dist(state.player, s))} ${cardinal} · the compass follows the pillar`;
+  }
+  el.innerHTML = `<small>A quest is given to Moses · the pillar points the way</small><strong>${heading}</strong><p>${escapeHtml(text)}</p><span>${where}</span>`;
+  document.body.appendChild(el);
+  let gone = false;
+  const dismiss = () => { if (gone) return; gone = true; el.classList.add('fade'); setTimeout(() => el.remove(), 900); };
+  el.addEventListener('click', dismiss);
+  setTimeout(dismiss, 11000);
+}
+
+let activeAboutTab = 'journey';
+const ABOUT_TRIBES = TRIBES.map((_, i) => `tribe-${i}`);
+const ABOUT_TABS = ['journey', 'all', ...ABOUT_TRIBES];
+
+function selectAboutTab(name, focus){
+  if (!ABOUT_TABS.includes(name)) name = 'journey';
+  activeAboutTab = name;
+  for (const id of ABOUT_TABS){
+    const tab = $('aboutTab-' + id);
+    const panel = $('aboutPanel-' + id);
+    if (!tab || !panel) continue;
+    const on = id === name;
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
+    panel.classList.toggle('active', on);
+    panel.hidden = !on;
+  }
+  if (focus){
+    const tab = $('aboutTab-' + name);
+    if (tab) tab.focus();
+  }
+}
+
+function aidTribe(name, kind){
+  const row = state.tribeStats[name];
+  if (!row) return;
+  if (kind === 'provisions'){
+    if (state.manna < 5) return;
+    state.manna -= 5;
+    row.unrest = clamp((row.unrest || 0) - 10, 0, 100);
+    row.goodwill = Math.min(10, (row.goodwill || 0) + 1);
+    say(`Provisions shared with ${name}. Resentment eases.`);
+    playSfx('coins', 0.2);
+  } else if (kind === 'flocks'){
+    if (state.silver < 12) return;
+    state.silver -= 12;
+    row.livestock = Math.max(0, Math.round((row.livestock || 0))) + 2;
+    row.goodwill = Math.min(10, (row.goodwill || 0) + 1);
+    say(`Two flocks join ${name}. Their herds grow.`);
+    playSfx('coins', 0.25);
+  } else if (kind === 'blessing'){
+    if (state.leviBlessDay === state.day) return;
+    state.leviBlessDay = state.day;
+    row.unrest = clamp((row.unrest || 0) - 12, 0, 100);
+    row.goodwill = Math.min(10, (row.goodwill || 0) + 2);
+    state.faith = clamp(state.faith + 1, 0, 100);
+    say(`Levi blesses ${name}. The tribe is comforted.`);
+    playSfx('coins', 0.3);
+  } else return;
+  updateHud(true);
+  renderTribeStats();
+}
+
+function renderTribeStats(){
+  const rail = $('aboutTribeTabs');
+  const panels = $('aboutTribePanels');
+  if (!rail || !panels) return;
+  const totalPop = totalPopulation();
+  const totalLive = totalLivestock();
+  const healthy = state.campFed && state.faith >= 50 && state.campWater > 0;
+  const struggling = !state.campFed || state.campWater <= 0 || state.faith < 25;
+  const status = struggling
+    ? { label:'Struggling', color:'#ff8a6a', text:'Unfed, unwatered or faithless: this tribe dwindles each month and its flocks scatter.' }
+    : healthy
+      ? { label:'Thriving', color:'#9dbb74', text:'Fed, watered and faithful: this tribe and its flocks increase month by month.' }
+      : { label:'Steady', color:'#f2cc6b', text:'The tribe endures, but growth stays slow while the camp is uneasy.' };
+  const popRate = struggling ? -0.3 : healthy ? 0.15 : 0.04;
+  const flockRate = struggling ? -3 : healthy ? 2 : 0.5;
+  const byTribe = {};
+  TRIBES.forEach(t => { byTribe[t.name] = []; });
+  for (const p of people){ if (byTribe[p.tribe]) byTribe[p.tribe].push(p); }
+
+  // "All tribes" summary: every tribe on one page.
+  const caseCounts = {};
+  for (const o of buildOffenders(9999)) caseCounts[o.tribe] = (caseCounts[o.tribe] || 0) + 1;
+  const allRows = $('aboutAllRows');
+  if (allRows){
+    allRows.innerHTML = TRIBES.map((t, i) => {
+      const st = state.tribeStats[t.name] || { population:t.population, livestock:0, unrest:0, goodwill:0 };
+      const unrest = Math.round(st.unrest || 0);
+      return `<div class="about-all-row" data-all-tribe="${t.name}" role="button" tabindex="0" title="Open the ${t.name} dossier">` +
+        `<span>${tribeBadge(t.name, 16)}</span>` +
+        `<span class="all-name">${t.name} <i>${t.camp}</i></span>` +
+        `<span><b>${st.population.toLocaleString()}</b></span>` +
+        `<span><b>${st.livestock.toLocaleString()}</b></span>` +
+        `<span class="all-unrest"><i class="unrest-bar" style="--uc:${unrestColor(unrest)}"><u style="width:${unrest}%"></u></i><b style="color:${unrestColor(unrest)}">${unrest}%</b></span>` +
+        `<span><b>${st.goodwill || 0}/10</b></span>` +
+        `<span class="all-work">${roleSummaryForTribe(t.name)}</span>` +
+        `<span>${caseCounts[t.name] ? `<span class="ov-cases" title="${caseCounts[t.name]} case${caseCounts[t.name] > 1 ? 's' : ''} before the judges">${caseCounts[t.name]}</span>` : '—'}</span>` +
+      `</div>`;
+    }).join('');
+    $('aboutAllTotals').innerHTML =
+      `Souls of Israel <b>${totalPop.toLocaleString()}</b> · Flocks <b>${totalLive.toLocaleString()}</b> · Represented <b>${people.length}</b>`;
+  }
+  rail.innerHTML = TRIBES.map((t, i) => {
+    const st = state.tribeStats[t.name] || { population:t.population, livestock:0 };
+    return `<button class="about-tab about-tribe-tab" role="tab" id="aboutTab-tribe-${i}" aria-controls="aboutPanel-tribe-${i}" aria-selected="false" tabindex="-1" data-about-tab="tribe-${i}">` +
+      `${tribeBadge(t.name, 16)}` +
+      `<span class="about-tribe-tab-name">${t.name}</span>` +
+      `<span class="about-tribe-tab-pop">${st.population.toLocaleString()}</span>` +
+    `</button>`;
+  }).join('');
+
+  panels.innerHTML = TRIBES.map((t, i) => {
+    const st = state.tribeStats[t.name] || { population:t.population, livestock:0 };
+    const members = byTribe[t.name];
+    const share = totalPop ? (st.population / totalPop) * 100 : 0;
+    const flockShare = totalLive ? (st.livestock / totalLive) * 100 : 0;
+    const perFlock = st.livestock ? Math.round(st.population / st.livestock) : 0;
+    const roster = members.length
+      ? members.map(p => {
+          const tr = TRAITS[p.trait] || TRAITS.ordinary;
+          const notes = [tr.label];
+          if (p.sick) notes.push('sick');
+          if (p.hoard) notes.push(`hoarding ${p.hoard} manna`);
+          return `<div class="tribe-person"><b style="color:${tr.color}">${p.name}</b><span>${notes.join(' · ')}</span></div>`;
+        }).join('')
+      : '<div class="report-empty">No representative from this tribe walks with the camp.</div>';
+    return `<section class="about-panel" role="tabpanel" id="aboutPanel-tribe-${i}" aria-labelledby="aboutTab-tribe-${i}" tabindex="0" hidden>` +
+      `<div class="tribe-report">` +
+        `<div class="tribe-report-head">` +
+          `${tribeBadge(t.name, 68)}` +
+          `<span class="tribe-report-banner" style="background:linear-gradient(180deg,${t.color},${t.color}88)"></span>` +
+          `<div><h3>${t.name} <em>${t.epithet}</em></h3>` +
+            `<p class="tribe-motif">${(TRIBE_EMBLEMS[t.name] || { motif:'Israel' }).motif}</p>` +
+            `<p>${t.note}</p></div>` +
+        `</div>` +
+        `<div class="tribe-report-stats">` +
+          `<div><span>Souls</span><b>${st.population.toLocaleString()}</b></div>` +
+          `<div><span>Flocks</span><b>${st.livestock.toLocaleString()}</b></div>` +
+          `<div><span>Share of Israel</span><b>${share.toFixed(1)}%</b></div>` +
+          `<div><span>Souls per flock</span><b>${perFlock ? perFlock.toLocaleString() : '—'}</b></div>` +
+          `<div><span>Unrest</span><b style="color:${unrestColor(st.unrest || 0)}">${Math.round(st.unrest || 0)}%</b></div>` +
+          `<div><span>Goodwill</span><b>${st.goodwill || 0}/10</b></div>` +
+        `</div>` +
+        `<div class="tribe-report-meta"><span>Encampment <b>${t.camp}</b></span><span>Share of flocks <b>${flockShare.toFixed(1)}%</b></span><span>Today's work <b>${roleSummaryForTribe(t.name)}</b></span></div>` +
+        `<div class="tribe-report-status" style="border-color:${status.color}55;color:${status.color}">` +
+          `<b>${status.label}</b><span>${status.text}</span>` +
+        `</div>` +
+        `<h4>Conditions for growth</h4>` +
+        `<div class="tribe-conditions">` +
+          `<span class="${state.campFed ? 'ok' : 'bad'}">Fed at dusk <b>${state.campFed ? 'yes' : 'no'}</b></span>` +
+          `<span class="${state.campWater > 0 ? 'ok' : 'bad'}">Camp water <b>${Math.round(state.campWater)}</b></span>` +
+          `<span class="${state.faith >= 50 ? 'ok' : 'bad'}">Faith <b>${Math.round(state.faith)}%</b></span>` +
+          `<span class="${state.health >= 50 ? 'ok' : 'bad'}">Wellbeing <b>${Math.round(state.health)}</b></span>` +
+        `</div>` +
+        `<p class="tribe-growth">At month's end this tribe trends ` +
+          `<b>${popRate > 0 ? '+' : ''}${popRate}%</b> (${popRate > 0 ? '+' : ''}${Math.round(st.population * popRate / 100).toLocaleString()} souls) · ` +
+          `flocks <b>${flockRate > 0 ? '+' : ''}${flockRate}%</b> (${flockRate > 0 ? '+' : ''}${Math.round(st.livestock * flockRate / 100).toLocaleString()}).` +
+        `</p>` +
+        `<h4>Aid this tribe</h4>` +
+        `<div class="aid-list">` +
+          `<button data-tribe-aid="${t.name}" data-aid="provisions" ${state.manna >= 5 ? '' : 'disabled'}>Share provisions<small>5 manna · unrest −10 · goodwill +1</small></button>` +
+          `<button data-tribe-aid="${t.name}" data-aid="flocks" ${state.silver >= 12 ? '' : 'disabled'}>Buy flocks<small>12 silver · +2 flocks · goodwill +1</small></button>` +
+          `<button data-tribe-aid="${t.name}" data-aid="blessing" ${state.leviBlessDay === state.day ? 'disabled' : ''}>Levi's blessing<small>${state.leviBlessDay === state.day ? 'Levi blessed a tribe today' : 'once a day · unrest −12 · faith +1'}</small></button>` +
+        `</div>` +
+        `<h4>Representatives in camp</h4>` +
+        `<div class="tribe-people">${roster}</div>` +
+        `<blockquote class="tribe-verse">“${t.verse}”<span>${t.verseRef}</span></blockquote>` +
+      `</div>` +
+    `</section>`;
+  }).join('');
+
+  $('aboutTribeTotals').innerHTML = `Souls of Israel <b>${totalPop.toLocaleString()}</b><br>Flocks <b>${totalLive.toLocaleString()}</b>`;
+  selectAboutTab(activeAboutTab);
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function loadAppSettings(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    if (typeof saved.music === 'boolean') state.musicOn = saved.music;
+    if (typeof saved.sfx === 'boolean') state.sfxOn = saved.sfx;
+    if (typeof saved.haptics === 'boolean') state.haptics = saved.haptics;
+    if (typeof saved.reducedMotion === 'boolean') state.reducedMotion = saved.reducedMotion;
+    if (typeof saved.muted === 'boolean') state.muted = saved.muted;
+    if (saved.motionMode === 'full' || saved.motionMode === 'quiet' || saved.motionMode === 'off') motionMode = saved.motionMode;
+    else if (typeof saved.reducedMotion === 'boolean') motionMode = saved.reducedMotion ? 'quiet' : 'full';
+    if (saved.perfMode === 'auto' || saved.perfMode === 'on' || saved.perfMode === 'off') perfMode = saved.perfMode;
+  } catch (_) {}
+  // legacy flag kept in sync for old checks; state.reducedMotion = quiet or off
+  state.reducedMotion = motionMode !== 'full';
+  perfActive = perfMode === 'on';
+  applyReducedMotion();
+  applyPerfMode();
+  updateMusicToggle();
+  updateSettingsUI();
+  paintTopIcons();
+}
+function saveAppSettings(){
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      music:state.musicOn, sfx:state.sfxOn, haptics:state.haptics,
+      reducedMotion:state.reducedMotion, motionMode, perfMode, muted:state.muted
+    }));
+  } catch (_) {}
+}
+function applyReducedMotion(){
+  state.reducedMotion = motionMode !== 'full';
+  document.body.classList.toggle('reduced-motion', state.reducedMotion);
+  document.body.classList.toggle('animations-off', motionMode === 'off');
+}
+function applyPerfMode(){
+  const pr = perfActive ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  if (perfActive !== !!R3._perfOn){ R3._perfOn = perfActive; R3.setPixelRatio(pr); }
+  resize(); // rebuilds both canvases at the right resolution
+  sunL.castShadow = !perfActive;
+  sunL.shadow.mapSize.set(perfActive ? 512 : 2048, perfActive ? 512 : 2048);
+  if (sunL.shadow.map) { sunL.shadow.map.dispose(); sunL.shadow.map = null; }
+  R3.shadowMap.enabled = !perfActive;
+  R3.shadowMap.needsUpdate = true;
+  updateSettingsUI();
+}
+function setMotionMode(mode){
+  motionMode = mode; applyReducedMotion(); saveAppSettings(); updateSettingsUI();
+}
+function cycleMotionMode(){ setMotionMode(motionMode === 'full' ? 'quiet' : motionMode === 'quiet' ? 'off' : 'full'); }
+function cyclePerfMode(){
+  perfMode = perfMode === 'auto' ? 'on' : perfMode === 'on' ? 'off' : 'auto';
+  if (perfMode !== 'auto') perfActive = perfMode === 'on';
+  perfLowStreak = 0; applyPerfMode(); saveAppSettings();
+}
+function perfFrame(dt){
+  perfFpsAcc += dt; perfFpsFrames++; perfFpsTimer += dt;
+  if (perfFpsTimer >= 1){
+    perfFpsShown = Math.round(perfFpsFrames / Math.max(0.001, perfFpsTimer));
+    perfFpsTimer = 0; perfFpsFrames = 0; perfFpsAcc = 0;
+    const fpsEl = $('perfFps');
+    if (fpsEl){
+      const note = perfActive ? (perfMode === 'auto' ? ' · on (auto)' : ' · on') : '';
+      fpsEl.textContent = `${perfFpsShown} fps${note}`;
+      fpsEl.style.color = perfFpsShown < 24 ? '#f87171' : perfActive ? '#f6c453' : '#f6e9d0';
+    }
+    if (perfMode === 'auto'){
+      const low = perfFpsShown < 24;
+      perfLowStreak = low ? perfLowStreak + 1 : 0;
+      if (!perfActive && perfLowStreak >= 2){ perfActive = true; applyPerfMode(); say('High performance on — keeping the frame rate smooth.'); }
+      else if (perfActive && perfFpsShown > 34 && perfLowStreak === 0){ perfActive = false; applyPerfMode(); }
+    }
+  }
+}
+const ICON_SPEAKER = SVG(`<path d="M4 9.5v5h4l5 4.5V5L8 9.5z" fill="#2b1a0c"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" stroke="#2b1a0c" stroke-width="1.7" fill="none" stroke-linecap="round"/>`);
+const ICON_MUTED = SVG(`<path d="M4 9.5v5h4l5 4.5V5L8 9.5z" fill="#2b1a0c"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="#e0584a" stroke-width="2" stroke-linecap="round"/>`);
+const ICON_SOULS = SVG(`<circle cx="12" cy="7.2" r="3" fill="${IC}"/><path d="M6 19.6c.7-4 3-6 6-6s5.3 2 6 6" stroke="${IC}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`);
+const ICON_FLOCK = SVG(`<ellipse cx="11" cy="12.6" rx="5.4" ry="3.6" fill="${IC}"/><circle cx="17.6" cy="10.6" r="2" fill="${IC}"/><path d="M7.5 16v3M14.5 16v3" stroke="${IC}" stroke-width="1.8" stroke-linecap="round"/>`);
+const ICON_GEAR = SVG(`<path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z" fill="#2b1a0c" stroke="#2b1a0c" stroke-width="1.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1" stroke="#2b1a0c" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="#2b1a0c"/>`);
+
+function updateSettingsUI(){
+  const pairs = [
+    ['setMusic', state.musicOn ? 'On' : 'Off'],
+    ['setSfx', state.sfxOn !== false ? 'On' : 'Off'],
+    ['setHaptics', state.haptics ? 'On' : 'Off'],
+    ['setMotion', motionMode === 'full' ? 'Full' : motionMode === 'quiet' ? 'Quiet' : 'Off'],
+    ['setPerf', perfMode === 'auto' ? (perfActive ? 'Auto · on' : 'Auto') : perfMode === 'on' ? 'On' : 'Off'],
+  ];
+  for (const [id, label] of pairs){
+    const el = $(id);
+    if (el) el.textContent = label;
+  }
+  const full = $('setFullscreen');
+  if (full) full.textContent = document.fullscreenElement ? 'Exit' : 'Enter';
+  const mute = $('btnMute');
+  if (mute) mute.innerHTML = state.muted ? ICON_MUTED : ICON_SPEAKER;
+  const gear = $('btnSettings');
+  if (gear && !gear.querySelector('svg')) gear.insertAdjacentHTML('afterbegin', ICON_GEAR);
+}
+function paintTopIcons(){
+  /* Labels live in the HTML; the painter only supplies the hand-drawn SVG. */
+  const icons = {
+    btnPause: SVG(`<rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="#2b1a0c"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="#2b1a0c"/>`),
+    /* Folded wilderness map: zig-zag sheet, fold lines, dashed route, an X. */
+    btnMap: SVG(`<g fill="none" stroke="#2b1a0c" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M3 4.8l6 1.9 6-1.9 6 1.9v13.6l-6-1.9-6 1.9-6-1.9z"/>
+      <path d="M9 6.7v13.6M15 4.8v13.6" stroke-width="1.5"/>
+      <path d="M5.4 8.3c.4-1.5 2.3-1.8 3.1-.4.9 1.5 1.1 3.4 2.6 4.4 1.3.9 2.9.6 3.9 1.5" stroke-width="1.5" stroke-dasharray="2.3 2.2"/>
+      <path d="M17.6 15.9l2.2 2.2M19.8 15.9l-2.2 2.2" stroke-width="1.7"/>
+    </g>`),
+    btnAbout: SVG(`<circle cx="12" cy="12" r="9.2" fill="none" stroke="#2b1a0c" stroke-width="1.8"/><circle cx="12" cy="7.6" r="1.5" fill="#2b1a0c"/><rect x="10.9" y="10.4" width="2.2" height="7" rx="1" fill="#2b1a0c"/>`),
+    btnSettings: ICON_GEAR
+  };
+  for (const [id, svg] of Object.entries(icons)){
+    const el = $(id);
+    if (el && !el.querySelector('svg')) el.insertAdjacentHTML('afterbegin', svg);
+  }
+  const mute = $('btnMute');
+  if (mute && !mute.querySelector('svg')) mute.insertAdjacentHTML('afterbegin', state.muted ? ICON_MUTED : ICON_SPEAKER);
+}
+
+function playSfx(name, vol=0.45){
+  if (state.muted || state.sfxOn === false) return;
+  const src = SFX[name];
+  if (!src) return;
+  try {
+    const a = new Audio(src);
+    a.volume = vol;
+    a.play().catch(() => {});
+  } catch (_) {}
+}
+
+function haptic(ms){
+  if (!state.haptics || !navigator.vibrate) return;
+  try { navigator.vibrate(ms); } catch (_) {}
+}
+
+let screenWakeOn = false;
+let screenWakeSentinel = null;
+function releaseScreenWake(){
+  screenWakeOn = false;
+  const sentinel = screenWakeSentinel;
+  screenWakeSentinel = null;
+  if (sentinel && !sentinel.released) sentinel.release().catch(() => {});
+}
+async function syncScreenWake(){
+  const want = !document.hidden && (state.mode === 'raid' || !!state.trial || state.mode === 'station' || raiders.length > 0);
+  if (want === screenWakeOn) return;
+  screenWakeOn = want;
+  if (!want){ releaseScreenWake(); return; }
+  if (!navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
+  try {
+    const sentinel = await navigator.wakeLock.request('screen');
+    if (!screenWakeOn || document.hidden){ sentinel.release().catch(() => {}); return; }
+    screenWakeSentinel = sentinel;
+    sentinel.addEventListener('release', () => { if (screenWakeSentinel === sentinel) screenWakeSentinel = null; });
+  } catch (_) {}
+}
+
+function setMuted(muted){
+  state.muted = muted;
+  applyMusic();
+  updateSettingsUI();
+  saveAppSettings();
+  const pauseBtn = $('pauseMute');
+  if (pauseBtn) pauseBtn.textContent = muted ? 'Unmute audio' : 'Mute audio';
+}
+
+function applyMusic(){
+  if (!music) return;
+  music.muted = state.muted || !state.musicOn;
+  if (!music.muted) music.play().catch(() => {});
+}
+
+function updateMusicToggle(){
+  for (const id of ['musicToggle','creditsMusicToggle']){
+    const btn = $(id);
+    if (btn) btn.textContent = state.musicOn ? 'Music: On' : 'Music: Off';
+  }
+  updateSettingsUI();
+}
+
+function startMusic(){
+  if (music) { applyMusic(); return; }
+  try {
+    music = new Audio('assets/audio/music/desert.mp3');
+    music.loop = true; music.volume = 0.13;
+    applyMusic();
+  } catch (_) {}
+  updateMusicToggle();
+}
+
+function revealAround(x,y,r){
+  const x0 = Math.max(0,Math.floor(x-r)), x1 = Math.min(N-1,Math.ceil(x+r));
+  const y0 = Math.max(0,Math.floor(y-r)), y1 = Math.min(N-1,Math.ceil(y+r));
+  for (let i=x0;i<=x1;i++) for (let j=y0;j<=y1;j++)
+    if (Math.hypot(i-x,j-y) <= r) state.explored.add(i*1000+j);
+}
+
+function findFreeNear(cx,cy,r){
+  for (let i=0;i<24;i++){
+    const a = rnd()*Math.PI*2, d = 2 + rnd()*r;
+    const x = cx + Math.cos(a)*d, y = cy + Math.sin(a)*d;
+    if (!blocked(x,y)) return {x,y};
+  }
+  return null;
+}
+

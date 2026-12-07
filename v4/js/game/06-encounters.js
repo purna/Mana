@@ -1,0 +1,449 @@
+/* ------------------------ army & foe encounters ----------------------- */
+
+/* The army of Israel: one fighting man for every fifty souls (Numbers 31 sent
+   twelve thousand — one thousand from each tribe — out of some six hundred
+   thousand). Casualties are permanent until the population recovers. */
+function armySize(){
+  return Math.max(0, Math.round(totalPopulation()/50) - (state.armyCasualties || 0));
+}
+
+function foeReady(foe){
+  return armySize() >= foe.required;
+}
+
+/* Spawn a hostile encampment near a station — the foe Israel must face as
+   the journey brings them together. */
+function spawnFoeCamp(id, near){
+  const foe = FOES[id];
+  if (!foe || (state.foesDefeated||[]).includes(id) || foeCamps.some(c => c.id === id)) return;
+  for (let a=0;a<40;a++){
+    const ang = Math.random()*Math.PI*2;
+    const r = 7 + Math.random()*4;
+    const x = near.x + Math.cos(ang)*r, y = near.y + Math.sin(ang)*r;
+    if (!blocked(x,y) && Math.hypot(x-CAMP.x,y-CAMP.y) > 5){
+      foeCamps = foeCamps.filter(c => c.id !== id);
+      foeCamps.push({ id, x, y, phase:Math.random()*6.28 });
+      state.foeCamp = { id, x, y };
+      say(`${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)} have pitched their camp nearby. Press E at the red tents for war counsel — ${foe.required.toLocaleString()} fighting men are needed (${armySize().toLocaleString()} mustered).`);
+      updateStageMenu();
+      playSfx('hurt', 0.3);
+      return;
+    }
+  }
+}
+
+/* Odds of prevailing: pass the mustered men so the war council sees how the
+   odds stand for exactly the force the tribes commit. */
+function battleChance(foe, withStaff, men){
+  const army = men == null ? armySize() : Math.max(1, men);
+  const ratio = Math.min(1.35, army / Math.max(1, foe.required));
+  const martialAvg = TRIBES.reduce((s,t) => s + (TRIBE_MARTIAL[t.name]||0.85), 0) / TRIBES.length;
+  let chance = 0.26 + ratio*0.30 + martialAvg*0.18 + (state.faith-50)/450 + (state.health-60)/700 - foe.strength*0.12;
+  if (withStaff) chance += 0.14;   // Moses holds up the staff of God (Exodus 17)
+  return clamp(chance, 0.10, 0.92);
+}
+
+function openBattle(){
+  if (state.mode !== 'playing' || !state.foeCamp) return;
+  state.mode = 'battle';
+  renderBattle();
+  $('battleOverlay').classList.add('open');
+  playSfx('hurt', 0.25);
+}
+
+function closeBattle(){
+  $('battleOverlay').classList.remove('open');
+  if (state.mode === 'battle') state.mode = 'playing';
+  updateStageMenu();
+}
+
+function renderBattle(){
+  updateStageMenu();
+  const camp = state.foeCamp;
+  if (!camp) return;
+  const foe = FOES[camp.id];
+  if (!foe) return;
+  const army = armySize();
+  const ready = foeReady(foe);
+  const chanceA = Math.round(battleChance(foe, false)*100);
+  const chanceS = Math.round(battleChance(foe, true)*100);
+  // Only what decides the charge: whose ground, how many men, what is won.
+  $('battleIntro').innerHTML =
+    `<b>${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)}</b> · ${foe.scripture}`;
+  $('battleStats').innerHTML =
+    `<div><b>Army of Israel</b>${army.toLocaleString()} fighting men${(state.armyCasualties||0) ? ` · ${(state.armyCasualties||0).toLocaleString()} fallen` : ''}</div>` +
+    `<div><b>Foe strength</b>${ready ? 'matched' : `${foe.required.toLocaleString()} men needed — ${(foe.required-army).toLocaleString()} short`}</div>` +
+    `<div><b>If won</b>${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver · faith +${foe.spoils.faith}</div>`;
+  $('battleActions').innerHTML =
+    `<button class="primary" data-battle-action="attack" ${ready ? '' : 'disabled'}><b>Send the army</b><span>Joshua leads · ${chanceA}%</span></button>` +
+    `<button data-battle-action="staff" ${ready ? '' : 'disabled'}><b>Moses &amp; the staff</b><span>Prayer with the army · ${chanceS}% · Moses is wounded if it fails</span></button>` +
+    `<button class="ghost" data-battle-action="withdraw"><b>Withdraw</b><span>Leave the field</span></button>`;
+}
+
+function resolveBattle(action){
+  const camp = state.foeCamp;
+  if (!camp) return;
+  const foe = FOES[camp.id];
+  if (!foe) return;
+  if (action === 'withdraw'){ closeBattle(); say('The army withdraws. The foe waits in their camp.'); return; }
+  const withStaff = action === 'staff';
+  // The captain names what each tribe musters before the trumpet sounds.
+  openMusterModal({
+    kind:'attack', foe, withStaff,
+    title: withStaff ? 'Muster the host — Moses with the staff' : 'Muster the host',
+    goLabel: withStaff ? 'March with the staff' : 'Sound the trumpet',
+    intro:`How many fighting men does <b>each tribe</b> send against ${foe.name}? ` +
+      (withStaff ? 'Moses holds up the staff of God while the army fights (Exodus 17) — Moses is wounded if it fails. ' : 'Joshua leads them. ') +
+      `The host marches with what the tribes commit — no more, no less.`,
+    onConfirm: muster => { closeBattle(); startSiegeAssault(foe, withStaff, muster); }
+  });
+}
+
+/** Victory spoils for a defeated named foe (shared by all battle paths). */
+function applyBattleVictory(foe, fallen){
+  const camp = state.foeCamp;
+  applyCasualties(fallen);
+  // Spoils: flocks spread across the tribes by population share.
+  const total = totalPopulation();
+  for (const t of TRIBES){
+    const row = state.tribeStats[t.name];
+    if (!row) continue;
+    const share = (row.population||0) / Math.max(1, total);
+    row.livestock = Math.max(0, Math.round((row.livestock||0) + foe.spoils.livestock*share));
+  }
+  state.silver += foe.spoils.silver;
+  state.faith = clamp(state.faith + foe.spoils.faith, 0, 100);
+  state.score += foe.spoils.score;
+  if (state.monthTracking){
+    state.monthTracking.battlesWon = (state.monthTracking.battlesWon||0) + 1;
+    state.monthTracking.spoils = (state.monthTracking.spoils||0) + foe.spoils.silver;
+  }
+  state.foesDefeated = [...(state.foesDefeated||[]), foe.id];
+  foeCamps = foeCamps.filter(c => c.id !== foe.id);
+  state.foeCamp = null;
+  updateStageMenu();
+  if (camp) burst(camp.x, camp.y, '#e8b84a', 14);
+  say(`Victory! ${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)} are defeated: ${foe.spoils.livestock} flocks and ${foe.spoils.silver} silver are taken as spoil. ${fallen.toLocaleString()} men of Israel fell.`);
+  playSfx('coins', 0.35);
+  haptic(25);
+  // Og of Bashan marches out immediately after Sihon falls (Numbers 21:33).
+  if (foe.id === 'sihon') spawnFoeCamp('og', { x:camp.x, y:camp.y });
+  saveGame();
+}
+
+/** A thrown-back named battle: casualties and wounds, not the field. */
+function applyBattleFailure(foe, withStaff, fallen){
+  applyCasualties(fallen);
+  state.health = clamp(state.health - (withStaff ? 8 : 14), 0, 100);
+  state.faith = clamp(state.faith - 4, 0, 100);
+  say(withStaff
+    ? `The battle wavers. Moses' arms grow heavy and the staff dips — the people fall back with heavy loss (${fallen.toLocaleString()} men). The foe still holds the field.`
+    : `The assault is thrown back with heavy loss (${fallen.toLocaleString()} men). The foe still holds the field.`);
+  if (state.monthTracking) state.monthTracking.battlesLost = (state.monthTracking.battlesLost||0) + 1;
+  playSfx('hurt', 0.4);
+  haptic([20,50,20]);
+}
+
+/* ------------------------- tactical battles ---------------------------
+   The siege battle system (js/siege.js) fights every raid and war. Each
+   month the camp is raided for grain and flocks (a defend battle); the
+   camp a can strike back at the raider camp to recover what was carried
+   off (an attack battle); and the six wilderness battles arrive on their
+   appointed month of the forty-year journey. */
+
+/* The wilderness battles by journey year and month (map dossier's six
+   battles: Rephidim, Hormah I & II, Jahaz, Edrei, War with Midian). */
+const SIEGE_BATTLES = {
+  '1-5':  { code:'B1', name:'Battle of Rephidim', scripture:'Exodus 17:8-16', mode:'defend', level:0,
+    body:'The Amalekites attacked Israel\'s exhausted rear at Rephidim while Moses held the staff of God on the hill. Deploy the watch toward the approach the sentries mark, hold the grain and the flocks, and Joshua leads your squads against them.',
+    foe:'amalek', menScale:0.9 },
+  '2-5':  { code:'B2', name:'First Battle of Hormah', scripture:'Numbers 14:39-45', mode:'attack', level:2,
+    body:'Without Moses and without the ark, some of the people press up into the Canaanite hill country to undo the sentence of Kadesh. The Amalekites and Canaanites sweep down like bees — this assault is presumptuous and very hard; wisdom would wait.',
+    foe:'amalek', menScale:1.15 },
+  '40-2': { code:'B3', name:'Second Battle of Hormah', scripture:'Numbers 21:1-3', mode:'attack', level:1,
+    body:'As Israel comes by the road to Atharim in the fortieth year, the Canaanite king of Arad attacks and takes captives. Israel vows: the cities shall be devoted to destruction.',
+    foe:'arad' },
+  '40-4': { code:'B4', name:'Battle of Jahaz', scripture:'Numbers 21:21-24', mode:'defend', level:1,
+    body:'Israel asked passage along the King\'s Highway and promised not to touch field or well. Sihon refused, mustered his whole army, and marched out to Jahaz to fall on the camp. Hold the field.',
+    foe:'sihon', menScale:1.05 },
+  '40-6': { code:'B5', name:'Battle of Edrei', scripture:'Numbers 21:33-35', mode:'defend', level:2,
+    body:'Og, giant king of Bashan, last of the Rephaim, marches out with all his people to war at Edrei. The Lord said: do not fear him, I have given him into your hand.',
+    foe:'og', menScale:1.25 },
+  '40-9': { code:'B6', name:'War with Midian', scripture:'Numbers 31:1-18', mode:'attack', level:2,
+    body:'Avenging the conspiracy at Peor: a thousand of every tribe, Phinehas with the holy vessels and the trumpets, goes against the encampments of Midian and her five kings.',
+    foe:'midian' }
+};
+
+/* City tiers from Desert Siege-15: Greenvale and Ironwall are the simple
+ * attacks on local raiders; Dread Citadel and Stonehold are the final
+ * battles of the campaign (Sihon, Og, Midian). */
+const FOE_CITY_LEVEL = { amalek:0, arad:1, sihon:2, og:2, midian:3 };
+const FOE_CITY_NAME = { amalek:'Greenvale', arad:'Ironwall', sihon:'Dread Citadel', og:'Dread Citadel', midian:'Stonehold' };
+
+/* Campaign-scale battle maths: the field is squad-grids; the journey army
+   is thousands. Each deployed squad stands for menPerSquad fighting men. */
+function siegeSquadCount(scale){
+  return Math.max(5, Math.min(26, Math.round(armySize()/500 * (scale || 1))));
+}
+function siegeMenPerSquad(scale){
+  const squads = siegeSquadCount(scale);
+  return Math.max(8, Math.min(900, Math.round(armySize() / Math.max(1, squads))));
+}
+
+/* Convert the living camp into a tactical battle field: tents, sentries
+   and watchtowers take their real positions; the tabernacle stands as the
+   hall tent; the stores carry the camp's manna and livestock. */
+function campaignBattleField(){
+  const lay = [];
+  const cs = CAMP;
+  lay.push({ t:'palace', x:cs.x, y:cs.y });
+  (structures || []).forEach(st => {
+    if (st.kind === 'tent') lay.push({ t:'tent', x:Math.round(st.x), y:Math.round(st.y), lv:1 });
+    else if (st.kind === 'sentry') lay.push({ t:'wall', x:Math.round(st.x), y:Math.round(st.y) });
+    else if (st.kind === 'tower') lay.push({ t:'tower', x:Math.round(st.x), y:Math.round(st.y), lv:1 });
+  });
+  // The nation's grain and flocks: four stores around the centre.
+  const mannaStore = Math.max(30, Math.round(state.manna));
+  const flockStore = Math.max(20, Math.round(totalLivestock()/50));
+  [[-2,-2],[2,-2],[-2,2],[2,2]].forEach(([dx,dy],i) => {
+    lay.push({ t:i<2 ? 'granary' : 'pen', x:cs.x+dx, y:cs.y+dy, loot:i<2 ? mannaStore/8 : flockStore/2, lootMax:i<2 ? mannaStore/8 : flockStore/2 });
+  });
+  return { layout: lay, mannaStore, flockStore };
+}
+
+/* Battle totals carried to the end handler of the running battle. */
+let siegeCtx = null;
+
+function beginSiege(cfg, onEnd){
+  siegeCtx = { mannaStart:state.manna, flocksStart:totalLivestock(), label:cfg.title || 'battle',
+    muster: cfg.muster || null };
+  if (state.monthTracking) state.monthTracking.battles = (state.monthTracking.battles||0) + 1;
+  state.mode = 'siege';
+  Siege.open(cfg, res => {
+    if (state.mode === 'siege') state.mode = 'playing';
+    state.raidSeed = CORE.nextRaidSeed(state.raidSeed);
+    onEnd(res);
+    updateHud(true);
+    updateCampUI();
+    saveGame();
+  });
+}
+
+/* The monthly raid: raiders fall on the camp for grain and flocks and the
+   player must defend the camp. Losses carve real manna and livestock out
+   of the stores; what they carry off waits in their camp for a raid back. */
+function launchSiegeRaid(){
+  if (state.mode !== 'playing') { state.pendingSiegeRaid = true; return; }
+  state.pendingSiegeRaid = false;
+  const field = campaignBattleField();
+  const scale = 1 + state.stationIndex*0.12 + (state.raiderCamp ? 0.1 : 0);
+  const squads = siegeSquadCount(scale);
+  const level = Math.min(2, Math.floor(state.stationIndex/3));
+  const menPerSquad = Math.max(8, Math.min(900, Math.round(totalPopulation()/Math.max(1,squads))));
+  const title = `Year ${yearOfMonth()} · ${monthName()} — raid on the camp`;
+  Siege.briefing({
+    title:'Raiders at the camp',
+    subtitle:title,
+    body:'Raiders come for the grain stores and the flock pens. Choose the defenders from the tribes, deploy squads, hold the stores, and drive them off. Watchtowers give warning time; spike trenches slow them. ' + (state.raiderCamp ? 'Their camp still holds plunder from last month.' : ''),
+    goLabel:'Choose the defenders'
+  }, go => {
+    if (!go){ say('The raid is met unready — the defenses still hold as they stand.'); state.pendingSiegeRaid = true; return; }
+    // The watch is chosen tribe by tribe: what the tribes commit is what
+    // stands between the raiders and the stores.
+    openMusterModal({
+      kind:'defend',
+      title:'Set the watch',
+      kicker:'Defense of the camp',
+      goLabel:'Sound the horn',
+      intro:'Choose how many fighting men <b>each tribe</b> sends to hold the grain, the flocks and the tents. What the tribes commit is what fields against the raid.',
+      onConfirm: muster => {
+        beginSiege({
+          mode:'defend', title:'Raid on the camp', subtitle: title, level,
+          layout: field.layout, reserve: siegeReserveForMen(muster.total, scale), menPerSquad,
+          day: (yearOfMonth()-1)*12+monthOfYear(),
+          seed: state.raidSeed, muster
+        }, res => applyRaidResult(res, field));
+      }
+    });
+  });
+}
+
+/* Resolve what the raiders actually stole from the campaign stores. */
+function applyRaidResult(res, field){
+  if (!res){ say('The raid was cut short by other matters.'); recordRaid({ label:'raid', success:false, stolen:0, flocks:0 }); state.pendingSiegeRaid = true; return; }
+  const won = !!res.win;
+  const mannaStolen = Math.min(state.manna, Math.round(state.manna * Math.min(1, Math.max(0, (100-res.savedPct)/100))));
+  const flocksStolen = Math.round(totalLivestock() * Math.min(1, (res.savedPct==null ? 0 : (100-res.savedPct)/100)));
+  if (mannaStolen) state.manna -= mannaStolen;
+  if (flocksStolen){
+    const total = totalLivestock();
+    for (const t of TRIBES){
+      const row = state.tribeStats[t.name];
+      if (!row) continue;
+      row.livestock = Math.max(0, Math.round(row.livestock - flocksStolen * ((row.livestock||0)/Math.max(1,total))));
+    }
+  }
+  const fallen = res.playerSquadsLost * (res.menPerSquad||14);
+  applyCasualties(fallen);
+  const level = Math.min(2, Math.floor(state.stationIndex/3));
+  recordRaid({ label:'monthly raid', success: won, stolen:mannaStolen, flocks:flocksStolen });
+  if (state.monthTracking){
+    state.monthTracking.raids = (state.monthTracking.raids||0) + 1;
+    if (won) state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated||0)+1;
+    state.monthTracking.stolen = (state.monthTracking.stolen||0) + mannaStolen;
+    state.monthTracking.flocksLost = (state.monthTracking.flocksLost||0) + flocksStolen;
+  }
+  if (won && !mannaStolen && !flocksStolen){
+    state.faith = clamp(state.faith + 2, 0, 100);
+    state.score += 40;
+    say(`Raid repelled! ${res.blurb} ${fallen? fallen.toLocaleString()+' of your men fell':'No men were lost'}.`);
+    state.raiderCamp = null;
+    playSfx('day', 0.3);
+  } else {
+    tieRaiderCamp(level, mannaStolen, flocksStolen, won);
+    say(`The raid is over. ${res.blurb} ${mannaStolen? mannaStolen+' manna and ':''}${flocksStolen? flocksStolen.toLocaleString()+' flocks carried off':''}${fallen? ' · '+fallen.toLocaleString()+' of your men fell':''}.${mannaStolen||flocksStolen? ' Their camp waits near the camp with the plunder — advance on the Raider camp chip to bring it home.':''}`);
+    playSfx('hurt', 0.3);
+  }
+}
+
+/* Raiders pitch their camp nearby with the loot from a raid. */
+function tieRaiderCamp(level, mannaLost, flocksLost, won){
+  const prior = state.raiderCamp || { manna:0, flocks:0, level:0 };
+  const next = {
+    manna: Math.max(0, (prior.manna||0) + (won ? 0 : mannaLost)),
+    flocks: Math.max(0, (prior.flocks||0) + (won ? 0 : flocksLost)),
+    level: Math.min(2, Math.max(prior.level||0, level)),
+    day: state.day
+  };
+  if (next.manna===0 && next.flocks===0){ state.raiderCamp = null; return; }
+  state.raiderCamp = next;
+  say(`The raiders fall back to their camp carrying ${next.manna} manna and ${next.flocks.toLocaleString()} flocks. Strike their camp to bring home what they stole.`);
+}
+
+/* The player's raid on the raider camp: an attack battle; win returns
+   the stolen grain and the flocks. */
+function openRaiderCampRaid(){
+  const camp = state.raiderCamp;
+  if (state.mode !== 'playing' || !camp) return;
+  const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
+  Siege.briefing({
+    title:'Raid the raider camp',
+    subtitle:'Recover the plunder',
+    body:`Their camp holds ${camp.manna} manna and ${camp.flocks.toLocaleString()} flocks carried off from the camp of Israel. Choose the tribes that march, storm their encampment, scatter their watch, and burn their hall tent before the sun sets on the field.`,
+    goLabel:'Muster the raiders\u2019 foe'
+  }, go => {
+    if (!go){ say('You hold the war council short. The raider camp waits.'); return; }
+    openMusterModal({
+      kind:'attack',
+      title:'Muster the recovery raid',
+      goLabel:'March on their camp',
+      intro:`Choose how many fighting men <b>each tribe</b> carries into the raider camp to recover the ${camp.manna} manna and ${camp.flocks.toLocaleString()} flocks.`,
+      onConfirm: muster => {
+        beginSiege({
+          mode:'attack', title:'Raid on the raider camp', subtitle:'Recover what was stolen', rec:true,
+          loot: camp.manna + camp.flocks, level: camp.level || 0,
+          reserve: siegeReserveForMen(muster.total, 1), menPerSquad,
+          seed: (state.raidSeed*7 + 13) >>> 0, muster
+        }, res => {
+      if (!res){ say('The raid broke off.'); return; }
+      const fallen = res.playerSquadsLost * (res.menPerSquad||14);
+      // Partial recovery: every store wrecked in the raid returns its share
+      // of the plunder; the rest is lost with the raiders' flight.
+      const recShare = Math.max(0, Math.min(1, (res.recoveredPct == null ? (res.win ? 1 : 0) : res.recoveredPct/100)));
+      const flocksHome = Math.round(camp.flocks * recShare);
+      const mannaHome = Math.round(camp.manna * recShare);
+      if (recShare > 0){
+        const popTotal = totalPopulation();
+        for (const t of TRIBES){
+          const row = state.tribeStats[t.name];
+          if (!row) continue;
+          row.livestock = Math.round((row.livestock||0) + flocksHome * ((row.population||0)/Math.max(1,popTotal)));
+        }
+        state.manna = state.manna + mannaHome;
+        state.score += Math.round(60 * recShare);
+      }
+      if (res.win || recShare >= 0.6){
+        state.raiderCamp = null;
+        if (state.monthTracking){ state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated||0) + 1;
+          state.monthTracking.stolen = Math.max(0, (state.monthTracking.stolen||0) - mannaHome); }
+        recordRaid({ label:'raider camp crushed', success:true, stolen:0, flocks:0 });
+        say(`Plunder recovered: ${mannaHome} manna and ${flocksHome.toLocaleString()} flocks are borne home. ${fallen? fallen.toLocaleString()+' men fell':'No men fell'}.`);
+        playSfx('coins', 0.3);
+      } else {
+        applyCasualties(fallen);
+        recordRaid({ label:'raider camp raid', success:false, stolen:0, flocks:Math.round(fallen/500) });
+        say(`The raid on the raider camp fails. ${res.blurb} ${fallen? fallen.toLocaleString()+' men fell.':''} The rest of the plunder is still theirs.`);
+        playSfx('hurt', 0.35);
+      }
+    });
+  });
+}
+
+/* A scheduled wilderness battle (by journey year and month) or a war
+   council opened at a foe camp on the map: the tactical assault itself.
+   muster carries the per-tribe troops the player chose in the muster modal. */
+function startSiegeAssault(foe, withStaff, muster){
+  const level = FOE_CITY_LEVEL[foe.id] ?? 1;
+  const cityName = FOE_CITY_NAME[foe.id] || Siege.CITY_NAMES[level];
+  const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
+  const men = Math.max(0, Math.round(muster?.total || armySize()));
+  beginSiege({
+    mode:'attack', title: 'Assault on ' + cityName, subtitle: foe.name + ' · ' + foe.scripture,
+    level, reserve: Math.max(80, Math.round(siegeReserveForMen(men, 1) * (withStaff ? 1.35 : 1))), menPerSquad,
+    seed: state.raidSeed * 3 + 101, bless: withStaff, muster
+  }, res => {
+    if (!res){ say('The battle was called off.'); return; }
+    const fallen = res.playerSquadsLost * (res.menPerSquad||14);
+    if (res.win){
+      applyBattleVictory(foe, fallen);
+    } else {
+      applyBattleFailure(foe, withStaff, Math.round(men * 0.08));
+    }
+  });
+}
+
+/* To be run after the monthly report closes: the scheduled battle of this
+   month first (it takes the field itself), otherwise the monthly raid. */
+function maybeSiegeMonth(){
+  if (state.mode !== 'playing') return;
+  if (state.tutorialStep >= 0 && !state.tutorialDone){ state.pendingSiegeRaid = true; return; }
+  const sched = SIEGE_BATTLES[yearOfMonth() + '-' + monthOfYear()];
+  const already = sched && (state.foesDefeated||[]).includes(sched.foe);
+  if (sched && !already){
+    // The foe of the appointed month pitches their camp; the army can
+    // strike at once or come later through the red-tents war counsel.
+    // This month's raid is deferred to the next reckoning.
+    spawnFoeCamp(sched.foe, { x:state.player.x, y:state.player.y });
+    say(`${sched.name} (${sched.scripture}). Their camp has risen near your ground — call the war counsel at their tents.`);
+    state.pendingSiegeRaid = true;
+    return;
+  }
+  if (state.pendingSiegeRaid) launchSiegeRaid();
+}
+
+/* Distribute fallen soldiers across the tribes. A battle whose host was
+   mustered tribe by tribe (siegeCtx.muster) lays its dead where its men
+   stood: by committed troops. Otherwise losses fall by population share. */
+function applyCasualties(fallen, byTribe){
+  if (!fallen) return;
+  state.armyCasualties = (state.armyCasualties || 0) + fallen;
+  const dist = byTribe || siegeCtx?.muster?.byTribe || null;
+  if (dist){
+    const mustered = TRIBES.reduce((sum, t) => sum + (dist[t.name] || 0), 0);
+    for (const t of TRIBES){
+      const row = state.tribeStats[t.name];
+      if (!row) continue;
+      const loss = Math.round(fallen * (dist[t.name] || 0) / Math.max(1, mustered));
+      row.population = Math.max(50, (row.population||0) - loss);
+    }
+    return;
+  }
+  const total = totalPopulation();
+  for (const t of TRIBES){
+    const row = state.tribeStats[t.name];
+    if (!row) continue;
+    const loss = Math.round(fallen * (row.population||0) / Math.max(1, total));
+    row.population = Math.max(50, (row.population||0) - loss);
+  }
+}
+
