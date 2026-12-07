@@ -53,10 +53,14 @@ function musterStepFor(cap){
   return cap >= 4000 ? 100 : cap >= 1000 ? 50 : 25;
 }
 
-/* The draft the modal opens with: the last muster this campaign fielded,
-   trimmed to what the tribes still have; otherwise a fighting share. */
+/* The draft the modal opens with: for a defence, the standing watch set by
+   the player (then the last muster); for an attack, the last muster the
+   tribes fielded — each trimmed to what the tribes still have. Otherwise a
+   fighting share. */
 function musterDraftFor(kind, foe){
-  const prev = state.lastMuster?.byTribe || null;
+  const prev = (kind === 'attack'
+    ? state.lastMuster?.byTribe
+    : (state.watchOrder?.byTribe || state.lastMuster?.byTribe)) || null;
   const draft = {};
   for (const t of TRIBES){
     const cap = tribeFightingMen(t.name);
@@ -129,13 +133,32 @@ function closeMusterModal(){
   musterDraft = null;
 }
 
+/* Set the Watch — the Defend work when no raiders are yet among the tents.
+   The player shapes the standing watch tribe by tribe; when raiders come,
+   the watch muster opens already drawn up as ordered here. */
+function openSetWatch(){
+  if (state.mode !== 'playing') return;
+  openMusterModal({
+    kind: 'defend',
+    title: 'Set the watch',
+    kicker: 'Defend · the camp of Israel',
+    goLabel: 'Set the watch',
+    intro: 'The camp is quiet, but the watch never sleeps. Choose tribe by tribe how many stand ready against the night raiders; the watch you set here opens ready-made whenever raiders come.',
+    onConfirm(muster){
+      say(`The watch is set: ${muster.total.toLocaleString()} men stand tribe by tribe against the raiders.`);
+      saveGame();
+    }
+  });
+}
+
 function confirmMuster(){
   if (!musterState) return;
   const total = musterDraftTotal(musterDraft);
   if (total <= 0) return;
   const byTribe = {};
   for (const t of TRIBES) byTribe[t.name] = Math.max(0, musterDraft[t.name] || 0);
-  state.lastMuster = { byTribe };
+  if (musterState.kind === 'attack') state.lastMuster = { byTribe };
+  else state.watchOrder = { byTribe };   // every defence keeps the standing watch
   const cb = musterState.onConfirm;
   $('musterOverlay').classList.remove('open');
   musterState = null;

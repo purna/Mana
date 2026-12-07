@@ -25,6 +25,7 @@ function savePayload(){
     armyCasualties:state.armyCasualties, foeCamp:state.foeCamp, foesDefeated:state.foesDefeated,
     raiderCamp:state.raiderCamp, pendingSiegeRaid:!!state.pendingSiegeRaid,
     lastMuster:state.lastMuster || null,
+    watchOrder:state.watchOrder || null,
     structures:structures, score:state.score, speed:state.speed,
     felled:[...felled],
     explored:[...state.explored],
@@ -224,6 +225,8 @@ function applySaveData(data){
   // same division of the host.
   state.lastMuster = data.lastMuster && typeof data.lastMuster === 'object' && data.lastMuster.byTribe
     ? data.lastMuster : null;
+  state.watchOrder = data.watchOrder && typeof data.watchOrder === 'object' && data.watchOrder.byTribe
+    ? data.watchOrder : null;
   state.foesDefeated = Array.isArray(data.foesDefeated) ? data.foesDefeated.filter(id => FOES[id]) : [];
   state.foeCamp = data.foeCamp && FOES[data.foeCamp.id] && !state.foesDefeated.includes(data.foeCamp.id)
     ? { id:data.foeCamp.id, x:clamp(Number(data.foeCamp.x)||CAMP.x, 2, N-3), y:clamp(Number(data.foeCamp.y)||CAMP.y, 2, N-3), phase:Math.random()*6.28 }

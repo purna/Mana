@@ -588,6 +588,18 @@ function applyGateResult(r){
   say(`${verdict} at the gate — ${r.band ? r.band.label : 'the elders deliberate'}.${courtMsg}`);
   updateHud(true);
 }
+/* The elders' court grows stricter as the years pass — the wilderness sets
+   the pace, not the player: years 1–2 sit gently (casual), 3–4 hear the
+   scholar's bench, 5–6 the elder's gate with its timed harder petitions,
+   and from year 7 on every petition is judged at the shofet's pace. */
+function courtDifficulty(round){
+  const y = Math.floor((Math.max(1, round) - 1) / 12) + 1;
+  if (y <= 2) return 'casual';
+  if (y <= 4) return 'scholar';
+  if (y <= 6) return 'elder';
+  return 'shofet';
+}
+
 async function openGateCourt(){
   state.mode = 'gate';
   $('gateOverlay').classList.add('open');
@@ -603,7 +615,7 @@ async function openGateCourt(){
     gateBootPromise = gateBootPromise || CityGate.Walkthrough ? CityGate.Walkthrough.boot(gateRoot, {
       data: window.CityGateData,
       casesPerSession: 2,
-      difficulty: 'casual',
+      difficultyFor: courtDifficulty,
       onSessionComplete: applyGateResult,
       onContinue(){ closeGateCourt(); }
     }) : (function(){ throw new Error('CityGate.Walkthrough missing'); })();

@@ -21,6 +21,17 @@ function setStage(stage){
   } else if (stage === 'battle'){
     if (state.foeCamp){
       openBattle();
+    } else if (foeCamps.length){
+      /* No foe presses the camp just now, but foes wait in the wilderness:
+         open the map on the nearest one's pin so the player marks the foe
+         the host will march against. */
+      let ni = 0, nd = 1e9;
+      foeCamps.forEach((c, i) => { const d = dist(state.player, c); if (d < nd){ nd = d; ni = i; } });
+      openMap();
+      mapSelection = { kind: 'foe', i: ni };
+      renderMapInfo();
+      drawMap();
+      say('No foe stands at the tents — the map is marked with the nearest foe of Israel. Open the war counsel from its card.');
     } else {
       say('No foe of Israel is camped near the way. When one marches out, Attack lights the road to it.');
     }
@@ -28,7 +39,9 @@ function setStage(stage){
     if (raiders.length){
       openRaidDefense(raiders[0]);
     } else {
-      say('The camp is quiet — no raiders among the tents. Build watch towers and sentry posts from Camp.');
+      /* The camp is quiet, but the watch itself is always the Defend work:
+         choose tribe by tribe who stands ready against the raiders. */
+      openSetWatch();
     }
   }
   updateStageMenu();

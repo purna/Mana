@@ -45,9 +45,11 @@
 .cgw-root button:disabled{opacity:.45;cursor:default}
 .cgw-rail{flex:0 0 auto;display:flex;gap:6px;padding:0 0 8px}
 .cgw-rail span{flex:1;text-align:center;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--cgw-dim);
-  padding:4px 2px;border:1px solid transparent;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  padding:4px 2px;border:1px solid transparent;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}
 .cgw-rail span.is-now{color:var(--cgw-gold);border-color:var(--cgw-line);background:rgba(232,184,74,.08)}
 .cgw-rail span.is-done{color:var(--cgw-sage)}
+.cgw-rail span.can-go{cursor:pointer}
+.cgw-rail span.can-go:hover{border-color:var(--cgw-line);background:rgba(232,184,74,.16)}
 .cgw-stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:auto;
   border:1px solid var(--cgw-line);border-radius:12px;background:rgba(0,0,0,.25);padding:12px 14px}
 .cgw-root .is-hidden{display:none !important}
@@ -105,8 +107,7 @@
 <header class="cgw-bar">
   <span class="cgw-chip" data-w="hud-standing"></span>
   <span class="cgw-spacer"></span>
-  <label class="cgw-chip" style="font-size:11px">Difficulty</label>
-  <select data-w="difficulty"></select>
+  <span class="cgw-chip" data-w="hud-diff"></span>
   <span class="cgw-chip" data-w="hud-petition"></span>
 </header>
 <nav class="cgw-rail" data-w="rail">
@@ -208,6 +209,32 @@
       let step = 1, wager = 'cautious', selected = null, timerInt = null;
       const ui = {};
 
+      /* The rail is a working index, not decoration: tapping a reachable
+         step opens it again (back to the bench, the last verdict, the
+         summary of the adjourned court). */
+      const railTitles = { 2: 'Open the bench', 3: 'Review the last verdict', 4: 'Review the adjourned court' };
+      stepEls.forEach((el) => {
+        const t = Number(el.getAttribute('data-step'));
+        if (railTitles[t]) el.title = railTitles[t];
+        el.addEventListener('click', () => {
+          if (t === step || !railCan(t)) return;
+          if (t === 2) { selected = null; show(2); renderStep2(); }
+          else if (t === 3) { show(3); renderStep3(); }
+          else if (t === 4) { show(4); renderStep4(engine.state.lastSession); }
+        });
+      });
+
+      /* Which rail steps open right now: the bench while a hearing sits,
+         the verdict once one has been delivered, the adjourned summary
+         once the court has closed. Step 1 is the door of the day and stays
+         a marker of arrival rather than a further door. */
+      function railCan(target) {
+        const s = engine.state.session;
+        if (target === 2) return !!s && step !== 2;
+        if (target === 3) return !!s && s.results.length > 0 && step !== 3;
+        if (target === 4) return !s && !!engine.state.lastSession && step !== 4;
+        return false;
+      }
       function show(n) {
         step = n;
         blockEls.forEach((b) => b.classList.toggle('is-hidden', b.getAttribute('data-step-block') !== String(n)));
@@ -215,6 +242,7 @@
           const s = Number(el.getAttribute('data-step'));
           el.classList.toggle('is-now', s === n);
           el.classList.toggle('is-done', s < n);
+          el.classList.toggle('can-go', railCan(s));
         });
       }
       function hud() {
@@ -222,6 +250,21 @@
         $('hud-standing').innerHTML = `Standing <b>${st.standing}</b> · ${esc(band.label)} · ${esc(rank.title)}`;
         const s = st.session;
         $('hud-petition').innerHTML = s ? `Petition <b>${s.index + 1}</b> of <b>${s.cases.length}</b>` : 'Court not sitting';
+        const d = engine.difficulty();
+        $('hud-diff').innerHTML = `Difficulty <b>${esc(d.label)}</b>${d.renownMult && d.renownMult !== 1 ? ` · renown ×${d.renownMult}` : ''}`;
+      }
+
+      /* The court's strictness is not the player's to choose: the years in
+         the wilderness set it (the game passes difficultyFor). Each sitting
+         syncs the difficulty the round calls for before it opens. */
+      const diffFor = options.difficultyFor || null;
+      function syncDifficulty(round) {
+        if (!diffFor) return;
+        const want = diffFor(round == null ? engine.state.round + 1 : round);
+        if (want && engine.cfg.difficulties[want] && engine.state.difficulty !== want) {
+          engine.setDifficulty(want);
+          hud();
+        }
       }
 
       /* ---- step 1 ---- */
@@ -232,11 +275,9 @@
         $('band-note').textContent = `Standing ${st.standing} · ${engine.getBand().label}`;
         hud();
       }
-      $('difficulty').innerHTML = Object.keys(engine.cfg.difficulties).map((k) =>
-        '<option value="' + k + '"' + (engine.state.difficulty === k ? ' selected' : '') + '>' + esc(engine.cfg.difficulties[k].label) + '</option>').join('');
-      $('difficulty').onchange = () => { engine.setDifficulty($('difficulty').value); if (step === 1) renderStep1(); };
       $('begin').onclick = () => {
         selected = null; wager = 'cautious';
+        syncDifficulty(engine.state.round + 1);
         engine.startSession({ round: engine.state.round + 1 });
         show(2); renderStep2();
       };
@@ -390,18 +431,24 @@
       $('continue').onclick = () => { if (options.onContinue) options.onContinue(engine.state.lastSession); };
 
       engine.on('verdict', (v) => { if (options.onVerdict) options.onVerdict(v); });
+      syncDifficulty();
       show(1); renderStep1();
 
       return {
         engine: engine,
         show: show,
-        startSession: (o) => { selected = null; wager = 'cautious'; engine.startSession(o || {}); show(2); renderStep2(); },
+        startSession: (o) => {
+          selected = null; wager = 'cautious';
+          syncDifficulty(o && o.round);
+          engine.startSession(o || {});
+          show(2); renderStep2();
+        },
         render: hud,
         getState: () => JSON.parse(JSON.stringify(engine.state)),
         getStanding: () => engine.state.standing,
         getBand: () => engine.getBand(),
         getRank: () => engine.getRank(),
-        setDifficulty: (d) => { engine.setDifficulty(d); $('difficulty').value = d; if (step === 1) renderStep1(); },
+        setDifficulty: (d) => { engine.setDifficulty(d); hud(); if (step === 1) renderStep1(); },
         hasSessionInProgress: () => !!engine.state.session,
         on: engine.on
       };
