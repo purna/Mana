@@ -157,6 +157,7 @@ const MAP_REGIONS = {
   wilderness: { name:'Wilderness', subtitle:'Following the pillar' }
 };
 let mapRegion = 'overview';
+let mapPurpose = 'journey';
 
 function drawAtlasLandmark(ctx, region, x, y, scale){
   const point = (u,v,z=0) => [x+(u-v)*scale, y+(u+v)*scale*.5-z*scale];
@@ -255,21 +256,27 @@ function renderMapNavigation(){
     : `Isometric view of ${MAP_REGIONS[mapRegion].name}`);
   $('mapStopsLabel').hidden = !local;
   if (!local) return;
-  const options = [new Option('Whole wilderness', ''), new Option('Current camp', 'camp:-1')];
-  STATIONS.forEach((station,i) => {
-    if (state.visited.has(i) || i === state.stationIndex){
-      options.push(new Option(station.name, `station:${i}`));
-    }
-  });
-  (state.campSites || []).forEach((camp,i) => {
-    options.push(new Option(`Earlier camp · ${isoVisitText(camp.d)}`, `camp:${i}`));
-  });
+  const attack = mapPurpose === 'attack';
+  $('mapStopsTitle').textContent = attack ? 'Attack targets' : 'Wilderness location';
+  const options = [new Option(attack ? 'All foe camps' : 'Whole wilderness', '')];
+  if (!attack){
+    options.push(new Option('Current camp', 'camp:-1'));
+    STATIONS.forEach((station,i) => {
+      if (state.visited.has(i) || i === state.stationIndex){
+        options.push(new Option(station.name, `station:${i}`));
+      }
+    });
+    (state.campSites || []).forEach((camp,i) => {
+      options.push(new Option(`Earlier camp · ${isoVisitText(camp.d)}`, `camp:${i}`));
+    });
+  }
   foeCamps.forEach((camp,i) => {
     if (FOES[camp.id]) options.push(new Option(FOES[camp.id].name, `foe:${i}`));
   });
   const stops = $('mapStops');
   stops.replaceChildren(...options);
-  stops.value = mapSelection ? `${mapSelection.kind}:${mapSelection.i}` : '';
+  stops.disabled = attack && options.length === 1;
+  stops.value = mapSelection && (!attack || mapSelection.kind === 'foe') ? `${mapSelection.kind}:${mapSelection.i}` : '';
 }
 
 function selectMapRegion(region, sound=true, selection=null){
@@ -391,6 +398,12 @@ function drawMap(){
     ax0 = Math.min(ax0, st.ax); ax1 = Math.max(ax1, st.ax);
     ay0 = Math.min(ay0, st.ay); ay1 = Math.max(ay1, st.ay);
   });
+  for (const camp of foeCamps){
+    if (!FOES[camp.id]) continue;
+    const ax = absOf(camp.x, windowGX), ay = absOf(camp.y, windowGZ);
+    ax0 = Math.min(ax0, ax); ax1 = Math.max(ax1, ax);
+    ay0 = Math.min(ay0, ay); ay1 = Math.max(ay1, ay);
+  }
   const selection = mapSelection;
   const selectedSite = selection?.kind === 'camp' ? state.campSites?.[selection.i]
     : selection?.kind === 'foe' ? foeCamps[selection.i] : null;
@@ -661,6 +674,12 @@ function renderMapInfo(){
   if (mapRegion !== 'wilderness'){
     const region = MAP_REGIONS[mapRegion];
     box.innerHTML = `<div class="mi-kicker">${region.scripture}</div><h4>${region.name}</h4><div class="mi-title">${region.subtitle}</div><p>${region.text}</p><div class="mi-visit">Earlier in the journey</div>`;
+    return;
+  }
+  if (!mapSelection && mapPurpose === 'attack'){
+    box.innerHTML = foeCamps.some(camp => FOES[camp.id])
+      ? '<h4>Choose a foe camp</h4><p>Select red tents on the map or choose an attack target to see its details and muster the army.</p>'
+      : '<h4>No foe camps available</h4><p>Continue the journey. When a foe sets up camp, its red tents will appear here as an attack target.</p>';
     return;
   }
   if (!mapSelection){

@@ -1,5 +1,7 @@
 # MANNA — Changelog
 
+- Attack opens the wilderness map with all active foe camps and a target selector. The map explains when no target is available.
+
 - The survival HUD keeps a fixed width while the countdown updates.
 
 - The wilderness map legend sits in a vertical overlay on the left edge of the chart.

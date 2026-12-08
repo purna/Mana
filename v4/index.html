@@ -114,7 +114,7 @@
     <button class="stage-btn on" id="stageWalk" data-stage="walk" title="Walk as Moses — click the ground to move (Esc)"><b>Journey</b></button>
     <button class="stage-btn" id="stageCamp" data-stage="camp" title="Manage the camp — build and set the watch (C)"><b>Camp</b></button>
     <button class="stage-btn" id="stageJudge" data-stage="judge" title="Judge the people at the gate (J)"><b>Judge</b></button>
-    <button class="stage-btn" id="stageBattle" data-stage="battle" title="Attack — march the army out when a foe of Israel is camped near"><b>Attack</b></button>
+    <button class="stage-btn" id="stageBattle" data-stage="battle" title="Attack — open the map to find foe camps"><b>Attack</b></button>
     <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend — set the watch and choose who repels the raiders"><b>Defend</b></button>
   </div>
   <div id="viewPanel" class="view-panel" role="toolbar" aria-label="View controls">
@@ -300,7 +300,7 @@
           <button type="button" data-region="crossing" aria-pressed="false">Red Sea Crossing</button>
           <button type="button" data-region="wilderness" aria-pressed="false">Wilderness</button>
         </nav>
-        <label id="mapStopsLabel" hidden>Wilderness location <select id="mapStops"></select></label>
+        <label id="mapStopsLabel" hidden><span id="mapStopsTitle">Wilderness location</span><select id="mapStops"></select></label>
         <div id="mapInfo" class="map-info" aria-live="polite"></div>
       </div>
     </div>

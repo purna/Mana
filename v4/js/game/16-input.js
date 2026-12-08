@@ -43,20 +43,7 @@ function setStage(stage){
   } else if (stage === 'judge'){
     openGateCourt();
   } else if (stage === 'battle'){
-    if (state.foeCamp){
-      openBattle();
-    } else if (foeCamps.length){
-      /* No foe presses the camp just now, but foes wait in the wilderness:
-         open the map on the nearest one's pin so the player marks the foe
-         the host will march against. */
-      let ni = 0, nd = 1e9;
-      foeCamps.forEach((c, i) => { const d = dist(state.player, c); if (d < nd){ nd = d; ni = i; } });
-      openMap();
-      selectMapRegion('wilderness', false, { kind:'foe', i:ni });
-      say('No foe stands at the tents — the map is marked with the nearest foe of Israel. Open the war counsel from its card.');
-    } else {
-      say('No foe of Israel is camped near the way. When one marches out, Attack lights the road to it.');
-    }
+    openMap('attack');
   } else if (stage === 'raid'){
     if (raiders.length){
       openRaidDefense(raiders[0]);

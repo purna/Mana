@@ -515,10 +515,11 @@ function closeCredits(){
   }
 }
 
-function openMap(){
+function openMap(purpose = 'journey'){
   if (state.mode !== 'playing') return;
   state.mode = 'map';
-  selectMapRegion('overview', false);
+  mapPurpose = purpose;
+  selectMapRegion(purpose === 'attack' ? 'wilderness' : 'overview', false);
   $('mapOverlay').classList.add('open');
 }
 function closeMap(){
