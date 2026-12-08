@@ -132,7 +132,7 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 #mapCanvas{width:100%;height:auto;display:block;border-radius:10px;border:1px solid #e8b84a44;background:#cdb07a;cursor:pointer}
 /* The story card beside the relief chart: whatever pin the reader taps. */
 .map-info{width:100%;min-height:58px;text-align:left;border:1px solid rgba(232,184,74,.4);border-radius:10px;background:rgba(0,0,0,.26);padding:10px 14px;box-sizing:border-box}
-.map-body .map-info{margin:0;max-height:min(60dvh,470px);overflow:auto;overscroll-behavior:contain}
+.map-body .map-info{margin:0;max-height:min(42dvh,360px);overflow:auto;overscroll-behavior:contain}
 .map-info .mi-hint{font-size:12.5px;color:#cbb894;font-style:italic}
 .map-info .mi-kicker{font-family:Cinzel,serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#a8916a}
 .map-info h4{font-family:Cinzel,serif;color:#f2cc6b;font-size:17px;margin:3px 0 0;letter-spacing:.04em}
@@ -144,13 +144,19 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 .map-info .mi-chip b{color:#f2cc6b;font-family:Cinzel,serif}
 .map-info .mi-visit{font-family:Cinzel,serif;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#9dbb74;margin-top:9px}
 #mapLegend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:10px}
-/* the map's only button is a way out, not an action: quiet and centred */
+#mapRegions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#mapRegions button{margin:0;padding:8px 6px;font-size:12px}
+#mapRegions button[aria-pressed="true"]{border-color:#e8b84a;color:#f2cc6b;background:#62441e}
+#mapRegions button:focus-visible,#mapStops:focus-visible{outline:2px solid #f2cc6b;outline-offset:2px}
+#mapStopsLabel:not([hidden]){display:grid;gap:5px;margin-bottom:10px;color:#e8dcc4;font-size:12px;text-align:left}
+#mapStops{width:100%;padding:6px;color:#f2cc6b;background:#2b1d12;border:1px solid #e8b84a66;border-radius:6px}
 .map-sheet #mapClose{display:block;width:auto;margin:14px auto 0;padding:10px 44px}
 @media (max-width:860px){
   .map-body{grid-template-columns:1fr}
   .map-body .map-info{max-height:none}
   #mapWrap{margin-bottom:6px}
 }
+#mapLegend[hidden]{display:none}
 #mapLegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
 #endStats{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:14px 0;font-size:13px;color:var(--dim)}
 #endStats b{display:block;font-family:Cinzel,serif;color:var(--ink);font-size:19px}

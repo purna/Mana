@@ -52,9 +52,7 @@ function setStage(stage){
       let ni = 0, nd = 1e9;
       foeCamps.forEach((c, i) => { const d = dist(state.player, c); if (d < nd){ nd = d; ni = i; } });
       openMap();
-      mapSelection = { kind: 'foe', i: ni };
-      renderMapInfo();
-      drawMap();
+      selectMapRegion('wilderness', false, { kind:'foe', i:ni });
       say('No foe stands at the tents — the map is marked with the nearest foe of Israel. Open the war counsel from its card.');
     } else {
       say('No foe of Israel is camped near the way. When one marches out, Attack lights the road to it.');

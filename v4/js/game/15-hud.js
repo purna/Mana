@@ -145,7 +145,151 @@ const ISO_ELEV = { S:0, s:.55, B:1.9, D:2.6, K:3.1, C:2.4, G:2.8, O:2.2, H:5.6, 
 const ISO_WATER = .8;                 // codes at or below this depth sit at sea level
 const BLESSING_NAMES = { faith:'Faith', health:'Strength', stamina:'Vigour', hydration:'Water', warmth:'Warmth', manna:'Manna', campWater:'Camp water' };
 let mapHotspots = [];                 // {x,y,r,kind,i,d} tap targets, rebuilt each draw
-let mapSelection = null;              // {kind:'station',i} or {kind:'camp',d}
+let mapSelection = null;              // wilderness station, camp or foe
+
+const MAP_REGIONS = {
+  egypt: {
+    name:'Egypt', subtitle:'Leaving the Nile Delta', scripture:'Exodus 12:31–42',
+    text:'After the Passover, the Israelites leave Rameses and set out for Succoth. The Nile and its fields mark the beginning of their journey.'
+  },
+  crossing: {
+    name:'Red Sea Crossing', subtitle:'A path through the sea', scripture:'Exodus 14:21–31',
+    text:'With Pharaoh’s chariots behind them, the Israelites cross on dry ground between the waters. They reach the far shore before the sea closes.'
+  },
+  wilderness: { name:'Wilderness', subtitle:'Following the pillar' }
+};
+let mapRegion = 'overview';
+
+function drawAtlasLandmark(ctx, region, x, y, scale){
+  const point = (u,v,z=0) => [x+(u-v)*scale, y+(u+v)*scale*.5-z*scale];
+  const polygon = (vertices, color) => {
+    ctx.beginPath();
+    vertices.forEach(([u,v,z], i) => {
+      const p = point(u,v,z);
+      if (i) ctx.lineTo(...p);
+      else ctx.moveTo(...p);
+    });
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  };
+  const tile = (u,v,h,color,w=1,d=1,base=-.35) => {
+    polygon([[u+w,v,h],[u+w,v+d,h],[u+w,v+d,base],[u+w,v,base]], shadeMix(color,-.26));
+    polygon([[u+w,v+d,h],[u,v+d,h],[u,v+d,base],[u+w,v+d,base]], shadeMix(color,-.39));
+    polygon([[u,v,h],[u+w,v,h],[u+w,v+d,h],[u,v+d,h]], color);
+  };
+
+  for (let diagonal=0; diagonal<=18; diagonal++){
+    for (let u=Math.max(0,diagonal-9); u<=Math.min(9,diagonal); u++){
+      const v = diagonal-u;
+      let color = '#cfad70', height = 0;
+      if (region === 'egypt'){
+        if (v === 2 || v === 3) color = '#387e91';
+        else if (v < 6) color = '#829a56';
+      } else if (region === 'crossing'){
+        if (u >= 2 && u <= 7 && v !== 4 && v !== 5){
+          color = v === 3 || v === 6 ? '#539eab' : '#307d94';
+          height = v === 3 || v === 6 ? 1.35 : .18;
+        } else if (v === 4 || v === 5) color = '#efd599';
+      } else {
+        if (u > 1 && u < 7 && v < 5){
+          height = Math.max(0, 3.2 - Math.hypot(u-4,v-2));
+          color = '#937a87';
+        } else if (u > 6 && v < 4) color = '#8d9b57';
+      }
+      tile(u,v,height,shadeMix(color,(isoHash(u,v)-.5)*.16));
+    }
+  }
+
+  if (region === 'egypt'){
+    for (const [u,v] of [[2,6],[3.4,6],[2,7.4],[4.8,6.5],[3.4,7.5]]){
+      tile(u,v,.85,'#bd854e',1.05,.9,0);
+      tile(u+.12,v+.12,1.12,'#e0b279',.81,.66,.85);
+    }
+    for (const [u,v] of [[1,4.5],[5,4.5],[7,4.4]]) tile(u,v,.24,'#a4b66a',1.7,.8,0);
+  } else if (region === 'wilderness'){
+    for (const [u,v] of [[5,6],[7,5],[7,7]]) {
+      polygon([[u,v,.65],[u+.9,v,.65],[u+.9,v+.65,0],[u,v+.65,0]], '#f5dda4');
+      polygon([[u+.9,v,.65],[u+.9,v+.65,0],[u+.9,v-.65,0]], '#795032');
+    }
+  } else {
+    ctx.beginPath(); ctx.moveTo(...point(1,5,.03)); ctx.lineTo(...point(9,5,.03));
+    ctx.strokeStyle = '#8e6033'; ctx.lineWidth = Math.max(1,scale*.09);
+    ctx.setLineDash([scale*.18,scale*.19]); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+function drawAtlas(ctx, w, h){
+  const regions = Object.keys(MAP_REGIONS);
+  ctx.textAlign = 'center';
+  if (mapRegion !== 'overview'){
+    drawAtlasLandmark(ctx,mapRegion,w/2,h*.23,Math.min(w,h)*.056);
+    ctx.fillStyle = '#382416'; ctx.font = '600 24px Cinzel, Georgia, serif';
+    ctx.fillText(MAP_REGIONS[mapRegion].name,w/2,h*.91);
+    return;
+  }
+
+  const positions = [[w*.19,h*.33],[w*.50,h*.48],[w*.81,h*.33]];
+  ctx.strokeStyle = '#805e39'; ctx.lineWidth = 2;
+  ctx.setLineDash([5,5]); ctx.beginPath();
+  positions.forEach(([x,y],i) => {
+    if (i) ctx.lineTo(x,y-30);
+    else ctx.moveTo(x,y-30);
+  });
+  ctx.stroke(); ctx.setLineDash([]);
+  regions.forEach((region,i) => {
+    const [x,y] = positions[i];
+    drawAtlasLandmark(ctx,region,x,y,Math.min(w,h)*.018);
+    ctx.fillStyle = '#382416'; ctx.font = '700 17px Cinzel, Georgia, serif';
+    ctx.fillText(MAP_REGIONS[region].name,x,y+Math.min(w,h)*.24);
+    mapHotspots.push({x,y:y+38,r:90,region});
+  });
+  ctx.fillStyle = '#594027'; ctx.font = '13px Cinzel, Georgia, serif';
+  ctx.fillText('Route overview · schematic',w/2,h*.91);
+}
+
+function renderMapNavigation(){
+  $('mapRegions').querySelectorAll('button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.region === mapRegion));
+  });
+  const local = mapRegion === 'wilderness';
+  $('mapLegend').hidden = !local;
+  $('mapStopsLabel').hidden = !local;
+  if (!local) return;
+  const options = [new Option('Whole wilderness', ''), new Option('Current camp', 'camp:-1')];
+  STATIONS.forEach((station,i) => {
+    if (state.visited.has(i) || i === state.stationIndex){
+      options.push(new Option(station.name, `station:${i}`));
+    }
+  });
+  (state.campSites || []).forEach((camp,i) => {
+    options.push(new Option(`Earlier camp · ${isoVisitText(camp.d)}`, `camp:${i}`));
+  });
+  foeCamps.forEach((camp,i) => {
+    if (FOES[camp.id]) options.push(new Option(FOES[camp.id].name, `foe:${i}`));
+  });
+  const stops = $('mapStops');
+  stops.replaceChildren(...options);
+  stops.value = mapSelection ? `${mapSelection.kind}:${mapSelection.i}` : '';
+}
+
+function selectMapRegion(region, sound=true, selection=null){
+  mapRegion = region;
+  mapSelection = selection;
+  renderMapNavigation();
+  renderMapInfo();
+  drawMap();
+  if (sound) playSfx('click', .12);
+}
+
+$('mapRegions').addEventListener('click', event => {
+  const region = event.target.closest('button[data-region]')?.dataset.region;
+  if (region) selectMapRegion(region);
+});
+$('mapStops').addEventListener('change', event => {
+  const [kind,index] = event.target.value.split(':');
+  const i = Number(index);
+  const selection = kind ? {kind,i,d:state.campSites?.[i]?.d} : null;
+  selectMapRegion('wilderness', true, selection);
+});
 
 function isoHash(a,b){
   let h = (a*73856093) ^ (b*19349663);
@@ -214,6 +358,11 @@ function drawMap(){
   mg.fillStyle = 'rgba(120,80,40,.07)';
   for (let i=0;i<520;i++) mg.fillRect((i*97)%mw, (i*53)%mh, 1.3, 1.3);
 
+  if (mapRegion !== 'wilderness'){
+    drawAtlas(mg, mw, mh);
+    return;
+  }
+
   if (!GEO_GRID.length){
     // No location map: fall back to the explored window mosaic.
     const margin = 34;
@@ -245,12 +394,24 @@ function drawMap(){
   const MAXE = Math.max(...Object.values(ISO_ELEV));
   const diffMin = ax0 - ay1, diffMax = ax1 - ay0;      // (ax-ay) across the corners
   const sumMin = ax0 + ay0, sumMax = ax1 + ay1;        // (ax+ay)
-  const A = Math.min((mw-76)/(diffMax-diffMin), (mh-96)/((sumMax-sumMin)*.5 + MAXE*.55));
+  const selection = mapSelection;
+  const selectedSite = selection?.kind === 'camp' ? state.campSites?.[selection.i]
+    : selection?.kind === 'foe' ? foeCamps[selection.i] : null;
+  const focus = selection?.kind === 'station' ? STATIONS[selection.i]
+    : selectedSite ? {ax:absOf(selectedSite.x,windowGX), ay:absOf(selectedSite.y,windowGZ)}
+    : selection?.kind === 'camp' ? {ax:campAX,ay:campAY} : null;
+  const zoom = focus ? 1.9 : 1;
+  const A = zoom * Math.min((mw-76)/(diffMax-diffMin), (mh-96)/((sumMax-sumMin)*.5 + MAXE*.55));
   const Z = A*.55;                                     // screen rise per elevation step
   const contentH = (sumMax-sumMin)*.5*A + MAXE*Z;
-  const ox = (mw - (diffMax-diffMin)*A)/2 + 6;
-  const oy = (mh - contentH)/2 + MAXE*Z + 26;
+  let ox = (mw - (diffMax-diffMin)*A)/2 + 6;
+  let oy = (mh - contentH)/2 + MAXE*Z + 26;
   const pt = (ax, ay, e=0) => ({ x: ox + ((ax-ay) - diffMin)*A, y: oy + ((ax+ay) - sumMin)*A*.5 - e*Z });
+  if (focus){
+    const target = pt(focus.ax, focus.ay, isoCellElev(focus.ax, focus.ay));
+    ox += mw/2-target.x;
+    oy += mh/2-target.y;
+  }
   const labelNb = isoLabelPlacer(mg);
   // Moses' dot is known before the labels are laid: reserve its place.
   {
@@ -479,13 +640,22 @@ function drawMap(){
   mg.font = '10px Cinzel, Georgia, serif'; mg.textAlign = 'left';
   mg.fillText('1 km · one cell = 100 m', 16, mh-30);
   mg.textAlign = 'right';
-  mg.fillText(`the charted lands run ${fmtDist(ax1-ax0)} by ${fmtDist(ay1-ay0)}`, mw-52, mh-16);
+  if (!focus) mg.fillText(`the charted lands run ${fmtDist(ax1-ax0)} by ${fmtDist(ay1-ay0)}`, mw-52, mh-16);
 }
 
 /* Tap a pin: the card beneath the chart retells that place's story. */
 function renderMapInfo(){
   const box = $('mapInfo');
   if (!box) return;
+  if (mapRegion === 'overview'){
+    box.innerHTML = '<h4>From Egypt to the Wilderness</h4><p>Follow the route from the Nile Delta through the Red Sea. Select a region to see it up close, or open the wilderness chart to revisit the stations and camps you have reached.</p>';
+    return;
+  }
+  if (mapRegion !== 'wilderness'){
+    const region = MAP_REGIONS[mapRegion];
+    box.innerHTML = `<div class="mi-kicker">${region.scripture}</div><h4>${region.name}</h4><div class="mi-title">${region.subtitle}</div><p>${region.text}</p><div class="mi-visit">Earlier in the journey</div>`;
+    return;
+  }
   if (!mapSelection){
     box.innerHTML = `<span class="mi-hint">${state.visited.size ? `Tap a visited station or the camp — ${state.visited.size} of ${STATIONS.length} stations reached.` : 'Follow the pillar to the first station; its story will gather here.'}</span>`;
     return;
@@ -551,10 +721,8 @@ $('mapCanvas').addEventListener('click', e => {
     if (d < h.r+6 && d < bd){ bd = d; best = h; }
   }
   if (!best) return;
-  mapSelection = { kind: best.kind, i: best.i, d: best.d };
-  renderMapInfo();
-  playSfx('click', .12);
-  drawMap();
+  if (best.region) selectMapRegion(best.region);
+  else selectMapRegion('wilderness', true, {kind:best.kind,i:best.i,d:best.d});
 });
 
 /* Keep the daily tally directly under the survival card, whatever size the

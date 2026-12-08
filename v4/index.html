@@ -270,7 +270,7 @@
 <!-- Map -->
 <div class="overlay" id="mapOverlay">
   <div class="sheet wide map-sheet">
-    <div class="kicker">The Wilderness</div>
+    <div class="kicker">The Exodus</div>
     <h2>Stations of the Journey</h2>
     <div class="map-body">
       <div class="map-chart">
@@ -283,7 +283,16 @@
           <span><i style="background:#e8b84a"></i>Pillar leads</span>
         </div>
       </div>
-      <div id="mapInfo" class="map-info" aria-live="polite"></div>
+      <div class="map-sidebar">
+        <nav id="mapRegions" aria-label="Journey regions">
+          <button type="button" data-region="overview" aria-pressed="true">Journey overview</button>
+          <button type="button" data-region="egypt" aria-pressed="false">Egypt</button>
+          <button type="button" data-region="crossing" aria-pressed="false">Red Sea Crossing</button>
+          <button type="button" data-region="wilderness" aria-pressed="false">Wilderness</button>
+        </nav>
+        <label id="mapStopsLabel" hidden>Wilderness location <select id="mapStops"></select></label>
+        <div id="mapInfo" class="map-info" aria-live="polite"></div>
+      </div>
     </div>
     <button class="primary" id="mapClose">Return</button>
   </div>

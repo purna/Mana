@@ -518,14 +518,7 @@ function closeCredits(){
 function openMap(){
   if (state.mode !== 'playing') return;
   state.mode = 'map';
-  // Open onto the story of the most recent halt, or on the camp itself.
-  mapSelection = null;
-  const lastId = (state.routeLog||[])[(state.routeLog||[]).length-1];
-  const lastI = lastId ? STATIONS.findIndex(st => st.id === lastId) : -1;
-  if (lastI >= 0 && state.visited.has(lastI)) mapSelection = { kind:'station', i:lastI };
-  else mapSelection = { kind:'camp', i:-1, d:0 };
-  drawMap();
-  renderMapInfo();
+  selectMapRegion('overview', false);
   $('mapOverlay').classList.add('open');
 }
 function closeMap(){
