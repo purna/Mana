@@ -1,5 +1,9 @@
 # MANNA — Changelog
 
+## Unreleased — Exodus journey map
+
+- The journey map opens on an isometric overview of Egypt, the Red Sea Crossing and the wilderness. The region menu opens close-ups, and the wilderness menu centres the relief on the selected station or camp.
+
 ## Unreleased — Court at the gate: the ladder, the rail, the stage (and how the map wears its brand)
 
 - **Judgement at the gate grows harder as the years pass** — the court's

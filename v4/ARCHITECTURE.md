@@ -68,6 +68,8 @@ If external tiles are unavailable, a deterministic Wadi Rum model supplies sands
 
 ## Map and terrain persistence
 
+The playable Exodus map in `js/game/15-hud.js` uses one canvas for the schematic journey overview, the illustrated Egypt and Red Sea Crossing close-ups, and the wilderness relief from `js/location-map.json`. The region menu and canvas share selection state. Wilderness focus projects the selected pin to the centre of the chart using existing station and camp records.
+
 - `TerrainStore` keys records by `terrain:<tx>:<tz>` and stores height arrays plus source metadata.
 - `TerrainStreamer` checks the JSON cache before real DEM, then writes either the DEM or the procedural fallback record.
 - `MapManager` stores a lightweight summary per explored section in `GameState.map` (min/max/avg, 4×4 thumbnail, source, visits).

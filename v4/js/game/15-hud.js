@@ -231,8 +231,8 @@ function drawAtlas(ctx, w, h){
   ctx.strokeStyle = '#805e39'; ctx.lineWidth = 2;
   ctx.setLineDash([5,5]); ctx.beginPath();
   positions.forEach(([x,y],i) => {
-    if (i) ctx.lineTo(x,y-30);
-    else ctx.moveTo(x,y-30);
+    if (i) ctx.lineTo(x,y+45);
+    else ctx.moveTo(x,y+45);
   });
   ctx.stroke(); ctx.setLineDash([]);
   regions.forEach((region,i) => {
@@ -252,6 +252,9 @@ function renderMapNavigation(){
   });
   const local = mapRegion === 'wilderness';
   $('mapLegend').hidden = !local;
+  $('mapCanvas').setAttribute('aria-label', local ? 'Wilderness relief map'
+    : mapRegion === 'overview' ? 'Isometric route from Egypt to the Red Sea Crossing and the Wilderness'
+    : `Isometric view of ${MAP_REGIONS[mapRegion].name}`);
   $('mapStopsLabel').hidden = !local;
   if (!local) return;
   const options = [new Option('Whole wilderness', ''), new Option('Current camp', 'camp:-1')];
@@ -389,17 +392,21 @@ function drawMap(){
     ax0 = Math.min(ax0, st.ax); ax1 = Math.max(ax1, st.ax);
     ay0 = Math.min(ay0, st.ay); ay1 = Math.max(ay1, st.ay);
   });
-  ax0 -= 26; ax1 += 26; ay0 -= 26; ay1 += 26;
-
-  const MAXE = Math.max(...Object.values(ISO_ELEV));
-  const diffMin = ax0 - ay1, diffMax = ax1 - ay0;      // (ax-ay) across the corners
-  const sumMin = ax0 + ay0, sumMax = ax1 + ay1;        // (ax+ay)
   const selection = mapSelection;
   const selectedSite = selection?.kind === 'camp' ? state.campSites?.[selection.i]
     : selection?.kind === 'foe' ? foeCamps[selection.i] : null;
   const focus = selection?.kind === 'station' ? STATIONS[selection.i]
     : selectedSite ? {ax:absOf(selectedSite.x,windowGX), ay:absOf(selectedSite.y,windowGZ)}
     : selection?.kind === 'camp' ? {ax:campAX,ay:campAY} : null;
+  if (focus){
+    ax0 = Math.min(ax0, focus.ax); ax1 = Math.max(ax1, focus.ax);
+    ay0 = Math.min(ay0, focus.ay); ay1 = Math.max(ay1, focus.ay);
+  }
+  ax0 -= 26; ax1 += 26; ay0 -= 26; ay1 += 26;
+
+  const MAXE = Math.max(...Object.values(ISO_ELEV));
+  const diffMin = ax0 - ay1, diffMax = ax1 - ay0;      // (ax-ay) across the corners
+  const sumMin = ax0 + ay0, sumMax = ax1 + ay1;        // (ax+ay)
   const zoom = focus ? 1.9 : 1;
   const A = zoom * Math.min((mw-76)/(diffMax-diffMin), (mh-96)/((sumMax-sumMin)*.5 + MAXE*.55));
   const Z = A*.55;                                     // screen rise per elevation step
@@ -695,19 +702,22 @@ function renderMapInfo(){
       (st.trial ? `<p class="mi-trial">The trial: ${st.trial}</p>` : '') +
       (chips ? `<div class="mi-chips">${chips}</div>` : '') +
       `<div class="mi-visit">${active ? 'The pillar of cloud stands here now' : `Reached · ${when}`}</div>`;
+  } else if (mapSelection.i >= 0){
+    box.innerHTML =
+      '<div class="mi-kicker">A halt of Israel</div><h4>An earlier camp</h4>' +
+      `<div class="mi-visit">Pitched · ${isoVisitText(mapSelection.d)}</div>`;
   } else {
     const souls = TRIBES.reduce((s,t) => s + ((state.tribeStats[t.name]||{}).population || t.population), 0);
     const flocks = totalLivestock();
-    const past = mapSelection.i >= 0;
     box.innerHTML =
-      `<div class="mi-kicker">A halt of Israel${past ? ' · earlier camp' : ''}</div>` +
-      `<h4>${past ? 'An earlier camp' : 'The camp of the Twelve Tribes'}</h4>` +
+      `<div class="mi-kicker">A halt of Israel</div>` +
+      `<h4>The camp of the Twelve Tribes</h4>` +
       `<p>The tents stand pitched, the flocks penned, the watch set from the towers. From here the pillar leads the people on.</p>` +
       `<div class="mi-chips"><span class="mi-chip"><b>Souls</b> ${souls.toLocaleString()}</span>` +
       `<span class="mi-chip"><b>Flocks</b> ${Math.round(flocks).toLocaleString()}</span>` +
       `<span class="mi-chip"><b>Manna</b> ${Math.floor(state.manna)}</span>` +
       `<span class="mi-chip"><b>Water</b> ${Math.round(state.campWater)}</span></div>` +
-      `<div class="mi-visit">${past ? `Pitched · ${isoVisitText(mapSelection.d)}` : 'The camp rests here now'}</div>`;
+      `<div class="mi-visit">The camp rests here now</div>`;
   }
 }
 
