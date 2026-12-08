@@ -1,7 +1,6 @@
 /* Match the heading and action ornaments to the existing Return dividers. */
 .return-divider,
-.overlay .sheet > :is(h1,h2)::after,
-.cgw-stage > section > h3::after{
+.overlay .sheet > :is(h1,h2)::after{
   content:"";
   display:block;
   flex:none;
@@ -21,12 +20,10 @@
   margin-bottom:5px;
 }
 
-.overlay .sheet > :is(h1,h2)::after,
-.cgw-stage > section > h3::after{
+.overlay .sheet > :is(h1,h2)::after{
   margin:8px auto 0;
 }
 :is(#battleActions,.event-choices):has(> button.primary:not([hidden])),
-:is(.cgw-foot,.cgw-row):has(> button.cgw-btn-gold:not(.is-hidden)),
 .cg-root .action-row:has(> button.btn-primary:not(.is-hidden)){
   padding-top:24px;
   background:url('../assets/graphics/ui/return-divider.svg') center top 3px / min(280px,84%) 16px no-repeat;

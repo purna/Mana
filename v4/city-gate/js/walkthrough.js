@@ -28,8 +28,8 @@
     const cls = (d) => d > 0 ? 'cgw-up' : d < 0 ? 'cgw-down' : '';
 
     const CSS = `
-.cgw-root{--cgw-gold:#e8b84a;--cgw-dim:#cbb894;--cgw-ink:#f6e9d0;--cgw-sage:#9dbb74;--cgw-red:#e05a4a;--cgw-line:rgba(232,184,74,.34);
-  height:100%;display:flex;flex-direction:column;text-align:left;color:var(--cgw-ink);
+.cgw-root,.cgw-actions{--cgw-gold:#e8b84a;--cgw-dim:#cbb894;--cgw-ink:#f6e9d0;--cgw-sage:#9dbb74;--cgw-red:#e05a4a;--cgw-line:rgba(232,184,74,.34)}
+.cgw-root{height:100%;display:flex;flex-direction:column;text-align:left;color:var(--cgw-ink);
   font-family:'EB Garamond','Cormorant Garamond',Georgia,serif;-webkit-font-smoothing:antialiased}
 .cgw-root *{box-sizing:border-box}
 .cgw-bar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:2px 0 8px;flex-wrap:wrap}
@@ -37,14 +37,16 @@
 .cgw-chip b{color:var(--cgw-gold)}
 .cgw-spacer{flex:1}
 .cgw-root select{background:#2b1d12;color:var(--cgw-ink);border:1px solid var(--cgw-line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
-.cgw-root :is(.cgw-btn-gold,.cgw-btn-ghost){font-family:Cinzel,serif;font-weight:700;letter-spacing:.04em;font-size:13px;
+:is(.cgw-root,.cgw-actions) :is(.cgw-btn-gold,.cgw-btn-ghost){font-family:Cinzel,serif;font-weight:700;letter-spacing:.04em;font-size:13px;
   border-radius:8px;cursor:pointer;padding:11px 18px}
-.cgw-root .cgw-btn-gold{background:linear-gradient(180deg,#e8b84a,#c9932f);color:#241708;border:0;text-transform:uppercase}
+:is(.cgw-root,.cgw-actions) .cgw-btn-gold{background:linear-gradient(180deg,#e8b84a,#c9932f);color:#241708;border:0;text-transform:uppercase}
+:is(.cgw-root,.cgw-actions) .cgw-btn-gold:hover:not(:disabled){background:linear-gradient(180deg,#f5cf73,#dfa840);color:#241708}
+:is(.cgw-root,.cgw-actions) .cgw-btn-gold:disabled{background:#4d3b20;color:#e1cfaa;opacity:1;cursor:default}
 .cgw-root .cgw-btn-ghost{background:#24190f;color:var(--cgw-ink);border:1px solid var(--cgw-line);text-transform:none}
 .cgw-root .cgw-btn-ghost:hover:not(:disabled){background:#3d2b16}
 .cgw-root button:disabled{opacity:.45;cursor:default}
 .cgw-root .cgw-btn-ghost:disabled{opacity:1;color:var(--cgw-dim)}
-.cgw-root button:focus-visible{outline:2px solid var(--cgw-gold);outline-offset:2px}
+:is(.cgw-root,.cgw-actions) button:focus-visible{outline:2px solid var(--cgw-gold);outline-offset:2px}
 .cgw-rail{flex:0 0 auto;display:flex;gap:6px;padding:0 0 8px}
 .cgw-rail span{flex:1;text-align:center;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--cgw-dim);
   padding:4px 2px;border:1px solid transparent;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}
@@ -54,7 +56,7 @@
 .cgw-rail span.can-go:hover{border-color:var(--cgw-line);background:rgba(232,184,74,.16)}
 .cgw-stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:auto;
   border:1px solid var(--cgw-line);border-radius:12px;background:rgba(0,0,0,.25);padding:12px 14px}
-.cgw-root .is-hidden{display:none !important}
+:is(.cgw-root,.cgw-actions) .is-hidden{display:none !important}
 .cgw-kicker{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cgw-gold-dim,#b98c34);margin:0 0 8px}
 .cgw-stage h3{font-family:Cinzel,serif;font-size:22px;color:var(--cgw-gold);margin:0}
 .cgw-stage p{margin:9px 0;font-size:14px;line-height:1.5;color:#e8dcc4}
@@ -76,6 +78,7 @@
 .cgw-opt > span:last-child{font-weight:700}
 .cgw-opt .cgw-letter{font-family:Cinzel,serif;color:var(--cgw-gold);flex:0 0 auto}
 .cgw-opt small{display:block;color:var(--cgw-dim);font-size:12.5px;font-weight:400}
+.cgw-root .cgw-opt:hover:not(:disabled):not(.is-selected){border-color:var(--cgw-gold);background:rgba(232,184,74,.07)}
 .cgw-opt.is-selected{border-color:var(--cgw-gold);background:rgba(232,184,74,.12)}
 .cgw-opt.is-correct{border-color:var(--cgw-sage);background:rgba(157,187,116,.12)}
 .cgw-opt.is-wrong{border-color:var(--cgw-red);background:rgba(224,90,74,.12)}
@@ -194,17 +197,31 @@
     <div class="cgw-foot">
       <span class="cgw-small cgw-muted">This result now feeds the journey.</span>
       <span class="cgw-spacer"></span>
-      <div class="return-action">
-        <div class="return-divider" aria-hidden="true"></div>
-        <button class="cgw-btn-gold" data-w="continue">Return to the journey</button>
-      </div>
+      <button class="cgw-btn-gold" data-w="continue">Return to the journey</button>
     </div>
   </section>
 
 </main>`;
     while (wrap.firstChild) root.appendChild(wrap.firstChild);
 
-    const $ = (n) => root.querySelector('[data-w="' + n + '"]');
+    const footer = options.footerActions;
+    const $ = (n) => {
+      const selector = '[data-w="' + n + '"]';
+      return root.querySelector(selector) || footer?.querySelector(selector);
+    };
+    const footerSteps = new Map();
+    if (footer){
+      footer.classList.add('cgw-actions');
+      footer.replaceChildren();
+      for (const [step, actions] of [[2,['p-submit','p-next']],[3,['v-continue']]]){
+        const group = document.createElement('div');
+        group.hidden = true;
+        group.append(...actions.map($));
+        footer.append(group);
+        footerSteps.set(step,group);
+      }
+      $('continue').classList.add('is-hidden');
+    }
     const stepEls = Array.prototype.slice.call(root.querySelectorAll('[data-w="rail"] span'));
     const blockEls = Array.prototype.slice.call(root.querySelectorAll('[data-step-block]'));
 
@@ -224,7 +241,7 @@
       const railNav = root.querySelector('[data-w="rail"]');
       stepEls.forEach((el) => {
         const t = Number(el.getAttribute('data-step'));
-        if (railTitles[t]) el.title = railTitles[t];
+        if (railTitles[t]) el.setAttribute('aria-label', railTitles[t]);
       });
       const followRail = (e) => {
         const el = e.target && e.target.closest ? e.target.closest('span[data-step]') : null;
@@ -250,6 +267,7 @@
       }
       function show(n) {
         step = n;
+        footerSteps.forEach((group, key) => { group.hidden = key !== n; });
         blockEls.forEach((b) => b.classList.toggle('is-hidden', b.getAttribute('data-step-block') !== String(n)));
         stepEls.forEach((el) => {
           const s = Number(el.getAttribute('data-step'));

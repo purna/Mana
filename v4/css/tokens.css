@@ -60,6 +60,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
 #stageMenu .stage-btn small{display:block;font-size:9px;opacity:.72;margin-top:1px}
 #stageMenu .stage-btn:hover{background:linear-gradient(180deg,rgba(72,53,28,.98),rgba(42,30,16,.96));border-color:#f2cc6b}
 #stageMenu .stage-btn.on{background:linear-gradient(135deg,#ffe9a8,#f2cc6b 60%,#d9a844);border-color:#4a2f12;color:#3a2410;box-shadow:0 0 0 2px #4a2f12,0 4px 12px #0008}
+#stageMenu .stage-btn.on:hover{background:linear-gradient(135deg,#fff0be,#f8d77b 60%,#e6b652);border-color:#4a2f12;color:#3a2410}
+#stageMenu .stage-btn:focus-visible{outline:2px solid #fff0be;outline-offset:2px}
 #stageMenu .stage-btn.on small{opacity:.85}
 #stageMenu .stage-btn.urgent{border-color:#e0584a;box-shadow:0 0 0 1px #e0584a99,0 4px 12px #0006;animation:stagePulse 1.6s ease-in-out infinite}
 @keyframes stagePulse{0%,100%{box-shadow:0 0 0 1px #e0584a66,0 4px 12px #0006}50%{box-shadow:0 0 0 3px #e0584a33,0 4px 14px #0007}}
@@ -95,7 +97,7 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 .sheet{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:linear-gradient(180deg,#2b1d12,#1d130c);border:1px solid #e8b84a66;border-radius:14px;padding:22px 24px;box-shadow:0 20px 60px #000a;text-align:center}
 .sheet.wide{width:min(980px,100%)}
 .gate-sheet{width:min(1100px,100%);max-height:calc(100dvh - 30px);display:flex;flex-direction:column}
-#cityGateRoot{flex:1 1 auto;min-height:0;max-height:none;overflow:hidden;margin-top:10px;display:flex}
+#cityGateRoot{flex:1 1 auto;min-height:0;height:auto;max-height:none;overflow:hidden;margin-top:10px;display:flex}
 #rolesOverlay .sheet{max-width:980px}
 .sheet h1,.sheet h2{font-family:Cinzel,serif;color:var(--gold);margin:0 0 6px;letter-spacing:.05em}
 .sheet h1{font-size:clamp(28px,6vw,44px);text-shadow:0 0 30px #e8b84a33}
@@ -112,7 +114,10 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 .sheet button.ghost{margin:8px 5px 0;padding:11px 18px}
 /* Leaving the court is not the court's primary act: the gate sheet closes
    with a small quiet pill, not the gold trumpets of the primary action. */
-.gate-sheet .gate-close{align-self:center;padding:8px 18px;font-size:12.5px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
+.gate-footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;flex:none;margin-top:6px}
+.gate-footer #gateActions:empty,.gate-footer #gateActions:not(:has(> div:not([hidden]) > button:not(.is-hidden))){display:none}
+.gate-footer #gateActions [hidden]{display:none}
+.gate-footer button.gate-close{margin:0;padding:8px 18px;font-size:12.5px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
 .gate-sheet .gate-close:hover{opacity:1}
 .sheet .menuBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 .sheet .menuBtns button{margin:0}

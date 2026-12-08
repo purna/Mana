@@ -115,8 +115,6 @@
 .chip-btn[hidden]{display:none}
 #rRaidCamp{border-color:#b8472f;background:linear-gradient(180deg,rgba(70,26,16,.95),rgba(40,16,9,.94))}
 
-#stageMenu .stage-btn{background:linear-gradient(180deg,rgba(48,36,20,.96),rgba(28,20,11,.94));border:1px solid rgba(224,173,79,.45);color:#f7e8bf;box-shadow:0 4px 12px #0006}
-#stageMenu .stage-btn:hover{background:linear-gradient(180deg,rgba(72,53,28,.98),rgba(42,30,16,.96));border-color:#f2cc6b}
 
 @media (max-width:1050px){
   #journeyHud{max-width:calc(100vw - 470px)}

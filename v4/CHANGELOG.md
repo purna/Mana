@@ -1,5 +1,7 @@
 # MANNA — Changelog
 
+- City Gate places Deliver Judgement and Adjourn the Court beside Return to the Camp, with shared dividers and readable button hover states. The active footer stage keeps its gold background on hover.
+
 - City Gate walkthrough hint buttons and ruling titles retain readable light text on dark surfaces.
 
 - Egypt and the Red Sea Crossing use finer isometric relief with marked landmarks and routes. Every map view has a colour legend.

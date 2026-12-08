@@ -609,16 +609,14 @@ async function openGateCourt(){
     /* Compact walkthrough court: one step on screen at a time (assemble →
        petition → verdict → adjourn); nothing else, so it all fits without
        scrolling. Drives the same engine as the full bench. */
-    gateRoot.innerHTML = '';
-    gateRoot.style.maxHeight = 'none';
-    gateRoot.style.overflow = 'visible';
-    gateBootPromise = gateBootPromise || CityGate.Walkthrough ? CityGate.Walkthrough.boot(gateRoot, {
+    gateBootPromise ||= CityGate.Walkthrough.boot(gateRoot, {
       data: window.CityGateData,
       casesPerSession: 2,
       difficultyFor: courtDifficulty,
+      footerActions: $('gateActions'),
       onSessionComplete: applyGateResult,
       onContinue(){ closeGateCourt(); }
-    }) : (function(){ throw new Error('CityGate.Walkthrough missing'); })();
+    });
     try { gateApi = await gateBootPromise; }
     catch (e){ console.warn('City Gate failed to load', e); }
   }
