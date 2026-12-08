@@ -171,6 +171,7 @@
       <span><b>WASD</b> / arrows — walk</span><span><b>F</b> — eat</span><span><b>R</b> — drink</span>
       <span><b>E</b> — draw / warm / gather / counsel</span><span><b>C</b> — camp &amp; build</span><span><b>J</b> — judge at the gate</span><span><b>M</b> — map</span><span><b>Esc</b> — pause</span>
     </div>
+    <div class="return-divider" aria-hidden="true"></div>
     <div class="menuBtns">
       <button class="primary" id="menuBegin">Begin the Exodus</button>
       <button class="ghost" id="menuContinue" hidden>Continue Year 1</button>
@@ -187,6 +188,7 @@
     <p id="stationText"></p>
     <p><b style="color:var(--gold)">Trial.</b> <span id="stationTrial"></span></p>
     <p style="color:var(--sage)" id="stationBlessing"></p>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="primary" id="stationContinue">Continue the journey</button>
   </div>
 </div>
@@ -246,6 +248,7 @@
     </div>
     <div class="raid-label" id="musterListLabel">Troops from each tribe</div>
     <div id="musterRows" class="muster-rows" aria-label="Tribal troops"></div>
+    <div class="return-divider" aria-hidden="true"></div>
     <div class="modal-actions">
       <button class="primary" id="musterGo"><span id="musterGoLabel">March</span></button>
       <button class="ghost" id="musterNo">Stand down</button>
@@ -275,13 +278,19 @@
     <h2>Stations of the Journey</h2>
     <div class="map-body">
       <div class="map-chart">
-        <div id="mapWrap"><canvas id="mapCanvas" width="720" height="520" aria-label="Journey map"></canvas></div>
-        <div id="mapLegend">
-          <span><i style="background:#f6e9d0"></i>Moses</span>
-          <span><i style="background:#e8b84a"></i>Pillar</span>
-          <span><i style="background:#f0e2c4"></i>Camp</span>
-          <span><i style="background:#9dbb74"></i>Visited</span>
-          <span><i style="background:#e8b84a"></i>Pillar leads</span>
+        <div id="mapWrap">
+          <canvas id="mapCanvas" width="720" height="520" aria-label="Journey map"></canvas>
+          <aside id="mapLegend" aria-label="Map legend" tabindex="0" hidden>
+            <ul>
+              <li><i style="background:#f6e9d0"></i>Moses</li>
+              <li><i style="background:#e8b84a"></i>Pillar</li>
+              <li><i style="background:#f0e2c4"></i>Camp</li>
+              <li><i style="background:#9dbb74"></i>Visited</li>
+              <li><i style="background:#e8b84a"></i>Pillar leads</li>
+              <li title="Select a foe camp on the map to muster the army"><i style="background:#b8472f"></i>Foe camp</li>
+            </ul>
+            <ul id="mapTerrainLegend" hidden></ul>
+          </aside>
         </div>
       </div>
       <div class="map-sidebar">
@@ -341,7 +350,10 @@
         </div>
       </section>
     </div>
-    <button class="primary" id="reportContinue">Continue</button>
+    <div class="report-return">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="reportContinue">Continue</button>
+    </div>
   </div>
 </div>
 
@@ -351,6 +363,7 @@
     <div class="kicker">The Journey Paused</div>
     <h2>Be still</h2>
     <p class="center" style="color:var(--dim)">The pillar waits.</p>
+    <div class="return-divider" aria-hidden="true"></div>
     <div id="pauseBtns">
       <button class="primary" id="pauseResume">Resume</button>
       <button id="pauseSave">Save the journey</button>
@@ -377,23 +390,49 @@
         <div id="campAllTribes" class="camp-all-tribes"></div>
       </section>
     </div>
-    <h3 class="camp-build-title">Build</h3>
-    <div id="buildButtons" class="build-buttons">
-      <button data-build="tent"><b>Tent</b><span>5 wood · shelter for a tribe</span></button>
-      <button data-build="sentry"><b>Sentry post</b><span>4 wood · 2 stone · early warning</span></button>
-      <button data-build="tower"><b>Watchtower</b><span>6 wood · 6 stone · ranged defense</span></button>
-    </div>
-    <p class="defense-info" id="watchNote" style="margin:6px 0 0">Each week the watch is struck — setting the watchtowers and sentry posts out again from the camp store is the first task of the week.</p>
-    <div id="defenseInfo" class="defense-info"></div>
-    <div class="layout-tools" aria-label="Camp layout">
-      <div class="row">
-        <button id="layoutEditBtn">Move structures</button>
-        <button id="layoutUndoBtn">Undo move</button>
-        <button id="layoutRedoBtn" disabled>Redo move</button>
+    <section class="camp-workshop" aria-labelledby="campBuildTitle">
+      <h3 id="campBuildTitle">Build and defend the camp</h3>
+      <div class="camp-workshop-intro">
+        <p id="watchNote"></p>
+        <div id="campMaterials" class="camp-materials"></div>
       </div>
-      <div class="blueprints" id="blueprintSlots"></div>
-    </div>
-    <button id="campRoles">Assign today's work</button>
+      <div id="buildButtons" class="build-buttons">
+        <div class="camp-build-card">
+          <h4>Tent</h4><p>Shelters a tribe.</p>
+          <p id="campCostTent" class="camp-build-cost"></p>
+          <button data-build="tent" aria-describedby="campCostTent">Place tent</button>
+        </div>
+        <div class="camp-build-card">
+          <h4>Sentry post</h4><p>Warns of approaching raiders.</p>
+          <p id="campCostSentry" class="camp-build-cost"></p>
+          <button data-build="sentry" aria-describedby="campCostSentry">Place sentry post</button>
+        </div>
+        <div class="camp-build-card">
+          <h4>Watchtower</h4><p>Fires on raiders from range.</p>
+          <p id="campCostTower" class="camp-build-cost"></p>
+          <button data-build="tower" aria-describedby="campCostTower">Place watchtower</button>
+        </div>
+      </div>
+      <div class="camp-supply-actions" aria-label="Gather materials and assign work">
+        <button data-camp-gather="fell">Gather wood</button>
+        <button data-camp-gather="rock">Gather stone</button>
+        <button id="campRoles">Assign today’s work</button>
+      </div>
+      <details class="camp-workshop-details">
+        <summary>Defense and coverage</summary>
+        <div id="defenseInfo" class="defense-info"></div>
+      </details>
+      <details class="camp-workshop-details layout-tools">
+        <summary>Move structures and manage blueprints</summary>
+        <p>Choose Move structures, then select a structure and its new spot in the camp. A blueprint saves the placed structures and their positions. Restoring one replaces the current layout.</p>
+        <div class="row">
+          <button id="layoutEditBtn">Move structures</button>
+          <button id="layoutUndoBtn">Undo</button>
+          <button id="layoutRedoBtn" disabled>Redo</button>
+        </div>
+        <div class="blueprints" id="blueprintSlots"></div>
+      </details>
+    </section>
     <div class="camp-return">
       <div class="return-divider" aria-hidden="true"></div>
       <button class="primary" id="campClose">Return</button>
@@ -415,6 +454,7 @@
       <section id="musterDetail" class="muster-detail" aria-label="Muster details"></section>
     </div>
     <p id="roleHint" class="role-preview"></p>
+    <div class="return-divider" aria-hidden="true"></div>
     <div class="share-row">
       <button class="primary" id="rolesConfirm">Begin the day</button>
     </div>
@@ -614,6 +654,7 @@
     <h2 id="endTitle"></h2>
     <p id="endReason"></p>
     <div id="endStats"></div>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="primary" id="endRestart">Begin again</button>
   </div>
 </div>

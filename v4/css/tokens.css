@@ -143,7 +143,17 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 .map-info .mi-chip{border:1px solid rgba(232,184,74,.3);border-radius:999px;padding:3px 9px;font-size:10.5px;color:#cbb894;background:rgba(255,255,255,.04)}
 .map-info .mi-chip b{color:#f2cc6b;font-family:Cinzel,serif}
 .map-info .mi-visit{font-family:Cinzel,serif;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#9dbb74;margin-top:9px}
-#mapLegend{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:10px}
+#mapLegend{
+  position:absolute;top:2%;left:2%;width:22%;max-height:86%;overflow:auto;
+  overscroll-behavior:contain;scrollbar-width:thin;
+  padding:6px;border:1px solid #e8b84a66;border-radius:7px;background:#2b1d12ed;
+  color:#f6e9d0;text-align:left;font-size:11px;line-height:1.2
+}
+#mapLegend:focus-visible{outline:2px solid #f2cc6b;outline-offset:2px}
+#mapLegend ul{margin:0;padding:0;list-style:none}
+#mapLegend li{display:flex;align-items:baseline;gap:5px}
+#mapLegend li + li{margin-top:3px}
+#mapTerrainLegend:not([hidden]){margin-top:5px;padding-top:5px;border-top:1px solid #e8b84a44}
 #mapRegions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 #mapRegions button{margin:0;padding:8px 6px;font-size:12px}
 #mapRegions button[aria-pressed="true"]{border-color:#e8b84a;color:#f2cc6b;background:#62441e}
@@ -157,7 +167,8 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
   #mapWrap{margin-bottom:6px}
 }
 #mapLegend[hidden]{display:none}
-#mapLegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+#mapLegend i{flex:0 0 7px;height:7px;border-radius:50%}
+#mapLegend #mapTerrainLegend i{border-radius:2px}
 #endStats{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:14px 0;font-size:13px;color:var(--dim)}
 #endStats b{display:block;font-family:Cinzel,serif;color:var(--ink);font-size:19px}
 #contextNote{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);font-size:11.5px;color:var(--dim);text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}

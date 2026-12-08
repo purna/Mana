@@ -125,13 +125,11 @@ function updateHud(force){
    No satellite plate: the map can no longer promise land the scene lacks. */
 let mapLegendBuilt = false;
 function buildMapLegend(){
-  const lg = $('mapLegend');
-  if (!lg || mapLegendBuilt || !GEO) return;
-  lg.innerHTML += '<span style="opacity:.55">|</span>' +
-    Object.entries(GEO.legend).map(([k,v]) =>
-      `<span title="${v.note || ''}"><i style="background:${v.color};border-radius:2px"></i>${v.name}</span>`).join('') +
-    '<span style="opacity:.55">|</span>' +
-    '<span title="A foe of Israel camped near the way — tap it to muster the army"><i style="background:#b8472f;border-radius:50%"></i>Foe camp</span>';
+  const terrain = $('mapTerrainLegend');
+  if (!terrain || mapLegendBuilt || !GEO) return;
+  terrain.innerHTML = Object.values(GEO.legend).map(entry =>
+    `<li title="${entry.note || ''}"><i style="background:${entry.color}"></i>${entry.name}</li>`).join('');
+  terrain.hidden = false;
   mapLegendBuilt = true;
 }
 
@@ -366,11 +364,12 @@ function drawMap(){
     return;
   }
 
+  const legendSpace = mw * .26;
   if (!GEO_GRID.length){
     // No location map: fall back to the explored window mosaic.
     const margin = 34;
-    const scale = Math.min((mw-margin*2)/N, (mh-margin*2)/N);
-    const mx = x => margin + x*scale, my = y => margin + y*scale;
+    const scale = Math.min((mw-legendSpace-margin*2)/N, (mh-margin*2)/N);
+    const mx = x => legendSpace + margin + x*scale, my = y => margin + y*scale;
     for (let x=0;x<N;x++) for (let y=0;y<N;y++){
       if (!state.explored.has(x*1000+y)) continue;
       let col = '#cdb07a';
@@ -408,15 +407,16 @@ function drawMap(){
   const diffMin = ax0 - ay1, diffMax = ax1 - ay0;      // (ax-ay) across the corners
   const sumMin = ax0 + ay0, sumMax = ax1 + ay1;        // (ax+ay)
   const zoom = focus ? 1.9 : 1;
-  const A = zoom * Math.min((mw-76)/(diffMax-diffMin), (mh-96)/((sumMax-sumMin)*.5 + MAXE*.55));
+  const A = zoom * Math.min((mw-legendSpace-42)/(diffMax-diffMin), (mh-96)/((sumMax-sumMin)*.5 + MAXE*.55));
   const Z = A*.55;                                     // screen rise per elevation step
   const contentH = (sumMax-sumMin)*.5*A + MAXE*Z;
-  let ox = (mw - (diffMax-diffMin)*A)/2 + 6;
+  const chartCenterX = (legendSpace + mw)/2;
+  let ox = chartCenterX - (diffMax-diffMin)*A/2;
   let oy = (mh - contentH)/2 + MAXE*Z + 26;
   const pt = (ax, ay, e=0) => ({ x: ox + ((ax-ay) - diffMin)*A, y: oy + ((ax+ay) - sumMin)*A*.5 - e*Z });
   if (focus){
     const target = pt(focus.ax, focus.ay, isoCellElev(focus.ax, focus.ay));
-    ox += mw/2-target.x;
+    ox += chartCenterX-target.x;
     oy += mh/2-target.y;
   }
   const labelNb = isoLabelPlacer(mg);

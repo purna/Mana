@@ -1,8 +1,14 @@
 # MANNA — Changelog
 
+- The survival HUD keeps a fixed width while the countdown updates.
+
+- The wilderness map legend sits in a vertical overlay on the left edge of the chart.
+
+- Camp construction shows material shortfalls and free stored defenses beside each structure, with direct gathering controls and optional layout tools.
+
 - The survival HUD chevron responds to pointer input and can be toggled with Space when focused.
 
-- Return buttons across the game and court panels now have a gold diamond divider.
+- Gold diamond dividers sit beneath main panel headings and above primary action and Return buttons.
 
 ## Unreleased — Exodus journey map
 

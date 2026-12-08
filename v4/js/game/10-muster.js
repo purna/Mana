@@ -360,10 +360,29 @@ function updateCampUI(){
     (state.armyCasualties ? ` · ${state.armyCasualties.toLocaleString()} fallen` : '') +
     (foeNow ? ` <br>Foe at hand: <b style="color:#ff8a6a">${foeNow.name}</b> (${foeNow.scripture}) — meet them at the red tents.` : '') +
     (state.buildMode ? ` <br>Placing: <b>${BUILD_LABELS[state.buildMode]}</b>${state.buildMode === 'fell' ? ' — click a standing palm.' : state.buildMode === 'rock' ? ' — click a boulder.' : ' — click the ground near camp.'}` : '');
-  document.querySelectorAll('#buildButtons button').forEach(b => {
-    const kind = b.dataset.build;
-    b.disabled = !canAfford(kind);
-    b.classList.toggle('selected', state.buildMode === kind);
+  $('campMaterials').innerHTML = `<span>Wood <b>${state.wood}</b></span><span>Stone <b>${state.stone}</b></span>`;
+  const hasStoredDefense = state.defenseStore.sentry > 0 || state.defenseStore.tower > 0;
+  $('watchNote').textContent = hasStoredDefense
+    ? 'Start with the defenses in storage. Choose Set out, then select clear ground near camp. Stored defenses cost no materials to place.'
+    : ['tent','sentry','tower'].some(canAfford)
+      ? 'Choose a structure, then select clear ground near camp to place it. Sentry posts and watchtowers return to storage each week.'
+      : 'Gather materials to get started. Choose Gather wood and select a standing palm, or choose Gather stone and select a boulder.';
+  $('campRoles').disabled = !!state.trial;
+  document.querySelectorAll('#buildButtons button').forEach(button => {
+    const kind = button.dataset.build;
+    const stored = state.defenseStore[kind] || 0;
+    const cost = costOf(kind);
+    const missing = [
+      state.wood < cost.wood ? `${cost.wood - state.wood} more wood` : '',
+      state.stone < cost.stone ? `${cost.stone - state.stone} more stone` : ''
+    ].filter(Boolean);
+    const status = $(button.getAttribute('aria-describedby'));
+    status.textContent = stored ? `${stored} in storage · free to place`
+      : missing.length ? `${costLabel(kind)} · need ${missing.join(' and ')}`
+      : costLabel(kind);
+    button.textContent = stored ? `Set out ${BUILD_LABELS[kind].toLowerCase()}` : `Place ${BUILD_LABELS[kind].toLowerCase()}`;
+    button.disabled = !canAfford(kind);
+    button.classList.toggle('selected', state.buildMode === kind);
   });
   const layoutBtn = $('layoutEditBtn');
   if (layoutBtn) layoutBtn.textContent = state.layoutEdit ? 'Finish moving' : 'Move structures';
@@ -374,9 +393,9 @@ function updateCampUI(){
   const slots = $('blueprintSlots');
   if (slots) slots.innerHTML = state.blueprints.map((slot, i) => {
     const count = Array.isArray(slot) ? slot.length : 0;
-    return `<div class="blueprint"><small>Blueprint ${i+1} · ${count ? count + ' pieces' : 'empty'}</small>` +
-      `<button data-blueprint-save="${i}">Save</button>` +
-      `<button data-blueprint-restore="${i}" ${count ? '' : 'disabled'}>Restore</button></div>`;
+    return `<div class="blueprint"><small>Blueprint ${i+1} · ${count ? count + (count === 1 ? ' structure' : ' structures') : 'empty'}</small>` +
+      `<button data-blueprint-save="${i}" ${structures.length ? '' : 'disabled'}>${count ? 'Replace saved layout' : 'Save layout'}</button>` +
+      `<button data-blueprint-restore="${i}" ${count ? '' : 'disabled'}>Restore layout</button></div>`;
   }).join('');
 }
 

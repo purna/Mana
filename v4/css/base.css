@@ -1,7 +1,7 @@
 /* ---------- v1-inspired parchment HUD ---------- */
 #hudPanel{
   position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);
-  min-width:196px;padding:8px 14px 7px;border-radius:12px;
+  width:270px;max-width:calc(100% - 64px);padding:8px 14px 7px;border-radius:12px;
   background:linear-gradient(135deg,#f7e8bf 0%,#eed59d 55%,#ddbe7f 100%);
   border:2px solid #6b4a1f;color:#4a2f12;
   box-shadow:0 6px 18px #0006, inset 0 0 0 1px #fff4d2aa;
@@ -31,7 +31,8 @@
 #hudPanel.is-min{box-shadow:0 4px 12px #0007, inset 0 0 0 1px #fff4d2aa}
 .hud-mana{font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
 .hud-mana b{color:#7a2f1f}
-.hud-year{font-size:15px;font-weight:700;margin-top:2px;color:#7a2f1f;white-space:nowrap}
+.hud-year{font-size:15px;font-weight:700;margin-top:2px;color:#7a2f1f;font-variant-numeric:tabular-nums}
+#hudClock{display:inline-block;min-width:3ch;text-align:right;white-space:nowrap}
 .hud-extra{display:flex;gap:10px;font-size:9.5px;margin-top:4px;color:#6b4a1f;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
 .hud-extra b{color:#4a2f12}
 /* Moses' survival bars on the parchment card: ink on gold, amber/red warnings. */
@@ -141,7 +142,7 @@
   .journey-station strong{font-size:12px;max-width:40vw}
   .journey-station span{font-size:9px}
   .compass{width:44px;height:44px}
-  #hudPanel{min-width:0;padding:6px 10px;top:calc(env(safe-area-inset-top,0px) + 76px)}
+  #hudPanel{width:238px;padding:6px 10px;top:calc(env(safe-area-inset-top,0px) + 76px)}
   .hud-mana,.hud-year{font-size:13px}
   .hud-extra{font-size:8.5px;gap:6px}
   /* Same right-edge column, tightened for the smallest screens. */

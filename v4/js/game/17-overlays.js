@@ -236,6 +236,13 @@ const aboutRailMQ = window.matchMedia('(max-width: 720px)');
 const syncAboutOrientation = () => aboutRail.setAttribute('aria-orientation', aboutRailMQ.matches ? 'horizontal' : 'vertical');
 syncAboutOrientation();
 if (aboutRailMQ.addEventListener) aboutRailMQ.addEventListener('change', syncAboutOrientation);
+document.querySelectorAll('[data-camp-gather]').forEach(button => {
+  button.addEventListener('click', () => {
+    const tool = button.dataset.campGather;
+    if (state.buildMode !== tool) toggleBuildTool(tool);
+    closeCamp();
+  });
+});
 document.querySelectorAll('#buildButtons button').forEach(btn => {
   btn.addEventListener('click', () => startBuild(btn.dataset.build));
 });
