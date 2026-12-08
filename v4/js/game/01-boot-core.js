@@ -617,6 +617,22 @@ const FOES = {
     spoils:{ faith:7, score:360, livestock:14, silver:45 }, raiders:{ count:4, hp:150 } }
 };
 
+const PRACTICE_RAIDER_SITES = ['Outpost', 'Supply Camp'];
+function practiceRaiderId(station, index){
+  return `practice-${station.id}-${index + 1}`;
+}
+for (const station of STATIONS){
+  PRACTICE_RAIDER_SITES.forEach((site,index) => {
+    const id = practiceRaiderId(station, index);
+    FOES[id] = {
+      id, name:`${station.name} · Raider ${site}`, scripture:'Practice encounter', practice:true,
+      strength:.35, required:1200 + index*400,
+      text:'A small hostile raider camp lies off the trail. Use this encounter to try inquiry, muster and the assault.',
+      spoils:{faith:0, score:15, livestock:1, silver:2}
+    };
+  });
+}
+
 const TUNE = {
   walk: 3.2, sprint: 1.5,
   hunger: 0.30, hungerMove: 0.10,

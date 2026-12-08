@@ -27,7 +27,7 @@ function interact(){
   if (it?.type === 'raider'){ openRaidDefense(it.raider); return; }
   if (it?.type === 'wood'){ gatherWood(it.node); return; }
   if (it?.type === 'rock'){ gatherStone(it.node); return; }
-  if (it?.type === 'foe'){ openBattle(); return; }
+  if (it?.type === 'foe'){ openBattle(it.foe); return; }
   if (it?.type === 'citizen'){ counselCitizen(it.citizen); return; }
   if (it?.type === 'market'){ openMarket(); return; }
   if (it?.type === 'fire'){
@@ -517,8 +517,10 @@ function closeCredits(){
 
 function openMap(purpose = 'journey'){
   if (state.mode !== 'playing') return;
+  if (purpose === 'attack' && preparePracticeRaiderCamps()) saveGame();
   state.mode = 'map';
   mapPurpose = purpose;
+  mapPassageInquiry = null;
   selectMapRegion(purpose === 'attack' ? 'wilderness' : 'overview', false);
   $('mapOverlay').classList.add('open');
 }

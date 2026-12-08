@@ -169,6 +169,8 @@ function renderTribeStats(){
   panels.innerHTML = TRIBES.map((t, i) => {
     const st = state.tribeStats[t.name] || { population:t.population, livestock:0 };
     const members = byTribe[t.name];
+    const motif = TRIBE_EMBLEMS[t.name]?.motif;
+    const showMotif = motif && motif.toLowerCase() !== t.epithet.toLowerCase();
     const share = totalPop ? (st.population / totalPop) * 100 : 0;
     const flockShare = totalLive ? (st.livestock / totalLive) * 100 : 0;
     const perFlock = st.livestock ? Math.round(st.population / st.livestock) : 0;
@@ -187,7 +189,7 @@ function renderTribeStats(){
           `${tribeBadge(t.name, 68)}` +
           `<span class="tribe-report-banner" style="background:linear-gradient(180deg,${t.color},${t.color}88)"></span>` +
           `<div><h3>${t.name} <em>${t.epithet}</em></h3>` +
-            `<p class="tribe-motif">${(TRIBE_EMBLEMS[t.name] || { motif:'Israel' }).motif}</p>` +
+            (showMotif ? `<p class="tribe-motif">${motif}</p>` : '') +
             `<p>${t.note}</p></div>` +
         `</div>` +
         `<div class="tribe-report-stats">` +

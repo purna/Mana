@@ -227,6 +227,7 @@
     <h2>Facing the foe</h2>
     <p id="battleIntro" class="raid-intro"></p>
     <div id="battleStats" class="raid-scout"></div>
+    <p id="battleInquiry" class="raid-intro" tabindex="-1"></p>
     <div id="battleActions" class="raid-specials"></div>
     <p id="battleHint" class="raid-hint">The army musters one fighting man for every fifty souls. Send Joshua when the odds hold, or hold up the staff of God with the army (Exodus 17) for the Lord's favour — but Moses is wounded if the battle fails.</p>
     <button class="ghost" id="battleClose">Withdraw</button>
@@ -281,13 +282,17 @@
         <div id="mapWrap">
           <canvas id="mapCanvas" width="720" height="520" aria-label="Journey map"></canvas>
           <aside id="mapLegend" aria-label="Map legend" tabindex="0" hidden>
-            <ul>
+            <ul id="mapLegendMarkers">
               <li><i style="background:#f6e9d0"></i>Moses</li>
               <li><i style="background:#e8b84a"></i>Pillar</li>
               <li><i style="background:#f0e2c4"></i>Camp</li>
               <li><i style="background:#9dbb74"></i>Visited</li>
               <li><i style="background:#e8b84a"></i>Pillar leads</li>
-              <li title="Select a foe camp on the map to muster the army"><i style="background:#b8472f"></i>Foe camp</li>
+              <li title="Select a foe camp on the map to seek counsel"><i style="background:#b8472f"></i>Foe camp</li>
+            </ul>
+            <ul id="mapLegendWarMarkers">
+              <li><i style="background:#b8472f;border-radius:2px"></i>Foe city</li>
+              <li><i style="background:#457d89;border-radius:2px"></i>Passage</li>
             </ul>
             <ul id="mapTerrainLegend" hidden></ul>
           </aside>

@@ -123,14 +123,18 @@ function updateHud(force){
    from (js/location-map.json): sea, shallows, shore, desert, dunes, scrub,
    hills, mountains, oasis and plains, at a true scale — one tile is 25 m.
    No satellite plate: the map can no longer promise land the scene lacks. */
-let mapLegendBuilt = false;
+let mapLegendKey = '';
 function buildMapLegend(){
   const terrain = $('mapTerrainLegend');
-  if (!terrain || mapLegendBuilt || !GEO) return;
-  terrain.innerHTML = Object.values(GEO.legend).map(entry =>
+  const key = mapRegion === 'wilderness' ? `wilderness:${!!GEO}` : mapRegion;
+  if (key === mapLegendKey) return;
+  const entries = mapRegion === 'wilderness'
+    ? Object.values(GEO?.legend || {})
+    : ATLAS_LEGENDS[mapRegion].map(([kind,name]) => ({name,color:ATLAS_COLORS[kind]}));
+  terrain.innerHTML = entries.map(entry =>
     `<li title="${entry.note || ''}"><i style="background:${entry.color}"></i>${entry.name}</li>`).join('');
-  terrain.hidden = false;
-  mapLegendBuilt = true;
+  terrain.hidden = !entries.length;
+  mapLegendKey = key;
 }
 
 /* The journey map is drawn as a raised relief chart. The location map's
@@ -158,91 +162,184 @@ const MAP_REGIONS = {
 };
 let mapRegion = 'overview';
 let mapPurpose = 'journey';
+let mapPassageInquiry = null;
+const MAP_PASSAGES = [
+  {name:'Edom', station:'kadesh', dx:-14, dy:-6, scripture:'Numbers 20:14–21 · Deuteronomy 2:4–6',
+    text:'Edom refuses Israel passage through its land.', counsel:'Do not fight Edom. Turn aside and take another route.'},
+  {name:'Moab', station:'moab', dx:12, dy:10, scripture:'Deuteronomy 2:9',
+    text:'Israel approaches the land of Moab.', counsel:'Do not provoke Moab to battle. Continue the journey in peace.'}
+];
 
-function drawAtlasLandmark(ctx, region, x, y, scale){
-  const point = (u,v,z=0) => [x+(u-v)*scale, y+(u+v)*scale*.5-z*scale];
-  const polygon = (vertices, color) => {
+function mapPassagePoint(passage){
+  const i = STATIONS.findIndex(station => station.id === passage.station);
+  if (i < 0 || (!state.visited.has(i) && i !== state.stationIndex)) return null;
+  return {ax:STATIONS[i].ax + passage.dx, ay:STATIONS[i].ay + passage.dy};
+}
+
+const ATLAS_COLORS = {
+  desert:'#d9bd83', dunes:'#c8a36c', rock:'#9b7b82', shore:'#ead39b',
+  water:'#2e788e', shallows:'#60aeb7', fields:'#729359', reeds:'#497046',
+  buildings:'#b98553', path:'#8c5d32'
+};
+const ATLAS_LEGENDS = {
+  egypt:[['water','Nile'],['shallows','Canals'],['fields','Fields'],['reeds','Reeds and palms'],['buildings','Settlement'],['desert','Desert'],['dunes','Dunes'],['path','Departure route']],
+  crossing:[['water','Sea'],['shallows','Parted waters'],['shore','Dry crossing'],['desert','Desert'],['rock','Rocky ridges'],['path','Crossing route']],
+  overview:[['fields','Egyptian fields'],['water','Water'],['shore','Dry crossing'],['desert','Desert'],['rock','High ground'],['path','Journey route']]
+};
+const ATLAS_SIZE = 28;
+const crossingPath = u => 13.5 + Math.sin(u/5)*1.35;
+const nileChannel = u => 8 + Math.sin(u/5)*1.8 + u*.09;
+
+function atlasCell(region,u,v){
+  const variation = isoHash(u,v);
+  if (region === 'egypt'){
+    const river = Math.abs(v-nileChannel(u));
+    if (river < 2.15) return ['water',.1];
+    if (river < 2.85 || (u > 4 && u < 22 && u%8 === 5 && river < 8)) return ['shallows',.2];
+    if (river < 3.7) return ['reeds',.65];
+    if (river < 8 && !(u >= 7 && u <= 15 && v >= 13 && v <= 18)) return ['fields',.78];
+    return river > 12 && variation > .35 ? ['dunes',1+variation*.8] : ['desert',.85+variation*.35];
+  }
+  if (region === 'crossing'){
+    const distance = Math.abs(v-crossingPath(u));
+    const coast = 3 + Math.sin(v*.4)*1.3;
+    if (u > coast && u < ATLAS_SIZE-coast-1){
+      if (distance < 1.55) return ['shore',.36];
+      if (distance < 2.7) return ['shallows',1.7+variation*.85];
+      return ['water',.07];
+    }
+    if (distance > 5 && variation > .33) return ['rock',1.35+variation*1.8];
+    return [distance < 2 ? 'shore' : 'desert',.56+variation*.37];
+  }
+  const mountain = Math.max(0,4-Math.hypot(u-12,v-10)*.5);
+  if (v > 23+Math.sin(u/4)*2) return ['water',.1];
+  if (mountain > 1.2) return ['rock',mountain];
+  return u > 18 && v < 15 ? ['fields',.9] : ['desert',.75+variation*.5];
+}
+
+function drawAtlasLandmark(ctx, region, x, y, scale, detailed=false){
+  const point = (u,v,z=0) => [x+(u-v)*scale,y+(u+v)*scale*.5-z*scale];
+  const polygon = (vertices,color) => {
     ctx.beginPath();
-    vertices.forEach(([u,v,z], i) => {
+    vertices.forEach(([u,v,z],i) => {
       const p = point(u,v,z);
       if (i) ctx.lineTo(...p);
       else ctx.moveTo(...p);
     });
     ctx.closePath(); ctx.fillStyle = color; ctx.fill();
   };
-  const tile = (u,v,h,color,w=1,d=1,base=-.35) => {
-    polygon([[u+w,v,h],[u+w,v+d,h],[u+w,v+d,base],[u+w,v,base]], shadeMix(color,-.26));
-    polygon([[u+w,v+d,h],[u,v+d,h],[u,v+d,base],[u+w,v+d,base]], shadeMix(color,-.39));
-    polygon([[u,v,h],[u+w,v,h],[u+w,v+d,h],[u,v+d,h]], color);
+  const line = (vertices,color,width) => {
+    ctx.beginPath();
+    vertices.forEach(([u,v,z],i) => {
+      const p = point(u,v,z);
+      if (i) ctx.lineTo(...p);
+      else ctx.moveTo(...p);
+    });
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
   };
-
-  for (let diagonal=0; diagonal<=18; diagonal++){
-    for (let u=Math.max(0,diagonal-9); u<=Math.min(9,diagonal); u++){
+  const patch = (u,v,w,d,z) => [[u,v,z],[u+w,v,z],[u+w,v+d,z],[u,v+d,z]];
+  const block = (u,v,w,d,base,top,color) => {
+    polygon([[u+w,v,top],[u+w,v+d,top],[u+w,v+d,base],[u+w,v,base]],shadeMix(color,-.23));
+    polygon([[u+w,v+d,top],[u,v+d,top],[u,v+d,base],[u+w,v+d,base]],shadeMix(color,-.38));
+    polygon(patch(u,v,w,d,top),color);
+  };
+  const cell = (u,v) => u < 0 || v < 0 || u >= ATLAS_SIZE || v >= ATLAS_SIZE
+    ? ['desert',-.35] : atlasCell(region,u,v);
+  const buildings = region === 'egypt' ? [[8,14,2.4,1.7,2.4],[10,16,2.2,1.5,1.45],[8,17,1.2,1.25,1.4],
+    [12,14,1.3,1.3,1.55],[13.5,15,1.1,1,1.3],[14,17,1.35,1.3,1.55],[20,17,1.2,1.05,1.25],[21.5,18,1.4,1.2,1.35]] : [];
+  for (let diagonal=0; diagonal<=2*(ATLAS_SIZE-1); diagonal++){
+    for (let u=Math.max(0,diagonal-ATLAS_SIZE+1); u<=Math.min(ATLAS_SIZE-1,diagonal); u++){
       const v = diagonal-u;
-      let color = '#cfad70', height = 0;
-      if (region === 'egypt'){
-        if (v === 2 || v === 3) color = '#387e91';
-        else if (v < 6) color = '#829a56';
-      } else if (region === 'crossing'){
-        if (u >= 2 && u <= 7 && v !== 4 && v !== 5){
-          color = v === 3 || v === 6 ? '#539eab' : '#307d94';
-          height = v === 3 || v === 6 ? 1.35 : .18;
-        } else if (v === 4 || v === 5) color = '#efd599';
-      } else {
-        if (u > 1 && u < 7 && v < 5){
-          height = Math.max(0, 3.2 - Math.hypot(u-4,v-2));
-          color = '#937a87';
-        } else if (u > 6 && v < 4) color = '#8d9b57';
+      const [kind,z] = cell(u,v);
+      const color = ATLAS_COLORS[kind];
+      const texture = isoHash(u*3+1,v*5+2);
+      const east = cell(u+1,v)[1], south = cell(u,v+1)[1];
+      if (east < z) polygon([[u+1,v,z],[u+1,v+1,z],[u+1,v+1,east],[u+1,v,east]],shadeMix(color,-.22));
+      if (south < z) polygon([[u+1,v+1,z],[u,v+1,z],[u,v+1,south],[u+1,v+1,south]],shadeMix(color,-.34));
+      polygon(patch(u,v,1,1,z),shadeMix(color,(texture-.5)*.16));
+
+      if (kind === 'fields' && region === 'egypt'){
+        for (const row of [.22,.52,.82]){
+          line([[u+.1,v+row,z],[u+.89,v+row,z]],'#b0b574',.65);
+        }
+      } else if ((kind === 'water' || kind === 'shallows') && texture > .48){
+        line([[u+.1,v+.34,z],[u+.38,v+.28,z],[u+.68,v+.35,z],[u+.9,v+.32,z]],kind === 'shallows' ? '#b7ded7' : '#599aaa',.8);
+      } else if (kind === 'reeds' && texture > .63){
+        const a = u+.5,b = v+.5;
+        line([[a,b,z],[a,b,z+.9]],'#755537',1.6);
+        for (const [dx,dy] of [[-.34,0],[.34,0],[0,-.33],[0,.33]]){
+          line([[a,b,z+.9],[a+dx,b+dy,z+.71]],'#3c693c',1.65);
+        }
+      } else if (kind === 'rock' && texture > .55){
+        polygon([[u+.29,v+.42,z],[u+.51,v+.53,z+.42],[u+.7,v+.7,z]],'#665360');
       }
-      tile(u,v,height,shadeMix(color,(isoHash(u,v)-.5)*.16));
+      for (const [a,b,w,d,h] of buildings){
+        if (u !== Math.floor(a) || v !== Math.floor(b)) continue;
+        block(a,b,w,d,z,z+h,ATLAS_COLORS.buildings);
+        block(a+.1,b+.1,w-.2,d-.2,z+h,z+h+.18,'#d8ab76');
+      }
     }
   }
 
-  if (region === 'egypt'){
-    for (const [u,v] of [[2,6],[3.4,6],[2,7.4],[4.8,6.5],[3.4,7.5]]){
-      tile(u,v,.85,'#bd854e',1.05,.9,0);
-      tile(u+.12,v+.12,1.12,'#e0b279',.81,.66,.85);
-    }
-    for (const [u,v] of [[1,4.5],[5,4.5],[7,4.4]]) tile(u,v,.24,'#a4b66a',1.7,.8,0);
-  } else if (region === 'wilderness'){
-    for (const [u,v] of [[5,6],[7,5],[7,7]]) {
-      polygon([[u,v,.65],[u+.9,v,.65],[u+.9,v+.65,0],[u,v+.65,0]], '#f5dda4');
-      polygon([[u+.9,v,.65],[u+.9,v+.65,0],[u+.9,v-.65,0]], '#795032');
-    }
-  } else {
-    ctx.beginPath(); ctx.moveTo(...point(1,5,.03)); ctx.lineTo(...point(9,5,.03));
-    ctx.strokeStyle = '#8e6033'; ctx.lineWidth = Math.max(1,scale*.09);
-    ctx.setLineDash([scale*.18,scale*.19]); ctx.stroke(); ctx.setLineDash([]);
+  const labels = region === 'egypt' ? [[9,15,3.8,'Rameses'],[21,18,2.75,'Succoth'],[16,7,.3,'Nile Delta']]
+    : [[2,14,.8,'Egyptian shore'],[13,14,.4,'Dry crossing'],[26,12,.9,'Far shore']];
+  if (region === 'crossing'){
+    ctx.setLineDash([3,3]);
+    const route = Array.from({length:49},(_,i) => {
+      const u = 2+i*.5,v = crossingPath(u)+.5;
+      return [u,v,cell(Math.floor(u),Math.floor(v))[1]+.07];
+    });
+    line(route,ATLAS_COLORS.path,1.6);
+    ctx.setLineDash([]);
+  } else if (region === 'egypt'){
+    ctx.setLineDash([3,3]);
+    line([[9,18,1],[13,20,1],[17,20,1],[21,19,1]],ATLAS_COLORS.path,1.5);
+    ctx.setLineDash([]);
   }
+
+  if (!detailed) return;
+  ctx.font = '700 11px Cinzel, Georgia, serif';
+  ctx.textAlign = 'center';
+  labels.forEach(([u,v,z,label]) => {
+    const [px,py] = point(u,v,z);
+    ctx.fillStyle = '#8c5d32'; ctx.strokeStyle = '#f5ddaa'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(px,py,3,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.strokeText(label,px,py-8);
+    ctx.fillStyle = '#352417'; ctx.fillText(label,px,py-8);
+  });
 }
 
-function drawAtlas(ctx, w, h){
-  const regions = Object.keys(MAP_REGIONS);
+function drawAtlas(ctx,w,h){
+  const left = w*.26, available = w-left;
   ctx.textAlign = 'center';
   if (mapRegion !== 'overview'){
-    drawAtlasLandmark(ctx,mapRegion,w/2,h*.23,Math.min(w,h)*.056);
-    ctx.fillStyle = '#382416'; ctx.font = '600 24px Cinzel, Georgia, serif';
-    ctx.fillText(MAP_REGIONS[mapRegion].name,w/2,h*.91);
+    const center = left+available/2;
+    drawAtlasLandmark(ctx,mapRegion,center,h*.16,(available-40)/(2*ATLAS_SIZE),true);
+    ctx.fillStyle = '#382416'; ctx.font = '600 22px Cinzel, Georgia, serif';
+    ctx.fillText(MAP_REGIONS[mapRegion].name,center,h*.83);
+    ctx.font = '12px Cinzel, Georgia, serif';
+    ctx.fillText('Illustrated region · schematic',center,h*.89);
     return;
   }
 
-  const positions = [[w*.19,h*.33],[w*.50,h*.48],[w*.81,h*.33]];
-  ctx.strokeStyle = '#805e39'; ctx.lineWidth = 2;
-  ctx.setLineDash([5,5]); ctx.beginPath();
+  const regions = Object.keys(MAP_REGIONS);
+  const positions = [[left+available*.16,h*.26],[left+available*.50,h*.44],[left+available*.84,h*.26]];
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
   positions.forEach(([x,y],i) => {
-    if (i) ctx.lineTo(x,y+45);
-    else ctx.moveTo(x,y+45);
+    if (i) ctx.lineTo(x,y+42);
+    else ctx.moveTo(x,y+42);
   });
-  ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = ATLAS_COLORS.path; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
   regions.forEach((region,i) => {
     const [x,y] = positions[i];
-    drawAtlasLandmark(ctx,region,x,y,Math.min(w,h)*.018);
-    ctx.fillStyle = '#382416'; ctx.font = '700 17px Cinzel, Georgia, serif';
-    ctx.fillText(MAP_REGIONS[region].name,x,y+Math.min(w,h)*.24);
-    mapHotspots.push({x,y:y+38,r:90,region});
+    drawAtlasLandmark(ctx,region,x,y,available/(7*ATLAS_SIZE));
+    ctx.fillStyle = '#382416'; ctx.font = '700 13px Cinzel, Georgia, serif';
+    ctx.fillText(MAP_REGIONS[region].name,x,y+available/7+22);
+    mapHotspots.push({x,y:y+46,r:72,region});
   });
   ctx.fillStyle = '#594027'; ctx.font = '13px Cinzel, Georgia, serif';
-  ctx.fillText('Route overview · schematic',w/2,h*.91);
+  ctx.fillText('Route overview · schematic',left+available/2,h*.91);
 }
 
 function renderMapNavigation(){
@@ -250,15 +347,17 @@ function renderMapNavigation(){
     button.setAttribute('aria-pressed', String(button.dataset.region === mapRegion));
   });
   const local = mapRegion === 'wilderness';
-  $('mapLegend').hidden = !local;
+  $('mapLegend').hidden = false;
+  $('mapLegendMarkers').hidden = !local;
+  $('mapLegendWarMarkers').hidden = !local;
   $('mapCanvas').setAttribute('aria-label', local ? 'Wilderness relief map'
     : mapRegion === 'overview' ? 'Isometric route from Egypt to the Red Sea Crossing and the Wilderness'
     : `Isometric view of ${MAP_REGIONS[mapRegion].name}`);
   $('mapStopsLabel').hidden = !local;
   if (!local) return;
   const attack = mapPurpose === 'attack';
-  $('mapStopsTitle').textContent = attack ? 'Attack targets' : 'Wilderness location';
-  const options = [new Option(attack ? 'All foe camps' : 'Whole wilderness', '')];
+  $('mapStopsTitle').textContent = attack ? 'Foes and passage' : 'Wilderness location';
+  const options = [new Option(attack ? 'All locations' : 'Whole wilderness', '')];
   if (!attack){
     options.push(new Option('Current camp', 'camp:-1'));
     STATIONS.forEach((station,i) => {
@@ -271,12 +370,16 @@ function renderMapNavigation(){
     });
   }
   foeCamps.forEach((camp,i) => {
-    if (FOES[camp.id]) options.push(new Option(FOES[camp.id].name, `foe:${i}`));
+    const foe = FOES[camp.id];
+    if (foe) options.push(new Option(`${foeTargetName(foe)} · ${FOE_CITY_NAME[foe.id] ? 'city' : 'foe camp'}`, `foe:${i}`));
+  });
+  if (attack) MAP_PASSAGES.forEach((passage,i) => {
+    if (mapPassagePoint(passage)) options.push(new Option(`${passage.name} · passage`, `passage:${i}`));
   });
   const stops = $('mapStops');
   stops.replaceChildren(...options);
   stops.disabled = attack && options.length === 1;
-  stops.value = mapSelection && (!attack || mapSelection.kind === 'foe') ? `${mapSelection.kind}:${mapSelection.i}` : '';
+  stops.value = mapSelection && (!attack || ['foe','passage'].includes(mapSelection.kind)) ? `${mapSelection.kind}:${mapSelection.i}` : '';
 }
 
 function selectMapRegion(region, sound=true, selection=null){
@@ -408,6 +511,7 @@ function drawMap(){
   const selectedSite = selection?.kind === 'camp' ? state.campSites?.[selection.i]
     : selection?.kind === 'foe' ? foeCamps[selection.i] : null;
   const focus = selection?.kind === 'station' ? STATIONS[selection.i]
+    : selection?.kind === 'passage' ? mapPassagePoint(MAP_PASSAGES[selection.i])
     : selectedSite ? {ax:absOf(selectedSite.x,windowGX), ay:absOf(selectedSite.y,windowGZ)}
     : selection?.kind === 'camp' ? {ax:campAX,ay:campAY} : null;
   if (focus){
@@ -613,8 +717,13 @@ function drawMap(){
     mg.beginPath(); mg.ellipse(q.x, q.y+1, 9, 4, 0, 0, 6.28); mg.fill();
     mg.strokeStyle = 'rgba(224,88,74,.75)'; mg.lineWidth = 1.6;
     mg.beginPath(); mg.ellipse(q.x, q.y+1, 9.5, 4.4, 0, 0, 6.28); mg.stroke();
-    for (const dx of [-3.6, 3.6]){
+    const city = FOE_CITY_NAME[foe.id];
+    for (const dx of city ? [-6,-2,2] : [-3.6,3.6]){
       mg.fillStyle = '#b8472f'; mg.strokeStyle = 'rgba(42,16,10,.9)'; mg.lineWidth = 1;
+      if (city){
+        mg.fillRect(q.x+dx,q.y-8,4,10); mg.strokeRect(q.x+dx,q.y-8,4,10);
+        continue;
+      }
       mg.beginPath(); mg.moveTo(q.x+dx, q.y-4); mg.lineTo(q.x+dx+3, q.y+2.4); mg.lineTo(q.x+dx-3, q.y+2.4);
       mg.closePath(); mg.fill(); mg.stroke();
     }
@@ -625,8 +734,20 @@ function drawMap(){
     }
     mg.fillStyle = '#5a1c12';
     labelNb.block(q.x-3, q.y-14, 6, 15);
-    labelNb.place(q.x, q.y-12, foe.name.replace(/^the /, 'The '), true);
+    labelNb.place(q.x, q.y-12, foeTargetName(foe), true);
     mapHotspots.push({ x:q.x, y:q.y-6, r:18, kind:'foe', i:k });
+  });
+
+  if (mapPurpose === 'attack') MAP_PASSAGES.forEach((passage,i) => {
+    const site = mapPassagePoint(passage);
+    if (!site) return;
+    const q = pt(site.ax, site.ay, isoCellElev(site.ax, site.ay));
+    mg.fillStyle = '#457d89'; mg.strokeStyle = '#203c41'; mg.lineWidth = 1;
+    mg.fillRect(q.x-4,q.y-8,8,8); mg.strokeRect(q.x-4,q.y-8,8,8);
+    mg.fillStyle = '#203c41';
+    labelNb.block(q.x-4,q.y-8,8,8);
+    labelNb.place(q.x,q.y-9,passage.name,true);
+    mapHotspots.push({x:q.x,y:q.y-4,r:14,kind:'passage',i});
   });
 
   // Moses.
@@ -678,12 +799,20 @@ function renderMapInfo(){
   }
   if (!mapSelection && mapPurpose === 'attack'){
     box.innerHTML = foeCamps.some(camp => FOES[camp.id])
-      ? '<h4>Choose a foe camp</h4><p>Select red tents on the map or choose an attack target to see its details and muster the army.</p>'
-      : '<h4>No foe camps available</h4><p>Continue the journey. When a foe sets up camp, its red tents will appear here as an attack target.</p>';
+      ? '<h4>Choose a location</h4><p>Red tents mark foe camps, red battlements mark fortified cities, and blue markers show places where Israel seeks passage. Ask Moses to inquire before sending troops.</p>'
+      : '<h4>No attack targets available</h4><p>Continue the journey to discover foe camps and fortified cities. You can seek counsel at blue passage markers when they appear.</p>';
     return;
   }
   if (!mapSelection){
     box.innerHTML = `<span class="mi-hint">${state.visited.size ? `Tap a visited station or the camp — ${state.visited.size} of ${STATIONS.length} stations reached.` : 'Follow the pillar to the first station; its story will gather here.'}</span>`;
+    return;
+  }
+  if (mapSelection.kind === 'passage'){
+    const passage = MAP_PASSAGES[mapSelection.i];
+    const answered = mapPassageInquiry === mapSelection.i;
+    box.innerHTML = `<div class="mi-kicker">Passage · ${passage.scripture}</div><h4>${passage.name}</h4><p>${passage.text}</p>` +
+      (answered ? `<p id="mapPassageCounsel" tabindex="-1"><b>Moses’ counsel</b> · ${passage.counsel}</p>`
+        : '<button class="mi-action" id="mapInquirePassage">Ask Moses to inquire</button>');
     return;
   }
   if (mapSelection.kind === 'foe'){
@@ -695,13 +824,13 @@ function renderMapInfo(){
     const ready = army >= foe.required;
     box.innerHTML =
       `<div class="mi-kicker">War counsel · ${foe.scripture}</div>` +
-      `<h4>${foe.name.replace(/^the /, 'The ')}</h4>` +
+      `<h4>${foeTargetName(foe)}</h4>` +
       `<p>${foe.text}</p>` +
       `<div class="mi-chips"><span class="mi-chip"><b>Needed</b> ${foe.required.toLocaleString()} men</span>` +
       `<span class="mi-chip"><b>Army of Israel</b> ${army.toLocaleString()}</span>` +
       `<span class="mi-chip"><b>If won</b> ${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver</span></div>` +
-      `<button class="mi-action" id="mapMusterAttack" title="Open the war council and choose troops from each tribe">Muster the army</button>` +
-      `<div class="mi-visit">${ready ? 'The host is able. Choose which tribes march.' : `${(foe.required-army).toLocaleString()} fighting men short of the need.`}</div>`;
+      `<button class="mi-action" id="mapWarCounsel">Open war council</button>` +
+      `<div class="mi-visit">${ready ? 'The host is able. Seek counsel before mustering.' : `${(foe.required-army).toLocaleString()} fighting men short of the need.`}</div>`;
     return;
   }
   if (mapSelection.kind === 'station'){
@@ -787,14 +916,18 @@ function stackDailyHud(){
   apply();
 })();
 
-/* Choose the war counsel's target from the map: the foe camp card's muster
-   button opens the battle war council (the tribal muster follows). */
+/* Passage inquiries stay on the map. Foe inquiries continue at the war council. */
 $('mapInfo').addEventListener('click', e => {
-  if (!e.target.closest('#mapMusterAttack')) return;
+  if (e.target.closest('#mapInquirePassage') && mapSelection?.kind === 'passage'){
+    mapPassageInquiry = mapSelection.i;
+    renderMapInfo();
+    $('mapPassageCounsel').focus();
+    return;
+  }
+  if (!e.target.closest('#mapWarCounsel')) return;
   const camp = mapSelection?.kind === 'foe' ? foeCamps[mapSelection.i] : null;
   if (!camp) return;
-  state.foeCamp = camp;
   closeMap();
-  openBattle();
+  openBattle(camp);
 });
 

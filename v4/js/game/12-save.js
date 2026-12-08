@@ -22,7 +22,7 @@ function savePayload(){
     defenseStore:state.defenseStore, areaHarvest:state.areaHarvest, campSites:state.campSites,
     stationVisits:state.stationVisits,
     gateBand:state.gateBand, harvestMod:state.harvestMod,
-    armyCasualties:state.armyCasualties, foeCamp:state.foeCamp, foesDefeated:state.foesDefeated,
+    armyCasualties:state.armyCasualties, foeCamp:state.foeCamp, foeCamps, foesDefeated:state.foesDefeated,
     raiderCamp:state.raiderCamp, pendingSiegeRaid:!!state.pendingSiegeRaid,
     lastMuster:state.lastMuster || null,
     watchOrder:state.watchOrder || null,
@@ -228,9 +228,17 @@ function applySaveData(data){
   state.watchOrder = data.watchOrder && typeof data.watchOrder === 'object' && data.watchOrder.byTribe
     ? data.watchOrder : null;
   state.foesDefeated = Array.isArray(data.foesDefeated) ? data.foesDefeated.filter(id => FOES[id]) : [];
-  state.foeCamp = data.foeCamp && FOES[data.foeCamp.id] && !state.foesDefeated.includes(data.foeCamp.id)
-    ? { id:data.foeCamp.id, x:clamp(Number(data.foeCamp.x)||CAMP.x, 2, N-3), y:clamp(Number(data.foeCamp.y)||CAMP.y, 2, N-3), phase:Math.random()*6.28 }
-    : null;
+  const savedFoes = Array.isArray(data.foeCamps) ? data.foeCamps : [data.foeCamp];
+  const restoredFoes = new Map();
+  for (const camp of savedFoes){
+    if (!camp || !Object.hasOwn(FOES, camp.id) || state.foesDefeated.includes(camp.id)) continue;
+    const x = Number(camp.x), y = Number(camp.y);
+    if (Number.isFinite(x) && Number.isFinite(y)){
+      restoredFoes.set(camp.id, { id:camp.id, x, y, phase:Math.random()*6.28 });
+    }
+  }
+  foeCamps = [...restoredFoes.values()];
+  state.foeCamp = restoredFoes.get(data.foeCamp?.id) || null;
   state.sick = data.sick ?? 0;
   state.rot = data.rot ?? 0;
   state.calf = data.calf ?? 0;
@@ -243,8 +251,6 @@ function applySaveData(data){
   while (state.blueprints.length < 3) state.blueprints.push(null);
   state.raidLog = Array.isArray(data.raidLog) ? data.raidLog.slice(0,20) : [];
   state.raidSeed = Number(data.raidSeed) || 1;
-  // Restore the foe encampment the journey left behind.
-  foeCamps = state.foeCamp ? [state.foeCamp] : [];
   state.haptics = data.haptics !== false;
   if (typeof data.sfxOn === 'boolean') state.sfxOn = data.sfxOn;
   if (typeof data.reducedMotion === 'boolean') state.reducedMotion = data.reducedMotion;

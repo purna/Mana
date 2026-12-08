@@ -647,7 +647,7 @@ function spawnRaid(){
   if (state.raidSpawned || state.day < 2 || state.day % 7 === 0) return;
   state.raidSpawned = true;
   // A lingering foe (the Amalekites after Rephidim) drives tougher, named raids.
-  const foeId = foeCamps.length ? foeCamps[0].id : null;
+  const foeId = foeCamps.find(camp => FOES[camp.id] && !FOES[camp.id].practice)?.id;
   const foe = foeId ? FOES[foeId] : null;
   const baseCount = Math.min(6, 1 + Math.floor(yearOfMonth()/6));
   const count = foe ? Math.min(8, foe.raiders.count) : baseCount;
@@ -795,7 +795,7 @@ function updateInteraction(){
     nearest?.type === 'raider' ? 'Raiders within reach — press E to choose who defends the camp.'
     : nearest?.type === 'wood' ? `Acacia wood: ${nearest.node.wood} remaining.`
     : nearest?.type === 'rock' ? `A boulder — ${nearest.node.stone} stone remaining.`
-    : nearest?.type === 'foe' ? `${FOES[state.foeCamp?.id]?.name || 'The enemy'} camped near the camp — press E for war counsel.`
+    : nearest?.type === 'foe' ? `${FOES[nearest.foe.id]?.name || 'The enemy'} camped near the camp — press E for war counsel.`
     : nearest?.type === 'citizen' ? `${nearest.citizen.tribe} · ${TRAITS[nearest.citizen.trait].label}. Counsel with E.`
     : nearest?.type === 'water' ? 'A spring — draw water into the waterskin and the camp stores.'
     : nearest?.type === 'fire' ? 'The campfire — warm yourself and recover.'

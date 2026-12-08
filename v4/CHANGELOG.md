@@ -1,5 +1,14 @@
 # MANNA — Changelog
 
+- City Gate walkthrough hint buttons and ruling titles retain readable light text on dark surfaces.
+
+- Egypt and the Red Sea Crossing use finer isometric relief with marked landmarks and routes. Every map view has a colour legend.
+- Tribe profiles omit the emblem caption when it repeats the epithet.
+
+- Opening Attack adds two small practice raider camps near each available wilderness station, with a lightweight tactical encounter.
+
+- The attack map distinguishes foe camps, fortified cities and peaceful passage. Moses’ inquiry precedes muster, and saves retain all active foe locations.
+
 - Attack opens the wilderness map with all active foe camps and a target selector. The map explains when no target is available.
 
 - The survival HUD keeps a fixed width while the countdown updates.

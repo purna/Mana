@@ -22,14 +22,42 @@ function spawnFoeCamp(id, near){
     const x = near.x + Math.cos(ang)*r, y = near.y + Math.sin(ang)*r;
     if (!blocked(x,y) && Math.hypot(x-CAMP.x,y-CAMP.y) > 5){
       foeCamps = foeCamps.filter(c => c.id !== id);
-      foeCamps.push({ id, x, y, phase:Math.random()*6.28 });
-      state.foeCamp = { id, x, y };
-      say(`${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)} have pitched their camp nearby. Open the map (M) and tap their tents to muster the army — ${foe.required.toLocaleString()} fighting men are needed (${armySize().toLocaleString()} mustered).`);
+      const camp = { id, x, y, phase:Math.random()*6.28 };
+      foeCamps.push(camp);
+      state.foeCamp = camp;
+      say(`${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)} have pitched their camp nearby. Open the map (M) and select their position to seek counsel — ${foe.required.toLocaleString()} fighting men are needed (${armySize().toLocaleString()} mustered).`);
       updateStageMenu();
       playSfx('hurt', 0.3);
       return;
     }
   }
+}
+
+function preparePracticeRaiderCamps(){
+  if (state.trial) return false;
+  let added = false;
+  STATIONS.forEach((station,stationIndex) => {
+    const current = stationIndex === state.stationIndex;
+    if (!current && (!state.visited.has(stationIndex) || !inMap(station.x,station.y))) return;
+    PRACTICE_RAIDER_SITES.forEach((site,index) => {
+      const id = practiceRaiderId(station,index);
+      if (state.foesDefeated.includes(id) || foeCamps.some(camp => camp.id === id)) return;
+      const anchors = current ? [station, CAMP] : [station];
+      for (const anchor of anchors){
+        for (let step=0; step<64; step++){
+          const angle = (index*12 + step%24)*Math.PI/12;
+          const radius = 8 + Math.floor(step/24)*4 + index*2;
+          const x = Math.floor(anchor.x + Math.cos(angle)*radius) + .5;
+          const y = Math.floor(anchor.y + Math.sin(angle)*radius) + .5;
+          if (blocked(x,y) || dist({x,y},CAMP) < 6 || foeCamps.some(camp => dist({x,y},camp) < 6)) continue;
+          foeCamps.push({id,x,y,phase:angle});
+          added = true;
+          return;
+        }
+      }
+    });
+  });
+  return added;
 }
 
 /* Odds of prevailing: pass the mustered men so the war council sees how the
@@ -43,8 +71,12 @@ function battleChance(foe, withStaff, men){
   return clamp(chance, 0.10, 0.92);
 }
 
-function openBattle(){
-  if (state.mode !== 'playing' || !state.foeCamp) return;
+let battleInquiryComplete = false;
+
+function openBattle(camp = state.foeCamp){
+  if (state.mode !== 'playing' || !camp || !FOES[camp.id]) return;
+  state.foeCamp = camp;
+  battleInquiryComplete = false;
   state.mode = 'battle';
   renderBattle();
   $('battleOverlay').classList.add('open');
@@ -69,25 +101,39 @@ function renderBattle(){
   const chanceS = Math.round(battleChance(foe, true)*100);
   // Only what decides the charge: whose ground, how many men, what is won.
   $('battleIntro').innerHTML =
-    `<b>${foe.name.charAt(0).toUpperCase()+foe.name.slice(1)}</b> · ${foe.scripture}`;
+    `<b>${foeTargetName(foe)}</b> · ${foe.scripture}`;
   $('battleStats').innerHTML =
     `<div><b>Army of Israel</b>${army.toLocaleString()} fighting men${(state.armyCasualties||0) ? ` · ${(state.armyCasualties||0).toLocaleString()} fallen` : ''}</div>` +
     `<div><b>Foe strength</b>${ready ? 'matched' : `${foe.required.toLocaleString()} men needed — ${(foe.required-army).toLocaleString()} short`}</div>` +
     `<div><b>If won</b>${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver · faith +${foe.spoils.faith}</div>`;
   // The muster modal decides the size of the host: any fighting men at all
   // can march, and the muster shows the odds for exactly what is committed.
-  $('battleActions').innerHTML =
+  $('battleInquiry').textContent = battleInquiryComplete
+    ? (foe.practice ? 'Moses finds a hostile raiding party. You may send a small force against this camp.' : ATTACK_COUNSEL[foe.id])
+    : 'Ask Moses to inquire before committing troops.';
+  $('battleHint').hidden = !battleInquiryComplete;
+  $('battleActions').innerHTML = !battleInquiryComplete
+    ? '<button class="primary" data-battle-action="inquire"><b>Ask Moses to inquire</b><span>Hear whether the army should march</span></button>'
+    : (
     `<button class="primary" data-battle-action="attack" ${army > 0 ? '' : 'disabled'}><b>Muster the army</b><span>Choose the tribes · Joshua leads · ${chanceA}%</span></button>` +
     `<button data-battle-action="staff" ${army > 0 ? '' : 'disabled'}><b>Moses &amp; the staff</b><span>Choose the tribes · prayer with the army · ${chanceS}% · Moses is wounded if it fails</span></button>` +
-    `<button class="ghost" data-battle-action="withdraw"><b>Withdraw</b><span>Leave the field</span></button>`;
+    `<button class="ghost" data-battle-action="withdraw"><b>Withdraw</b><span>Leave the field</span></button>`);
 }
 
 function resolveBattle(action){
+  if (state.mode !== 'battle') return;
   const camp = state.foeCamp;
   if (!camp) return;
   const foe = FOES[camp.id];
   if (!foe) return;
   if (action === 'withdraw'){ closeBattle(); say('The army withdraws. The foe waits in their camp.'); return; }
+  if (action === 'inquire'){
+    battleInquiryComplete = true;
+    renderBattle();
+    $('battleInquiry').focus();
+    return;
+  }
+  if (!battleInquiryComplete || armySize() <= 0 || !['attack','staff'].includes(action)) return;
   const withStaff = action === 'staff';
   // The captain names what each tribe musters before the trumpet sounds.
   openMusterModal({
@@ -176,11 +222,20 @@ const SIEGE_BATTLES = {
     foe:'midian' }
 };
 
-/* City tiers from Desert Siege-15: Greenvale and Ironwall are the simple
- * attacks on local raiders; Dread Citadel and Stonehold are the final
- * battles of the campaign (Sihon, Og, Midian). */
+// The siege levels are shared by camp engagements and fortified encounters.
 const FOE_CITY_LEVEL = { amalek:0, arad:1, sihon:2, og:2, midian:3 };
-const FOE_CITY_NAME = { amalek:'Greenvale', arad:'Ironwall', sihon:'Dread Citadel', og:'Dread Citadel', midian:'Stonehold' };
+const FOE_CITY_NAME = { arad:'Arad', sihon:'Heshbon', og:'Edrei' };
+const ATTACK_COUNSEL = {
+  amalek:'You may send Joshua against the Amalekite camp. Amalek attacked Israel at Rephidim.',
+  arad:'You may march against Arad. Its king attacked Israel and took captives.',
+  sihon:'Israel asked for peaceful passage. Sihon refused and marched against the people. You may face his host.',
+  og:'Og has marched out against Israel at Edrei. Do not fear his host. You may send the army.',
+  midian:'You may send the appointed host against the Midianite encampment. Keep the muster to this encounter.'
+};
+
+function foeTargetName(foe){
+  return FOE_CITY_NAME[foe.id] || foe.name.replace(/^the /, 'The ');
+}
 
 /* Campaign-scale battle maths: the field is squad-grids; the journey army
    is thousands. Each deployed squad stands for menPerSquad fighting men. */
@@ -387,13 +442,13 @@ function openRaiderCampRaid(){
    council opened at a foe camp on the map: the tactical assault itself.
    muster carries the per-tribe troops the player chose in the muster modal. */
 function startSiegeAssault(foe, withStaff, muster){
-  const level = FOE_CITY_LEVEL[foe.id] ?? 1;
-  const cityName = FOE_CITY_NAME[foe.id] || Siege.CITY_NAMES[level];
+  const level = foe.practice ? 0 : FOE_CITY_LEVEL[foe.id] ?? 1;
+  const cityName = FOE_CITY_NAME[foe.id];
   const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
   const men = Math.max(0, Math.round(muster?.total || armySize()));
   beginSiege({
-    mode:'attack', title: 'Assault on ' + cityName, subtitle: foe.name + ' · ' + foe.scripture,
-    level, reserve: Math.max(80, Math.round(siegeReserveForMen(men, 1) * (withStaff ? 1.35 : 1))), menPerSquad,
+    mode:'attack', title: cityName ? 'Assault on ' + cityName : 'Battle against ' + foe.name, subtitle: foe.name + ' · ' + foe.scripture,
+    level, outpost:!!foe.practice, reserve: Math.max(80, Math.round(siegeReserveForMen(men, 1) * (withStaff ? 1.35 : 1))), menPerSquad,
     seed: state.raidSeed * 3 + 101, bless: withStaff, muster
   }, res => {
     if (!res){ say('The battle was called off.'); return; }

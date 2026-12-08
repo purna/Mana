@@ -14,7 +14,7 @@ function frame(ts){
   // Camp life only advances while the field is played: every UI panel
   // (camp, muster, report, pause, map …) freezes the world behind it.
   if (state.mode === 'playing') update(dt);
-  if (state.mode === 'map') drawMap();
+  if (state.mode === 'map' && mapRegion === 'wilderness') drawMap();
   draw(dt);
   requestAnimationFrame(frame);
 }

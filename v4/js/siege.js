@@ -1429,6 +1429,9 @@
           bl.push(b); remL -= amt;
         }
         sim.total = bl.reduce((a, b) => a + (b.loot || 0), 0);
+      } else if (cfg.outpost) {
+        bl.push({ ...mkb('palace', C, C), hp:900, max:900 }, mkb('tent', C-2, C), mkb('tent', C+2, C),
+          mkb('wall', C-1, C-2), mkb('wall', C+1, C-2));
       } else {
         // The enemy city needs its walls, stores and garrison inside.
         const G = genCity(level);
@@ -1439,7 +1442,7 @@
         });
       }
       // Raider watch fires back: a few guards round the chief's tent.
-      const guards = cfg.rec ? Math.max(2, 2 + clampLevel(cfg.level || 0)) : 0;
+      const guards = cfg.outpost ? 2 : cfg.rec ? Math.max(2, 2 + clampLevel(cfg.level || 0)) : 0;
       for (let i = 0; i < guards; i++) {
         const q = makeSquad('D', ['spear', 'sword'][i % 2], C + (i % 3) - 1 + .5, C - 1 + (i > 2 ? 2 : 0) + .5, opts.menPerSquad);
         q.hx = q.x; q.hy = q.y; sim.sq.push(q);

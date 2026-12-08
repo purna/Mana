@@ -153,7 +153,7 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 #mapLegend ul{margin:0;padding:0;list-style:none}
 #mapLegend li{display:flex;align-items:baseline;gap:5px}
 #mapLegend li + li{margin-top:3px}
-#mapTerrainLegend:not([hidden]){margin-top:5px;padding-top:5px;border-top:1px solid #e8b84a44}
+#mapLegend ul:not([hidden]) + ul:not([hidden]){margin-top:5px;padding-top:5px;border-top:1px solid #e8b84a44}
 #mapRegions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 #mapRegions button{margin:0;padding:8px 6px;font-size:12px}
 #mapRegions button[aria-pressed="true"]{border-color:#e8b84a;color:#f2cc6b;background:#62441e}
