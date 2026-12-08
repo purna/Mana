@@ -1,5 +1,48 @@
 # MANNA — Changelog
 
+## Unreleased — Court at the gate: the ladder, the rail, the stage (and how the map wears its brand)
+
+- **Judgement at the gate grows harder as the years pass** — the court's
+  difficulty is no longer asked of the player. Years 1–2 hear the casual
+  bench (renown ×0.75), years 3–4 the scholar, years 5–6 the elder, and
+  from the seventh year the shofet himself (renown ×1.25). The gate's
+  cover shows the sitting's standing as a quiet chip ("Difficulty Elder of
+  the Gate · renown ×1.25") instead of a picker, and the ladder is
+  computed from the journey's month count each time the court convenes
+  (`courtDifficulty` in `js/game/08-trials.js`; the walkthrough applies
+  `difficultyFor` before every sitting in `city-gate/js/walkthrough.js`).
+- **The 1·2·3·4 rail now walks**: Assemble can go straight to the bench,
+  and after a verdict the rail opens the standing judgement and the
+  adjourned summary directly (spans carry titles, `can-go` hover, and a
+  `railCan` guard). The click follower is bound at document level so
+  neither redraws nor floating banners can swallow it
+  (`city-gate/js/walkthrough.js`).
+- **The stage buttons answer from any open panel.** Attack/Defend (and the
+  other stage letters) used to do nothing while a panel held the mode;
+  they now close whatever is open (map, gate, report, muster…) and act.
+  Defend with no raiders now raises the monthly watch through the tribal
+  muster instead of a silent shrug; Attack with no foe at the tents opens
+  the wilderness map on the nearest foe's dossier. (`stageLeaveMode` in
+  `js/game/16-input.js`; `openSetWatch` in `js/game/19-muster.js`.)
+- **"Return to the camp" keeps its place but loses its crown** — the
+  gate-court's exit is a small quiet pill, not the gold-primary platter
+  that shouted over the verdict (`.gate-close` in `css/tokens.css`).
+- **The wilderness map reads side-by-side**: the relief chart sits left
+  with its legend beneath, the tapped station's story card sits right, and
+  a long dossier scrolls inside its own card — the sheet no longer forces
+  a page scroll on a normal desktop. Narrow screens (≤860px) stack as
+  before, and the sheet's only button is a small centred "Return" rather
+  than a full-width platter. (`.map-sheet`/`.map-body` in `css/tokens.css`;
+  structure in `index.html`.)
+- **A proper face for the game**: the favicon is redrawn as the pillar of
+  fire over the night sky — an SVG master (`favicon.svg`) plus a fresh
+  three-size `favicon.ico` and a real `apple-touch-icon.png` (no longer
+  the old relic). Social links now point share cards at a designed
+  1200×630 `og-card.png` (pillar of fire, MANNA, tagline) instead of a
+  stretched photograph, with image type, dimensions and alt text on both
+  the OpenGraph and Twitter tags. The build ships the new assets
+  (`vite.config.js` copy list).
+
 ## Unreleased — Tribal muster: choose the troops each tribe sends; mobile HUD fixes
 
 - **Attack and Defend now open a tribal muster popup** that lets the player
