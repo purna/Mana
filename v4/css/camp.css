@@ -29,7 +29,7 @@
 .camp-materials,.camp-supply-actions{display:flex;flex-wrap:wrap;gap:7px}
 .camp-materials span{padding:4px 9px;border:1px solid #e8b84a44;border-radius:999px;color:#e8dcc4;font-size:12px}
 .camp-materials b{color:#f2cc6b}
-.build-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.build-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .camp-build-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px;border:1px solid #e8b84a33;border-radius:9px;background:#0002}
 .camp-build-card h4{font-size:13px}
 .camp-build-card p{margin:0;color:#cbb894;font-size:12px}
@@ -41,9 +41,6 @@
 .camp-workshop details{margin-top:10px;padding-top:8px;border-top:1px solid #e8b84a33}
 .camp-workshop summary{cursor:pointer;color:#f2cc6b;font-size:13px;font-weight:bold}
 .camp-workshop details[open] > :not(summary){margin-top:7px}
-.camp-workshop .defense-info{text-align:left}
-.defense-info{font-size:11.5px;color:#cbb894;text-align:center;padding:6px 0 2px}
-.defense-info b{color:#f2cc6b}
 
 .build-banner{
   position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);transform:translateX(-50%);
@@ -316,3 +313,4 @@
 .defend-tools b{font-family:Cinzel,serif;color:#f2cc6b}
 .defend-tools span,#defendSummary{color:#e8dcc4;line-height:1.4}
 .defend-tools button[aria-pressed="true"]{border-color:#f2cc6b;background:#553c1c}
+.defend-placement{color:#cbb894;font-size:13px;line-height:1.4}

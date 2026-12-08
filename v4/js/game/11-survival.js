@@ -335,9 +335,9 @@ function openAbout(){
 
 /* Journey panel: the route walked so far and the stations along it.
    Same parchment cartography as the map overlay, sized to the panel. */
-function renderJourneyMap(){
-  const c = $('aboutMapCanvas');
-  if (!c) return;
+function renderJourneyMap(c = $('aboutMapCanvas'), inset = 0, selected = null){
+  if (!c) return [];
+  const pins = [];
   const mg = c.getContext('2d');
   const mw = c.width, mh = c.height;
   mg.clearRect(0,0,mw,mh);
@@ -350,9 +350,11 @@ function renderJourneyMap(){
   let minY = Math.min(campY, py), maxY = Math.max(campY, py);
   STATIONS.forEach(st => { minX = Math.min(minX, st.ax); maxX = Math.max(maxX, st.ax); minY = Math.min(minY, st.ay); maxY = Math.max(maxY, st.ay); });
   const padX = 78, padY = 46;
-  const scale = Math.min((mw - padX*2) / Math.max(1, maxX - minX), (mh - padY*2) / Math.max(1, maxY - minY));
-  const mx = ax => padX + (ax - minX) * scale;
-  const my = ay => padY + (ay - minY) * scale;
+  const scale = Math.min((mw - inset - padX*2) / Math.max(1, maxX - minX), (mh - padY*2) / Math.max(1, maxY - minY));
+  const startX = inset + (mw-inset-(maxX-minX)*scale)/2;
+  const startY = (mh-(maxY-minY)*scale)/2;
+  const mx = ax => startX + (ax-minX)*scale;
+  const my = ay => startY + (ay-minY)*scale;
 
   // Parchment ground.
   const bg = mg.createLinearGradient(0,0,0,mh);
@@ -371,6 +373,11 @@ function renderJourneyMap(){
       mg.fillRect(mx(cx*GEO_CELL), my(cz*GEO_CELL), cellPx+.6, cellPx+.6);
     }
     mg.globalAlpha = 1;
+  }
+
+  if (inset){
+    mg.fillStyle = '#c6a571';
+    mg.fillRect(0,0,inset,mh);
   }
 
   // Compass rose.
@@ -410,20 +417,25 @@ function renderJourneyMap(){
     const visited = state.visited.has(i);
     const active = state.stationIndex === i;
     const x = mx(st.ax), y = my(st.ay);
+    pins.push({x,y,r:11,kind:'station',i});
     mg.beginPath(); mg.arc(x,y,visited ? 4.5 : 3.5,0,6.28);
     mg.fillStyle = visited ? '#9dbb74' : active ? '#e8b84a' : '#cdb07a';
     if (!visited && !active) mg.fillStyle = '#d8bd8a';
     mg.fill();
     mg.strokeStyle = (!visited && !active) ? '#6d5330' : '#2a1a10';
     mg.lineWidth = visited || active ? 1.4 : 1.6; mg.stroke();
-    if (active){
+    if (active || selected === i){
       mg.strokeStyle = 'rgba(232,184,74,.65)'; mg.lineWidth = 1.8;
       mg.beginPath(); mg.arc(x,y,8.5,0,6.28); mg.stroke();
     }
-    mg.font = visited || active ? '600 9px Cinzel, Georgia, serif' : 'italic 8.5px Georgia, serif';
-    mg.fillStyle = visited || active ? '#332112' : 'rgba(51,33,18,.6)';
-    mg.textAlign = 'left';
-    mg.fillText(st.name, x+7, y+3);
+    mg.font = visited || active || selected === i ? '700 11px Georgia, serif' : 'italic 10px Georgia, serif';
+    mg.fillStyle = '#332112';
+    const left = x+8+mg.measureText(st.name).width > mw-8;
+    mg.textAlign = left ? 'right' : 'left';
+    const tx = left ? x-8 : x+8;
+    mg.strokeStyle = '#e9d2a3'; mg.lineWidth = 2.4; mg.lineJoin = 'round';
+    mg.strokeText(st.name,tx,y+3);
+    mg.fillText(st.name,tx,y+3);
   });
 
   // Moses.
@@ -433,11 +445,11 @@ function renderJourneyMap(){
 
   // Progress note, bottom-left.
   mg.fillStyle = 'rgba(42,26,16,.8)'; mg.font = '600 9.5px Cinzel, Georgia, serif'; mg.textAlign = 'left';
-  mg.fillText(state.visited.size + ' of ' + STATIONS.length + ' stations reached', 12, mh-12);
+  mg.fillText(state.visited.size + ' of ' + STATIONS.length + ' stations reached', inset+12, mh-12);
+  return pins;
 }
 
-function renderJourneyStations(){
-  const box = $('journeyStations');
+function renderJourneyStations(box = $('journeyStations'), interactive = false, selected = null){
   if (!box) return;
   const dest = currentStation();
   box.innerHTML = STATIONS.map((st,i) => {
@@ -445,8 +457,10 @@ function renderJourneyStations(){
     const next = dest && dest.id === st.id;
     const cls = visited ? 'is-visited' : next ? 'is-next' : 'is-ahead';
     const status = visited ? 'Blessing received' : next ? 'The pillar waits here' : 'Still ahead';
-    return '<div class="jm-row ' + cls + '"><b>' + st.name + '</b><span class="jm-scripture">' + st.scripture + '</span>' +
-      '<span class="jm-status">' + status + '</span></div>';
+    const tag = interactive ? 'button' : 'div';
+    const action = interactive ? ` type="button" data-route-station="${i}" aria-pressed="${selected === i}"` : '';
+    return `<${tag} class="jm-row ${cls}"${action}><b>${st.name}</b><span class="jm-scripture">${st.scripture}</span>` +
+      `<span class="jm-status">${status}</span></${tag}>`;
   }).join('');
 }
 function closeAbout(){
@@ -521,7 +535,7 @@ function openMap(purpose = 'journey'){
   state.mode = 'map';
   mapPurpose = purpose;
   mapPassageInquiry = null;
-  selectMapRegion(purpose === 'attack' ? 'wilderness' : 'overview', false);
+  selectMapRegion(purpose === 'attack' ? 'wilderness' : 'route', false);
   $('mapOverlay').classList.add('open');
 }
 function closeMap(){

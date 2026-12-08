@@ -190,3 +190,15 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 #hud{transition:opacity .3s ease}
 body.menu-open #hud{opacity:0;pointer-events:none}
 
+
+#mapRegions button[data-region="route"]{grid-column:1/-1}
+#mapRouteStations{margin-top:10px;text-align:left}
+#mapStationList .jm-row{
+  width:100%;margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 7px;text-align:left
+}
+#mapStationList .jm-row b{white-space:normal}
+#mapStationList .jm-scripture{grid-column:1;grid-row:2;color:#cbb894}
+#mapStationList .jm-status{grid-column:2;grid-row:1/-1;align-self:center;max-width:11ch}
+#mapStationList .jm-row:hover{background:#3a2818;border-color:#e8b84a88}
+#mapStationList .jm-row[aria-pressed="true"]{background:#4a341b;border-color:#e8b84a}
+#mapStationList .jm-row:focus-visible{outline:2px solid #f2cc6b;outline-offset:1px}

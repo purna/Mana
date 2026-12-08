@@ -76,7 +76,7 @@ function strikeDefenses(){
   });
   markRebuild();
   if (towers || sentries){
-    say(`A new week: the watch is struck. ${towers} watchtower${towers===1?'':'s'} and ${sentries} sentry post${sentries===1?'':'s'} wait in the camp store — set them out again (C).`);
+    say(`A new week: the watch is struck. ${towers} watchtower${towers===1?'':'s'} and ${sentries} sentry post${sentries===1?'':'s'} wait in the camp store — set them out again from Defend.`);
     updateCampUI();
   }
   saveGame();

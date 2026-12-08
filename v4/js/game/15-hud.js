@@ -126,9 +126,10 @@ function updateHud(force){
 let mapLegendKey = '';
 function buildMapLegend(){
   const terrain = $('mapTerrainLegend');
-  const key = mapRegion === 'wilderness' ? `wilderness:${!!GEO}` : mapRegion;
+  const geography = mapRegion === 'wilderness' || mapRegion === 'route';
+  const key = geography ? `${mapRegion}:${!!GEO}` : mapRegion;
   if (key === mapLegendKey) return;
-  const entries = mapRegion === 'wilderness'
+  const entries = geography
     ? Object.values(GEO?.legend || {})
     : ATLAS_LEGENDS[mapRegion].map(([kind,name]) => ({name,color:ATLAS_COLORS[kind]}));
   terrain.innerHTML = entries.map(entry =>
@@ -160,7 +161,7 @@ const MAP_REGIONS = {
   },
   wilderness: { name:'Wilderness', subtitle:'Following the pillar' }
 };
-let mapRegion = 'overview';
+let mapRegion = 'route';
 let mapPurpose = 'journey';
 let mapPassageInquiry = null;
 const MAP_PASSAGES = [
@@ -347,10 +348,15 @@ function renderMapNavigation(){
     button.setAttribute('aria-pressed', String(button.dataset.region === mapRegion));
   });
   const local = mapRegion === 'wilderness';
+  const route = mapRegion === 'route';
+  $('mapRouteLegend').hidden = !route;
+  $('mapRouteStations').hidden = !route;
+  if (route) renderJourneyStations($('mapStationList'),true,mapSelection?.i);
   $('mapLegend').hidden = false;
   $('mapLegendMarkers').hidden = !local;
   $('mapLegendWarMarkers').hidden = !local;
   $('mapCanvas').setAttribute('aria-label', local ? 'Wilderness relief map'
+    : route ? 'Wilderness route and station progress'
     : mapRegion === 'overview' ? 'Isometric route from Egypt to the Red Sea Crossing and the Wilderness'
     : `Isometric view of ${MAP_REGIONS[mapRegion].name}`);
   $('mapStopsLabel').hidden = !local;
@@ -394,6 +400,13 @@ function selectMapRegion(region, sound=true, selection=null){
 $('mapRegions').addEventListener('click', event => {
   const region = event.target.closest('button[data-region]')?.dataset.region;
   if (region) selectMapRegion(region);
+});
+$('mapStationList').addEventListener('click', event => {
+  const button = event.target.closest('button[data-route-station]');
+  if (!button) return;
+  const i = Number(button.dataset.routeStation);
+  selectMapRegion('route', true, {kind:'station',i});
+  $('mapStationList').querySelector(`[data-route-station="${i}"]`)?.focus();
 });
 $('mapStops').addEventListener('change', event => {
   const [kind,index] = event.target.value.split(':');
@@ -458,8 +471,12 @@ function drawMap(){
   const c = $('mapCanvas');
   const mg = c.getContext('2d');
   const mw = c.width, mh = c.height;
-  mg.clearRect(0,0,mw,mh);
   buildMapLegend();
+  if (mapRegion === 'route'){
+    mapHotspots = renderJourneyMap(c,mw*.26,mapSelection?.i);
+    return;
+  }
+  mg.clearRect(0,0,mw,mh);
   mapHotspots = [];
 
   // Parchment ground.
@@ -792,7 +809,18 @@ function renderMapInfo(){
     box.innerHTML = '<h4>From Egypt to the Wilderness</h4><p>Follow the route from the Nile Delta through the Red Sea. Select a region to see it up close, or open the wilderness chart to revisit the stations and camps you have reached.</p>';
     return;
   }
-  if (mapRegion !== 'wilderness'){
+  if (mapRegion === 'route'){
+    if (!mapSelection){
+      box.innerHTML = `<h4>${state.visited.size} of ${STATIONS.length} stations reached</h4><p>Select a marker or a station to see its progress.</p>`;
+      return;
+    }
+    const st = STATIONS[mapSelection.i];
+    if (!state.visited.has(mapSelection.i) && mapSelection.i !== state.stationIndex){
+      box.innerHTML = `<div class="mi-kicker">${st.scripture}</div><h4>${st.name}</h4><p>Still ahead. Follow the pillar to reach this station.</p>`;
+      return;
+    }
+  }
+  if (mapRegion !== 'wilderness' && mapRegion !== 'route'){
     const region = MAP_REGIONS[mapRegion];
     box.innerHTML = `<div class="mi-kicker">${region.scripture}</div><h4>${region.name}</h4><div class="mi-title">${region.subtitle}</div><p>${region.text}</p><div class="mi-visit">Earlier in the journey</div>`;
     return;
@@ -880,7 +908,7 @@ $('mapCanvas').addEventListener('click', e => {
   }
   if (!best) return;
   if (best.region) selectMapRegion(best.region);
-  else selectMapRegion('wilderness', true, {kind:best.kind,i:best.i,d:best.d});
+  else selectMapRegion(mapRegion, true, {kind:best.kind,i:best.i,d:best.d});
 });
 
 /* Keep the daily tally directly under the survival card, whatever size the

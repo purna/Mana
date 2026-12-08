@@ -314,9 +314,6 @@ function pasteMusterPlan(targetName, sourceName = musterCopyFrom){
 function updateCampUI(){
   updateStageMenu();
   const hoard = totalHoard();
-  const sentries = structures.filter(s => s.kind === 'sentry').length;
-  const towers = structures.filter(s => s.kind === 'tower').length;
-  const tents = structures.filter(s => s.kind === 'tent').length;
   const order = orderInfo();
   const totalSouls = totalPopulation();
   $('campSummary').innerHTML =
@@ -391,42 +388,17 @@ function updateCampUI(){
         `</div>` +
       `</div>`;
     }).join('');
-  const coverNow = coverageSummary();
-  const weakNow = coverNow.weak.filter(q => q !== 'none');
-  const armed = armySize();
-  const foeNow = state.foeCamp ? FOES[state.foeCamp.id] : null;
-  $('defenseInfo').innerHTML = `Defense: <b>${sentries}</b> sentry posts · <b>${towers}</b> watchtowers · <b>${tents}</b> tents.` +
-    ` <br>Cover: <b style="color:${coverageStatus().color}">${coverageStatus().text}</b>` +
-    (weakNow.length ? ` · weak: ${weakNow.join(', ')}` : '') +
-    ` <br>Watch store: <b>${(state.defenseStore.tower||0)} watchtower${(state.defenseStore.tower||0)===1?'':'s'}</b>, <b>${(state.defenseStore.sentry||0)} sentry post${(state.defenseStore.sentry||0)===1?'':'s'}</b> to set out.` +
-    ` <br>Army of Israel: <b>${armed.toLocaleString()}</b> fighting men` +
-    (state.armyCasualties ? ` · ${state.armyCasualties.toLocaleString()} fallen` : '') +
-    (foeNow ? ` <br>Foe at hand: <b style="color:#ff8a6a">${foeNow.name}</b> (${foeNow.scripture}) — meet them at the red tents.` : '') +
-    (state.buildMode ? ` <br>Placing: <b>${BUILD_LABELS[state.buildMode]}</b>${state.buildMode === 'fell' ? ' — click a standing palm.' : state.buildMode === 'rock' ? ' — click a boulder.' : ' — click the ground near camp.'}` : '');
   $('campMaterials').innerHTML = `<span>Wood <b>${state.wood}</b></span><span>Stone <b>${state.stone}</b></span>`;
-  const hasStoredDefense = state.defenseStore.sentry > 0 || state.defenseStore.tower > 0;
-  $('watchNote').textContent = hasStoredDefense
-    ? 'Start with the defenses in storage. Choose Set out, then select clear ground near camp. Stored defenses cost no materials to place.'
-    : ['tent','sentry','tower'].some(canAfford)
-      ? 'Choose a structure, then select clear ground near camp to place it. Sentry posts and watchtowers return to storage each week.'
-      : 'Gather materials to get started. Choose Gather wood and select a standing palm, or choose Gather stone and select a boulder.';
+  const tentReady = canAfford('tent');
+  $('campBuildNote').textContent = tentReady
+    ? 'Choose Place tent, then select clear ground near camp.'
+    : 'Gather wood to build a shelter. Choose Gather wood, then select a standing palm.';
   $('campRoles').disabled = !!state.trial;
-  document.querySelectorAll('#buildButtons button').forEach(button => {
-    const kind = button.dataset.build;
-    const stored = state.defenseStore[kind] || 0;
-    const cost = costOf(kind);
-    const missing = [
-      state.wood < cost.wood ? `${cost.wood - state.wood} more wood` : '',
-      state.stone < cost.stone ? `${cost.stone - state.stone} more stone` : ''
-    ].filter(Boolean);
-    const status = $(button.getAttribute('aria-describedby'));
-    status.textContent = stored ? `${stored} in storage · free to place`
-      : missing.length ? `${costLabel(kind)} · need ${missing.join(' and ')}`
-      : costLabel(kind);
-    button.textContent = stored ? `Set out ${BUILD_LABELS[kind].toLowerCase()}` : `Place ${BUILD_LABELS[kind].toLowerCase()}`;
-    button.disabled = !canAfford(kind);
-    button.classList.toggle('selected', state.buildMode === kind);
-  });
+  const tentButton = $('buildButtons').querySelector('button');
+  $('campCostTent').textContent = tentReady ? costLabel('tent')
+    : `${costLabel('tent')} · need ${costOf('tent').wood-state.wood} more wood`;
+  tentButton.disabled = !tentReady;
+  tentButton.classList.toggle('selected', state.buildMode === 'tent');
   const layoutBtn = $('layoutEditBtn');
   if (layoutBtn) layoutBtn.textContent = state.layoutEdit ? 'Finish moving' : 'Move structures';
   const undoBtn = $('layoutUndoBtn');
@@ -576,15 +548,21 @@ function openDefendMenu(){
   const damaged = structures.filter(st => CAMP_DEFENSE_RANGE[st.kind] && defenseCondition(st) < 1).length;
   $('defendSummary').textContent = `Protection covers ${cover.covered.length} of 4 approaches. ` +
     (cover.weak[0] === 'none' ? 'All approaches covered.' : `Open approaches: ${cover.weak.join(', ')}.`) +
-    ` In store: ${state.wood} wood, ${state.stone} stone.`;
+    ` Deployed: ${cover.towers} watchtowers and ${cover.sentries} sentry posts. ` +
+    `In store: ${state.wood} wood, ${state.stone} stone. Army: ${armySize().toLocaleString()} fighting men.`;
   const tools = $('defendTools');
   for (const [kind,id] of [['tower','defendTowerNote'],['sentry','defendSentryNote']]){
     const stored = state.defenseStore[kind] || 0;
     const button = tools.querySelector(`[data-defense-tool="${kind}"]`);
     button.querySelector('b').textContent = `${stored ? 'Set out' : 'Place'} ${BUILD_LABELS[kind].toLowerCase()}`;
     button.disabled = !canAfford(kind);
+    const cost = costOf(kind);
+    const missing = [
+      state.wood < cost.wood ? `${cost.wood-state.wood} more wood` : '',
+      state.stone < cost.stone ? `${cost.stone-state.stone} more stone` : ''
+    ].filter(Boolean);
     $(id).textContent = stored ? `${stored} in storage · free to place`
-      : `${costLabel(kind)}${button.disabled ? ' · gather more materials' : ''}`;
+      : `${costLabel(kind)}${missing.length ? ` · need ${missing.join(' and ')}` : ''}`;
   }
   tools.querySelector('[data-defense-tool="repair"]').disabled = !damaged;
   $('defendRepairNote').textContent = damaged

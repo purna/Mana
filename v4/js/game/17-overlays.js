@@ -124,6 +124,7 @@ $('campTribeRail').addEventListener('click', (e) => {
   }
 });
 $('campRoles').addEventListener('click', () => openDailyRoles(true));
+$('campDefend').addEventListener('click', () => setStage('raid'));
 $('musterDetail').addEventListener('click', (e) => {
   // The narrative event cards use .trial-resp; match any offender action button.
   const btn = e.target.closest('button[data-offender]');

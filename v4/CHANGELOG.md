@@ -1,5 +1,9 @@
 # MANNA — Changelog
 
+- Camp focuses on shelter, supplies, work and layout. Watchtower and sentry post placement, repair and protection live in Defend, with a shortcut from Camp.
+
+- The main map opens on a station route with the travelled path, the pillar’s next stop and all station statuses. Select a marker or a station row to inspect it.
+
 - The world view has an explicit drag-pan tool. Defend opens a camp menu for placement, repairs, protection ranges and troop assignments. Damage to deployed defenses carries back from tactical raids.
 
 - The daily muster can fill individual shortfalls from idle crews and updates its recommendations as the player assigns work.

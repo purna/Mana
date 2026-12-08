@@ -211,6 +211,7 @@
     <div class="kicker">The camp of Israel</div>
     <h2 id="defendTitle">Camp defenses</h2>
     <p id="defendSummary"></p>
+    <p class="defend-placement">Choose a watchtower or sentry post, then select clear ground near camp. Defenses return to storage each week and can be set out again for free.</p>
     <div class="defend-tools" id="defendTools">
       <button type="button" data-defense-tool="tower"><b>Place watchtower</b><span id="defendTowerNote"></span></button>
       <button type="button" data-defense-tool="sentry"><b>Place sentry post</b><span id="defendSentryNote"></span></button>
@@ -312,19 +313,31 @@
               <li><i style="background:#b8472f;border-radius:2px"></i>Foe city</li>
               <li><i style="background:#457d89;border-radius:2px"></i>Passage</li>
             </ul>
+            <ul id="mapRouteLegend" hidden>
+              <li><i style="background:#9dbb74"></i>Blessing received</li>
+              <li><i style="background:#e8b84a"></i>Next stop</li>
+              <li><i style="border:1px solid #d3b885"></i>Still ahead</li>
+              <li><i class="jm-dot-tent"></i>Camp</li>
+              <li><i style="background:#f6e9d0"></i>Moses</li>
+            </ul>
             <ul id="mapTerrainLegend" hidden></ul>
           </aside>
         </div>
       </div>
       <div class="map-sidebar">
         <nav id="mapRegions" aria-label="Journey regions">
-          <button type="button" data-region="overview" aria-pressed="true">Journey overview</button>
+          <button type="button" data-region="route" aria-pressed="true">Station route</button>
+          <button type="button" data-region="overview" aria-pressed="false">Journey overview</button>
           <button type="button" data-region="egypt" aria-pressed="false">Egypt</button>
           <button type="button" data-region="crossing" aria-pressed="false">Red Sea Crossing</button>
           <button type="button" data-region="wilderness" aria-pressed="false">Wilderness</button>
         </nav>
         <label id="mapStopsLabel" hidden><span id="mapStopsTitle">Wilderness location</span><select id="mapStops"></select></label>
         <div id="mapInfo" class="map-info" aria-live="polite"></div>
+        <section id="mapRouteStations" hidden aria-labelledby="mapRouteHeading">
+          <h3 class="jm-heading" id="mapRouteHeading">Stations of the journey</h3>
+          <div id="mapStationList" class="journey-stations"></div>
+        </section>
       </div>
     </div>
     <div class="return-divider" aria-hidden="true"></div>
@@ -417,26 +430,21 @@
       </section>
     </div>
     <section class="camp-workshop" aria-labelledby="campBuildTitle">
-      <h3 id="campBuildTitle">Build and defend the camp</h3>
+      <h3 id="campBuildTitle">Build and organise the camp</h3>
       <div class="camp-workshop-intro">
-        <p id="watchNote"></p>
+        <p id="campBuildNote"></p>
         <div id="campMaterials" class="camp-materials"></div>
       </div>
-      <div id="buildButtons" class="build-buttons">
-        <div class="camp-build-card">
+      <div class="build-buttons">
+        <div class="camp-build-card" id="buildButtons">
           <h4>Tent</h4><p>Shelters a tribe.</p>
           <p id="campCostTent" class="camp-build-cost"></p>
           <button data-build="tent" aria-describedby="campCostTent">Place tent</button>
         </div>
         <div class="camp-build-card">
-          <h4>Sentry post</h4><p>Warns of approaching raiders.</p>
-          <p id="campCostSentry" class="camp-build-cost"></p>
-          <button data-build="sentry" aria-describedby="campCostSentry">Place sentry post</button>
-        </div>
-        <div class="camp-build-card">
-          <h4>Watchtower</h4><p>Fires on raiders from range.</p>
-          <p id="campCostTower" class="camp-build-cost"></p>
-          <button data-build="tower" aria-describedby="campCostTower">Place watchtower</button>
+          <h4>Camp defenses</h4>
+          <p>Place watchtowers and sentry posts, repair damage or check protection.</p>
+          <button type="button" id="campDefend">Open Defend</button>
         </div>
       </div>
       <div class="camp-supply-actions" aria-label="Gather materials and assign work">
@@ -444,10 +452,6 @@
         <button data-camp-gather="rock">Gather stone</button>
         <button id="campRoles">Assign today’s work</button>
       </div>
-      <details class="camp-workshop-details">
-        <summary>Defense and coverage</summary>
-        <div id="defenseInfo" class="defense-info"></div>
-      </details>
       <details class="camp-workshop-details layout-tools">
         <summary>Move structures and manage blueprints</summary>
         <p>Choose Move structures, then select a structure and its new spot in the camp. A blueprint saves the placed structures and their positions. Restoring one replaces the current layout.</p>

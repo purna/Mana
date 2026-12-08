@@ -430,7 +430,7 @@ function musterNeeds(){
   const storeT = state.defenseStore?.tower || 0, storeS = state.defenseStore?.sentry || 0;
   needs.push({
     id:'defend', label:'Stored defenses',
-    text: (storeT || storeS) ? `${storeT} watchtower${storeT===1?'':'s'} and ${storeS} sentry post${storeS===1?'':'s'} in storage. Place them from Camp after the muster.`
+    text: (storeT || storeS) ? `${storeT} watchtower${storeT===1?'':'s'} and ${storeS} sentry post${storeS===1?'':'s'} in storage. Set them out from Defend after the muster.`
       : 'nothing waiting in storage',
     crews: 0,
     met: !(storeT || storeS),
