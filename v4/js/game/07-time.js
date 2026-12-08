@@ -124,7 +124,8 @@ function duskMeal(){
   if (yields.manna && (state.harvestMod || 1) !== 1) yields.manna = Math.max(1, Math.round(yields.manna * state.harvestMod));
   if (yields.manna) { state.manna += yields.manna; yielded.push(`+${yields.manna} manna`); }
   if (yields.water) { state.campWater = clamp(state.campWater + yields.water, 0, 100); yielded.push(`+${yields.water} water`); }
-  if (yields.wood) { state.wood += yields.wood; yielded.push(`+${yields.wood} wood`); }
+  const materials = collectTribalMaterials();
+  for (const kind of BUILD_MATERIALS) if (materials[kind]) yielded.push(`+${materials[kind]} ${kind} for the camp`);
   if (yields.faith > 0.05){ state.faith = clamp(state.faith + yields.faith, 0, 100); yielded.push(`+${yields.faith.toFixed(1)} faith`); }
   if (yielded.length) say(`The tribes finish their assigned work: ${yielded.join(', ')}.`);
   const sabbath = state.day % 7 === 0;

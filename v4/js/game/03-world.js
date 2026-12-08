@@ -6,7 +6,7 @@
    so they stay put between rebuilds. */
 const GROUND_Y = .3, LV = .4, TL = .7, MAXL = 4;
 const D4 = [[0,1],[1,0],[0,-1],[-1,0]];
-const K_TENT = 1, K_SENTRY = 2, K_TOWER = 3, K_TAB = 4, K_PEN = 5;
+const K_TENT = 1, K_SENTRY = 2, K_TOWER = 3, K_TAB = 4, K_PEN = 5, K_BUILD_PEN = 6, K_GRANARY = 7;
 let ter = [], TH = [], gtype = [], kind = [], lvl = [], palm = [], dune = [], dunes = [];
 /* Drift direction for dune tiles that lean against a cliff (v8 style): a
    [dx,dz] per tile pointing at the massif, so mounds pile up on the face. */
@@ -740,8 +740,8 @@ function migrateCamp(site){
   for (const st of structures){
     if (st.kind === 'sentry' || st.kind === 'tower') state.defenseStore[st.kind] = (state.defenseStore[st.kind]||0) + 1;
   }
-  const playerTents = structures.filter(s => s.kind === 'tent');
-  structures = playerTents.map(s => ({ ...s }));
+  const playerBuildings = structures.filter(s => ['tent','pen','granary'].includes(s.kind));
+  structures = playerBuildings.map(s => ({ ...s }));
 
   state.campSites.push({ x:CAMP.x, y:CAMP.y, d:state.day });
   if (state.campSites.length > 8) state.campSites.shift();
@@ -763,9 +763,8 @@ function migrateCamp(site){
   // Old paddocks stand empty on the abandoned ground; new ones are laid out.
   for (let x=0;x<N;x++) for (let y=0;y<N;y++) if (kind[x][y] === K_PEN) kind[x][y] = 0;
   pens = [];
-  // buildDecor cleared the structures array; restore the player's tents so
-  // they re-pitch in their tribal quarters at the new site.
-  structures = playerTents;
+  // Restore civic structures after rebuilding the surrounding scenery.
+  structures = playerBuildings;
   placePens(srand((seed ^ Math.floor(CAMP.x*7 + CAMP.y*13))|0));
   // Re-home the same Israelites around the new camp; their traits and hoards
   // travel with them.
@@ -776,9 +775,9 @@ function migrateCamp(site){
     p.hx = x; p.hy = y; p.x = x; p.y = y; p.wx = x; p.wy = y;
     p.target = null; p.task = 'idle'; p.t = rnd()*2; p.stuck = 0;
   }
-  // Re-pitch the player's tribe tents inside the matching quarters.
+  // Re-pitch family buildings in their quarters and shared stores by the camp.
   for (const st of structures){
-    if (st.kind !== 'tent') continue;
+    if (st.kind === 'granary'){ st.x = CAMP.x-4.4; st.y = CAMP.y + 2 + rnd()*3; continue; }
     const t = TRIBES.find(tr => tr.name === st.tribe);
     const dir = t ? (QUARTER_DIRS[t.camp] || [0,1]) : [0,1];
     if (dir[0] === 0 && dir[1] === 0){ st.x = CAMP.x + 2.6; st.y = CAMP.y + 0.6; continue; }

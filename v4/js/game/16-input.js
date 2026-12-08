@@ -179,6 +179,15 @@ $('keymapList').addEventListener('click', e => {
 
 document.addEventListener('keydown', e => {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (state.mode === 'roles' && key !== 'Escape'){
+    if (e.target.closest?.('#rolesOverlay button, #rolesOverlay select, #rolesOverlay input')) return;
+    const tribe = e.target.closest?.('#rolesOverlay .ov-row[data-muster-nav]');
+    if (tribe && (key === 'Enter' || key === ' ')){
+      e.preventDefault();
+      tribe.click();
+      return;
+    }
+  }
   if (state.mode === 'map' && key !== 'Escape' && e.target.closest?.('#mapOverlay button, #mapOverlay select, #mapLegend')) return;
   if (key !== 'Escape' && e.target.closest?.('#defendOverlay button, #btnPan')) return;
   if (state.mode === 'playing' && key === ' ' && e.target.closest?.('#hudCollapse')) return;

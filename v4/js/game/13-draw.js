@@ -218,7 +218,7 @@ let tentTribe = new Map();
 function syncGrid(){
   for (let x=0;x<N;x++) for (let z=0;z<N;z++){
     const k = kind[x][z];
-    if (k === K_TENT || k === K_SENTRY || k === K_TOWER){ kind[x][z] = 0; lvl[x][z] = 0; }
+    if (k === K_TENT || k === K_SENTRY || k === K_TOWER || k === K_BUILD_PEN || k === K_GRANARY){ kind[x][z] = 0; lvl[x][z] = 0; }
   }
   const tb = tbRect();
   for (let x=tb.x0;x<tb.x0+TBSIZE.w;x++) for (let z=tb.z0;z<tb.z0+TBSIZE.l;z++)
@@ -239,8 +239,11 @@ function syncGrid(){
     return null;
   };
   tentTribe = new Map();
+  const campKinds = {tent:K_TENT, pen:K_BUILD_PEN, granary:K_GRANARY, sentry:K_SENTRY, tower:K_TOWER};
   for (const st of structures){
-    const cell = claim(st.x, st.y, st.kind === 'tent' ? K_TENT : st.kind === 'sentry' ? K_SENTRY : K_TOWER, st.kind === 'tower' ? 2 : 1);
+    const k = campKinds[st.kind];
+    if (!k) continue;
+    const cell = claim(st.x, st.y, k, st.kind === 'tower' ? 2 : 1);
     if (cell && st.tribe) tentTribe.set(cell[0]+','+cell[1], st.tribe);
   }
   for (const t of campTents){
@@ -351,6 +354,25 @@ function build(){
   refreshNodeCells();
   while (T3.children.length) T3.remove(T3.children[0]);
   const r = srand(seed*17 + count());
+  for (let x=0;x<N;x++) for (let z=0;z<N;z++){
+    const k = kind[x][z];
+    if (k !== K_BUILD_PEN && k !== K_GRANARY) continue;
+    const cx = WT(x), cz = WT(z), base = GROUND_Y;
+    if (k === K_BUILD_PEN){
+      const name = tentTribe.get(x+','+z);
+      const fence = name ? tribeColour(name) : 0x99734d;
+      for (const offset of [-.4,.4]){
+        box(gB,.85,.055,.035,fence,cx,base+.19,cz+offset);
+        box(gB,.035,.055,.85,fence,cx+offset,base+.19,cz);
+        for (const dz of [-.4,.4]) box(gB,.06,.32,.06,0x57402d,cx+offset,base+.16,cz+dz);
+      }
+      box(gB,.22,.09,.13,0xcbb18a,cx,base+.06,cz+.18);
+    } else {
+      box(gB,.72,.49,.64,0x9a7852,cx,base+.245,cz);
+      box(gB,.84,.08,.75,0xc3a477,cx,base+.54,cz);
+      box(gB,.23,.32,.035,0x534034,cx,base+.16,cz+.33);
+    }
+  }
   // ---- WFC for tents: door direction + goat-hair shade (Guide §5.3)
   const ts = [];
   const sg = (x,z) => { let s = ""; for (let i=-1;i<=1;i++) for (let j=-1;j<=1;j++) s += K(x+i,z+j) || "-"; return s; };

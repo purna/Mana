@@ -435,11 +435,22 @@
         <p id="campBuildNote"></p>
         <div id="campMaterials" class="camp-materials"></div>
       </div>
-      <div class="build-buttons">
-        <div class="camp-build-card" id="buildButtons">
+      <label class="camp-build-tribe">Shelter and pens for <select id="campBuildTribe"></select></label>
+      <div class="build-buttons" id="buildButtons">
+        <div class="camp-build-card">
           <h4>Tent</h4><p>Shelters a tribe.</p>
           <p id="campCostTent" class="camp-build-cost"></p>
           <button data-build="tent" aria-describedby="campCostTent">Place tent</button>
+        </div>
+        <div class="camp-build-card">
+          <h4>Flock pen</h4><p>Shelters a tribe’s flocks and helps them grow.</p>
+          <p id="campCostPen" class="camp-build-cost"></p>
+          <button data-build="pen" aria-describedby="campCostPen">Place flock pen</button>
+        </div>
+        <div class="camp-build-card">
+          <h4>Grain store</h4><p>Place shared supplies where the watch can protect them.</p>
+          <p id="campCostGranary" class="camp-build-cost"></p>
+          <button data-build="granary" aria-describedby="campCostGranary">Place grain store</button>
         </div>
         <div class="camp-build-card">
           <h4>Camp defenses</h4>
@@ -475,9 +486,10 @@
   <div class="sheet wide roles-sheet">
     <div class="kicker" id="rolesKicker">Morning muster</div>
     <h2>Assign the tribes</h2>
-    <p id="rolesIntro" style="color:var(--dim)">Use Assign to fill a shortfall with idle crews, or select a tribe to set its plan.</p>
+    <p id="rolesIntro" style="color:var(--dim)">Use Assign to fill a shortfall with idle crews. Select a tribe to decide how much wood and stone goes to the shared camp.</p>
     <div id="musterBanner" class="muster-banner" hidden></div>
     <div id="roleSummary" class="role-summary"></div>
+    <section id="musterSupplies" class="muster-materials"></section>
     <div id="roleNeeds" class="need-chips" aria-label="Today’s camp needs"></div>
     <div id="roleAssignmentStatus" role="status"></div>
     <div class="muster-layout">

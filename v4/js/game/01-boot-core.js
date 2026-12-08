@@ -263,6 +263,7 @@ const ROLE_ICONS = {
     <ellipse cx="4.9" cy="12.3" rx="2.3" ry="3.7" fill="#f7e8bf"/>
     <ellipse cx="4.9" cy="12.3" rx="1.1" ry="2" fill="none" stroke="#d8b06a" stroke-width="1.2"/>
     <path d="M10 9.8l.1 4.9M13.2 9.5l.1 5.2M16.3 10v4.5" stroke="#9a6a34" stroke-width="1.2" fill="none" stroke-linecap="round"/>`),
+  stone: SVG('<path d="m3 17 3-7 6-5 6 3 3 8-4 4H7z" fill="#9aacc1"/>'),
   camp: SVG(`
     <path d="M12.4 4.4L3.2 19.9c3.1.5 6.1.7 9.1.6 3 .1 6.1-.1 8.6-.8z" fill="#9dbb74" fill-opacity=".3"/>
     <path d="M12.4 4.4L3.2 19.9c3.1.5 6.1.7 9.1.6 3 .1 6.1-.1 8.6-.8z" fill="#f7e8bf" fill-opacity=".92"/>
@@ -278,6 +279,7 @@ const LABOR_ROLES = [
   { id:'manna', label:'Manna', short:'Manna', icon: ROLE_ICONS.manna, color:'#ffe27a', hint:'Gather flakes at dawn' },
   { id:'water', label:'Water',  short:'Water', icon: ROLE_ICONS.water, color:'#7fc4e8', hint:'Draw from springs' },
   { id:'wood',  label:'Wood',   short:'Wood',  icon: ROLE_ICONS.wood, color:'#c99a5a', hint:'Cut acacia at midday' },
+  { id:'stone', label:'Stone', short:'Stone', icon:ROLE_ICONS.stone, color:'#9aacc1', hint:'Gather stone for building' },
   { id:'camp',  label:'Camp',   short:'Camp',  icon: ROLE_ICONS.camp, color:'#9dbb74', hint:'Keep order and rest' },
   { id:'watch', label:'Watch',  short:'Watch', icon: ROLE_ICONS.watch, color:'#e0b24a', hint:'Guard the perimeter' }
 ];
@@ -415,9 +417,15 @@ function musterNeeds(){
   needs.push({
     id:'wood', label:'Wood',
     text: woodLow && yields.wood < 2 ? `plan to gather ${2-yields.wood} more wood` : 'wood needs covered',
-    crews: woodLow ? needed(2, 3, 1, totals.wood) : 0,
+    crews: woodLow ? Math.max(0, 2-totals.wood) : 0,
     met: !woodLow || yields.wood >= 2,
     urgent: woodLow
+  });
+  const stoneShort = state.stone < 6 ? Math.max(0, 2-totals.stone) : 0;
+  needs.push({
+    id:'stone', label:'Stone',
+    text: stoneShort ? `plan to gather ${stoneShort} more stone` : 'stone needs covered',
+    crews:stoneShort, met:!stoneShort, urgent:!!stoneShort
   });
   const raidRecent = (state.raidLog || []).some(r => state.day - (r.day || 0) <= 10);
   needs.push({
@@ -462,7 +470,7 @@ function musterPriority(tribeName){
 
 function emptyTribeRoles(){
   const out = {};
-  for (const t of TRIBES) out[t.name] = { manna:0, water:0, wood:0, camp:0, watch:0 };
+  for (const t of TRIBES) out[t.name] = { manna:0, water:0, wood:0, stone:0, camp:0, watch:0 };
   return out;
 }
 
@@ -500,7 +508,7 @@ function roleSummaryForTribe(name){
 }
 
 function laborTotals(roles = state.tribeRoles || {}){
-  const out = { manna:0, water:0, wood:0, camp:0, watch:0 };
+  const out = { manna:0, water:0, wood:0, stone:0, camp:0, watch:0 };
   for (const t of TRIBES){
     const alloc = roles[t.name] || {};
     for (const role of LABOR_ROLES) out[role.id] += Number(alloc[role.id]) || 0;
@@ -516,7 +524,8 @@ function laborYields(totals = laborTotals()){
   return {
     manna,
     water: Math.round(totals.water / 2),
-    wood: Math.round(totals.wood / 3),
+    wood: totals.wood || 0,
+    stone: totals.stone || 0,
     faith: Math.min(3, totals.camp / 8),
     watch: totals.watch
   };
@@ -590,8 +599,8 @@ function pickTribe(){
   return TRIBES[0].name;
 }
 
-const BUILD_COSTS = { tent:{ wood:5 }, sentry:{ wood:4, stone:2 }, tower:{ wood:6, stone:6 }, fell:{ wood:0, stone:0 }, rock:{ wood:0, stone:0 } };
-const BUILD_LABELS = { tent:'Tent', sentry:'Sentry post', tower:'Watchtower', fell:'Fell tree', rock:'Collect rocks' };
+const BUILD_COSTS = { tent:{ wood:5 }, pen:{ wood:4, stone:1 }, granary:{ wood:6, stone:3 }, sentry:{ wood:4, stone:2 }, tower:{ wood:6, stone:6 }, fell:{ wood:0, stone:0 }, rock:{ wood:0, stone:0 } };
+const BUILD_LABELS = { tent:'Tent', pen:'Flock pen', granary:'Grain store', sentry:'Sentry post', tower:'Watchtower', fell:'Fell tree', rock:'Collect rocks' };
 const CAMP_RADIUS = 11;
 
 /* Tribal quarters: where each tribe pitches its tents around the Tabernacle,

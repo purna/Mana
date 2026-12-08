@@ -1,5 +1,7 @@
 # MANNA — Changelog
 
+- Morning muster includes stone crews, tribal material contributions and daily building forecasts. Retained materials fund household tents and pens. Heavy levies raise unrest and can pause growth. The camp can place pens and grain stores.
+
 - Camp focuses on shelter, supplies, work and layout. Watchtower and sentry post placement, repair and protection live in Defend, with a shortcut from Camp.
 
 - The main map opens on a station route with the travelled path, the pillar’s next stop and all station statuses. Select a marker or a station row to inspect it.

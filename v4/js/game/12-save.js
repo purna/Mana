@@ -429,7 +429,7 @@ function applySharedToNewGame(p){
   state.hour = 6;
   state.stationIndex = clamp(p.station, 0, STATIONS.length - 1);
   state.visited = new Set(STATIONS.slice(0, state.stationIndex).map((s2,i) => i));
-  state.structures = p.layout.map(s => ({ kind:s.kind, x:s.x, y:s.y, s:1 }));
+  state.structures = p.layout.map(s => ({ kind:s.kind, x:s.x, y:s.y, s:1, tribe:TRIBES.some(t => t.name === s.tribe) ? s.tribe : undefined }));
   structures = state.structures;
   state.blueprints = p.blueprints || [null,null,null];
   state.player = { x:CAMP.x, y:CAMP.y, tx:null, ty:null, moving:false };

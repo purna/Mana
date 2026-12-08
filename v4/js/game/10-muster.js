@@ -2,6 +2,71 @@
 let musterCopyFrom = null;
 let musterView = 'overview'; // 'overview' or a tribe name
 
+const BUILD_MATERIALS = ['wood','stone'];
+const CAMP_BUILDINGS = ['tent','pen','granary','sentry','tower'];
+
+function tribeMaterialPlan(name){
+  const row = state.tribeStats[name] || {};
+  const alloc = state.tribeRoles[name] || {};
+  const gathered = {}, camp = {}, kept = {};
+  for (const kind of BUILD_MATERIALS){
+    gathered[kind] = alloc[kind] || 0;
+    camp[kind] = Math.min(gathered[kind], Math.max(0, Math.floor(Number(row.materialLevy?.[kind]) || 0)));
+    kept[kind] = gathered[kind]-camp[kind];
+  }
+  const total = gathered.wood + gathered.stone;
+  return {gathered,camp,kept,heavy:total > 0 && camp.wood+camp.stone > total*2/3};
+}
+
+function campMaterialPlan(){
+  const totals = {wood:0,stone:0};
+  for (const tribe of TRIBES){
+    const {camp} = tribeMaterialPlan(tribe.name);
+    for (const kind of BUILD_MATERIALS) totals[kind] += camp[kind];
+  }
+  return totals;
+}
+
+function collectTribalMaterials(){
+  const transfers = campMaterialPlan();
+  for (const tribe of TRIBES){
+    const row = state.tribeStats[tribe.name];
+    if (!row) continue;
+    const {kept,heavy} = tribeMaterialPlan(tribe.name);
+    row.familyMaterials ||= {};
+    for (const kind of BUILD_MATERIALS) row.familyMaterials[kind] = (row.familyMaterials[kind] || 0) + kept[kind];
+    if (heavy){
+      row.levyHeavyDays = (row.levyHeavyDays || 0) + 1;
+      row.unrest = clamp((row.unrest || 0) + 4, 0, 100);
+    }
+  }
+  for (const kind of BUILD_MATERIALS) state[kind] += transfers[kind];
+  return transfers;
+}
+
+function advanceTribeProjects(row){
+  const stock = row.familyMaterials || {};
+  const projects = row.familyProjects ||= {tent:0,pen:0};
+  const first = projects.tent <= projects.pen ? 'tent' : 'pen';
+  for (const kind of [first,first === 'tent' ? 'pen' : 'tent']){
+    const cost = costOf(kind);
+    if ((stock.wood || 0) < cost.wood || (stock.stone || 0) < cost.stone) continue;
+    stock.wood -= cost.wood;
+    if (cost.stone) stock.stone -= cost.stone;
+    projects[kind]++;
+    break;
+  }
+  const strained = (row.levyHeavyDays || 0) >= 3 || row.unrest >= 55;
+  row.levyHeavyDays = 0;
+  return strained;
+}
+
+function buildingCapacity(kind,wood,stone){
+  const cost = costOf(kind);
+  return Math.min(cost.wood ? Math.floor(wood/cost.wood) : Infinity,
+    cost.stone ? Math.floor(stone/cost.stone) : Infinity) + (state.defenseStore?.[kind] || 0);
+}
+
 function renderRoleMuster(){
   const totals = laborTotals();
   const yields = laborYields(totals);
@@ -26,12 +91,24 @@ function renderRoleMuster(){
   $('roleAssignmentStatus').textContent = '';
   $('roleSummary').hidden = !overview;
   $('roleNeeds').hidden = !overview;
+  $('musterSupplies').hidden = !overview;
+  if (overview){
+    const contributions = campMaterialPlan();
+    const wood = state.wood + contributions.wood, stone = state.stone + contributions.stone;
+    const gatheredManna = yields.manna ? Math.max(1, Math.round(yields.manna*(state.harvestMod || 1))) : 0;
+    const availableWater = Math.min(100, state.campWater + yields.water);
+    $('musterSupplies').innerHTML = `<h3>Projected camp stores at dusk</h3><p>${state.manna + gatheredManna} manna and ${availableWater} water before the meal. ${wood} wood and ${stone} stone after tribal contributions of ${contributions.wood} wood and ${contributions.stone} stone.</p>` +
+      '<div class="role-summary">' + CAMP_BUILDINGS.map(kind =>
+        `<span>${BUILD_LABELS[kind]} <b>${buildingCapacity(kind,wood,stone)}</b> · ${costLabel(kind)}</span>`).join('') +
+      '</div><small>Each count shows how many you could build if you spent the stores on that structure. Select a tribe to change its contribution.</small>';
+  }
   if (overview){
     $('roleSummary').innerHTML =
       `<span>Crews <b>${assigned}/${totalCap}</b></span>` +
       `<span>Manna <b>${sabbath ? '—' : `+${yields.manna}`}</b></span>` +
       `<span>Water <b>+${yields.water}</b></span>` +
-      `<span>Wood <b>+${yields.wood}</b></span>` +
+      `<span>Wood gathered <b>+${yields.wood}</b></span>` +
+      `<span>Stone gathered <b>+${yields.stone}</b></span>` +
       `<span>Faith <b>+${yields.faith.toFixed(1)}</b></span>` +
       `<span>Watch <b>${yields.watch}</b></span>`;
     $('roleNeeds').innerHTML = needs.map(need => {
@@ -91,6 +168,7 @@ function renderRoleMuster(){
       `<div class="ov-act"><span class="head-tribe">Plan</span></div>` +
     `</div>`;
     const rows = TRIBES.map(t => {
+      const materials = tribeMaterialPlan(t.name);
       const cap = tribeCrewCap(t.name);
       const alloc = state.tribeRoles[t.name] || emptyTribeRoles()[t.name];
       const used = roleAllocationTotal(alloc);
@@ -101,7 +179,7 @@ function renderRoleMuster(){
           ? `<button class="paste-btn" data-paste-tribe="${t.name}" title="Copy ${musterCopyFrom}'s plan onto ${t.name}">Paste</button>`
           : `<button class="copy-btn" data-copy-tribe="${t.name}" title="Copy ${t.name}'s plan to another tribe" aria-label="Copy ${t.name}'s plan">⧉</button>`;
       return `<div class="ov-row${caseCounts[t.name] ? ' has-cases' : ''}" data-muster-nav="${t.name}" role="button" tabindex="0">` +
-        `<div class="ov-who">${tribeBadge(t.name)}<b>${t.name}</b>${caseChip(t.name)}</div>` +
+        `<div class="ov-who">${tribeBadge(t.name)}<b>${t.name}</b>${caseChip(t.name)}${materials.gathered.wood || materials.gathered.stone ? `<small class="ov-levy" title="Contribution to camp">${materials.camp.wood}/${materials.gathered.wood} wood · ${materials.camp.stone}/${materials.gathered.stone} stone</small>` : ''}</div>` +
         `<div class="ov-crews"><b>${used}</b><i>/${cap}</i></div>` +
         `<div class="ov-roles">${LABOR_ROLES.map(role =>
           `<span class="ov-cell${role.id === 'watch' && !canAssignRole(t.name, role.id) ? ' muted' : ''}" title="${role.label}">${alloc[role.id] || 0}</span>`).join('')}</div>` +
@@ -151,6 +229,19 @@ function renderRoleMuster(){
           `<button class="u-add" data-role-tribe="${t.name}" data-role-key="${role.id}" data-role-delta="1" ${canAdd ? '' : 'disabled'} title="${addTitle}" aria-label="More ${role.label} crews for ${t.name}">+</button>` +
         `</div></div>`;
     }).join('');
+    const materials = tribeMaterialPlan(t.name);
+    const owned = row.familyMaterials || {};
+    const projects = row.familyProjects || {};
+    const contributionControls = BUILD_MATERIALS.map(kind => {
+      const options = Array.from({length:materials.gathered[kind]+1},(_,i) =>
+        `<option value="${i}" ${i===materials.camp[kind] ? 'selected' : ''}>${i}</option>`).join('');
+      return `<label>${kind === 'wood' ? 'Wood' : 'Stone'} to camp <select data-levy-tribe="${t.name}" data-levy-kind="${kind}">${options}</select>` +
+        `<span>${materials.gathered[kind]} gathered · ${materials.kept[kind]} stays with the tribe</span></label>`;
+    }).join('');
+    const household = `<div class="muster-materials"><h3>Share building materials</h3>${contributionControls}` +
+      `<p>Tribal reserve: ${owned.wood || 0} wood, ${owned.stone || 0} stone · household projects: ${projects.tent || 0} tents, ${projects.pen || 0} pens · heavy levies this month: ${row.levyHeavyDays || 0}.</p>` +
+      (materials.heavy ? '<p class="levy-warning">Heavy levy: this raises unrest. Three heavy levies in a month pause population and flock growth.</p>'
+        : '<p>Materials kept by the tribe fund a tent or pen at month’s end.</p>') + '</div>';
     $('musterDetail').innerHTML =
       `<div class="tribe-head">` +
         `${tribeBadge(t.name)}` +
@@ -163,7 +254,7 @@ function renderRoleMuster(){
         `<input class="deploy-slider" type="range" min="0" max="${cap}" step="1" value="${used}" data-deploy-tribe="${t.name}" aria-label="Crews deployed by ${t.name}" ${musterCopyFrom ? 'disabled' : ''}>` +
         `<span class="deploy-pct">${Math.round(used/cap*100)}%</span>` +
       `</div>` +
-      `<div class="tribe-cells">${cells}</div>`;
+      `<div class="tribe-cells">${cells}</div>` + household;
     $('roleHint').textContent = idle > 0
       ? `${idle} crews stand idle. Idle tribes grow resentful; camp crews calm unrest and watch crews improve raid defense.`
       : 'All crews are assigned. Hard labour without camp or watch crews slowly breeds resentment.';
@@ -389,16 +480,20 @@ function updateCampUI(){
       `</div>`;
     }).join('');
   $('campMaterials').innerHTML = `<span>Wood <b>${state.wood}</b></span><span>Stone <b>${state.stone}</b></span>`;
-  const tentReady = canAfford('tent');
-  $('campBuildNote').textContent = tentReady
-    ? 'Choose Place tent, then select clear ground near camp.'
-    : 'Gather wood to build a shelter. Choose Gather wood, then select a standing palm.';
+  $('campBuildNote').textContent = 'Choose a structure, then select clear ground near camp. Gather more materials or assign crews if stores are short.';
   $('campRoles').disabled = !!state.trial;
-  const tentButton = $('buildButtons').querySelector('button');
-  $('campCostTent').textContent = tentReady ? costLabel('tent')
-    : `${costLabel('tent')} · need ${costOf('tent').wood-state.wood} more wood`;
-  tentButton.disabled = !tentReady;
-  tentButton.classList.toggle('selected', state.buildMode === 'tent');
+  const tribePicker = $('campBuildTribe');
+  if (!tribePicker.options.length) tribePicker.replaceChildren(new Option('Nearest quarter',''), ...TRIBES.map(t => new Option(t.name,t.name)));
+  $('buildButtons').querySelectorAll('button[data-build]').forEach(button => {
+    const kind = button.dataset.build;
+    const cost = costOf(kind);
+    const missing = BUILD_MATERIALS.filter(material => state[material] < cost[material])
+      .map(material => `${cost[material]-state[material]} more ${material}`);
+    $(button.getAttribute('aria-describedby')).textContent = costLabel(kind) +
+      (missing.length ? ` · need ${missing.join(' and ')}` : '');
+    button.disabled = !canAfford(kind);
+    button.classList.toggle('selected', state.buildMode === kind);
+  });
   const layoutBtn = $('layoutEditBtn');
   if (layoutBtn) layoutBtn.textContent = state.layoutEdit ? 'Finish moving' : 'Move structures';
   const undoBtn = $('layoutUndoBtn');
@@ -433,7 +528,8 @@ function showBuildBanner(){
     return;
   }
   const store = state.defenseStore[kind] || 0;
-  banner.innerHTML = `Placing <b>${BUILD_LABELS[kind]}</b> · ${store ? `${store} in store (free)` : costLabel(kind)} · click near camp · <b>Esc</b> to cancel`;
+  const beneficiary = buildForTribe && (kind === 'tent' || kind === 'pen') ? ` for ${buildForTribe}` : '';
+  banner.innerHTML = `Placing <b>${BUILD_LABELS[kind]}${beneficiary}</b> · ${store ? `${store} in store (free)` : costLabel(kind)} · click near camp · <b>Esc</b> to cancel`;
 }
 
 /* The floating build & gather bar (Desert Outpost tool row). */
@@ -604,7 +700,9 @@ function selectDefenseTool(tool){
   updateStageMenu();
 }
 
-function startBuild(kind){
+let buildForTribe = null;
+
+function startBuild(kind, tribe = null){
   if (state.layoutEdit) closeLayoutEditor();
   if (!BUILD_COSTS[kind]) return;
   if (!canAfford(kind)){
@@ -613,6 +711,7 @@ function startBuild(kind){
     say(`Not enough materials. ${BUILD_LABELS[kind]} needs ${costLabel(kind)}${store ? ` — ${store} wait${store===1?'s':''} in the store` : ''}.`);
     return;
   }
+  buildForTribe = TRIBES.some(t => t.name === tribe) ? tribe : null;
   state.buildMode = kind;
   state.clickMode = 'build';
   closeCamp();
@@ -658,7 +757,7 @@ function placeStructure(x,y){
 
   const fromStore = (state.defenseStore[kind]||0) > 0;
   payFor(kind);
-  const tribe = kind === 'tent' ? quarterTribeAt(x,y) : undefined;
+  const tribe = kind === 'tent' || kind === 'pen' ? buildForTribe || quarterTribeAt(x,y) : undefined;
   structures.push({ kind, x, y, s: kind === 'tent' ? 1.05 : 1, tribe });
   markRebuild();
   if (kind === 'tent') state.faith = clamp(state.faith + 1, 0, 100);
@@ -670,7 +769,7 @@ function placeStructure(x,y){
   if (!canAfford(kind) && !(state.defenseStore[kind]||0)) cancelBuild();
   else { showBuildBanner(); updateHud(true); }
   updateCampUI();
-  if (CAMP_DEFENSE_RANGE[kind]) saveGame();
+  saveGame();
   return true;
 }
 
@@ -801,7 +900,7 @@ function redoLayoutMove(){
 }
 
 function snapshotStructures(){
-  return structures.map(s => ({ kind:s.kind, x:s.x, y:s.y, s:s.s, integrity:s.integrity }));
+  return structures.map(s => ({ kind:s.kind, x:s.x, y:s.y, s:s.s, tribe:s.tribe, integrity:s.integrity }));
 }
 
 function saveBlueprint(slot){

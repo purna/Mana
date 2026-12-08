@@ -198,6 +198,16 @@ $('rolesOverlay').addEventListener('input', e => {
   if (pct) pct.textContent = `${Math.round(slider.value/cap*100)}%`;
 });
 $('rolesOverlay').addEventListener('change', e => {
+  const levy = e.target.closest('select[data-levy-kind]');
+  if (levy){
+    const row = state.tribeStats[levy.dataset.levyTribe];
+    const kind = levy.dataset.levyKind;
+    if (!row || !BUILD_MATERIALS.includes(kind)) return;
+    (row.materialLevy ||= {})[kind] = Number(levy.value);
+    renderRoleMuster();
+    $('musterDetail').querySelector(`[data-levy-kind="${kind}"]`)?.focus();
+    return;
+  }
   const slider = e.target.closest('[data-deploy-tribe]');
   if (!slider || musterCopyFrom) return;
   setTribeDeploy(slider.dataset.deployTribe, slider.value);
@@ -255,7 +265,7 @@ document.querySelectorAll('[data-camp-gather]').forEach(button => {
   });
 });
 document.querySelectorAll('#buildButtons button').forEach(btn => {
-  btn.addEventListener('click', () => startBuild(btn.dataset.build));
+  btn.addEventListener('click', () => startBuild(btn.dataset.build, $('campBuildTribe').value));
 });
 $('pauseResume').addEventListener('click', closePause);
 $('pauseSave').addEventListener('click', () => { saveGame(); $('saveHint').textContent = 'Journey saved.'; closePause(); });

@@ -658,7 +658,7 @@ function resolveTribeDay(){
     if (!row) continue;
     const alloc = state.tribeRoles[t.name] || emptyTribeRoles()[t.name];
     const assigned = roleAllocationTotal(alloc);
-    const hard = (alloc.manna || 0) + (alloc.water || 0) + (alloc.wood || 0);
+    const hard = (alloc.manna || 0) + (alloc.water || 0) + (alloc.wood || 0) + (alloc.stone || 0);
     const camp = alloc.camp || 0;
     const watch = alloc.watch || 0;
     let delta;
@@ -749,27 +749,30 @@ function endDay(){
   // Growth is reckoned once, at the end of the seven-day month.
   let report = null;
   if (monthEnd){
-    const wt = state.monthTracking || { daysFed:0, daysShort:0 };
     const daysFed = state.monthTracking ? (state.monthTracking.daysFed || 0) : 0;
     const healthy = daysFed >= DAYS_PER_MONTH && state.faith >= 50 && state.campWater > 0;
     const struggling = daysFed <= Math.floor(DAYS_PER_MONTH/2) || state.campWater <= 0 || state.faith < 25;
+    const stalled = [];
     for (const t of TRIBES){
       const row = state.tribeStats[t.name];
       if (!row) continue;
+      const strained = advanceTribeProjects(row);
+      if (strained) stalled.push(t.name);
       const boost = 1 + (row.goodwill || 0) * 0.002;
       if (struggling){
-        row.population = Math.max(50, Math.round(row.population * 0.997 * boost));
-        row.livestock = Math.max(0, Math.round(row.livestock * 0.97 * boost));
-      } else if (healthy){
-        row.population = Math.round(row.population * 1.0015 * boost);
-        row.livestock = Math.round(row.livestock * 1.02 * boost);
-      } else {
-        row.population = Math.round(row.population * 1.0004 * boost);
-        row.livestock = Math.round(row.livestock * 1.005 * boost);
+        row.population = Math.max(50, Math.round(row.population * Math.min(strained ? 1 : Infinity, 0.997 * boost)));
+        row.livestock = Math.max(0, Math.round(row.livestock * Math.min(strained ? 1 : Infinity, 0.97 * boost)));
+      } else if (!strained){
+        const planned = structures.filter(st => st.tribe === t.name);
+        const tentBonus = Math.min(.001, ((row.familyProjects?.tent || 0) + planned.filter(st => st.kind === 'tent').length)*.0002);
+        const penBonus = Math.min(.06, ((row.familyProjects?.pen || 0) + planned.filter(st => st.kind === 'pen').length)*.015);
+        row.population = Math.round(row.population * ((healthy ? 1.0015 : 1.0004) + tentBonus) * boost);
+        row.livestock = Math.round(row.livestock * ((healthy ? 1.02 : 1.005) + penBonus) * boost);
       }
       row.goodwill = Math.max(0, (row.goodwill || 0) - 1);
     }
-    if (healthy) say(`The tribes increase (${totalPopulation().toLocaleString()} souls); flocks multiply (${totalLivestock().toLocaleString()}).`);
+    if (stalled.length) say(`Unrest or heavy levies hold back growth among: ${stalled.join(', ')}.`);
+    if (healthy && stalled.length < TRIBES.length) say(`The tribes increase (${totalPopulation().toLocaleString()} souls); flocks multiply (${totalLivestock().toLocaleString()}).`);
     else if (struggling) say(`The tribes dwindle (${totalPopulation().toLocaleString()} souls); flocks scatter (${totalLivestock().toLocaleString()}).`);
 
     // Accumulate the year summary before building this month's report.

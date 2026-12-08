@@ -264,9 +264,12 @@ function campaignBattleField(){
   // The nation's grain and flocks: four stores around the centre.
   const mannaStore = Math.max(30, Math.round(state.manna));
   const flockStore = Math.max(20, Math.round(totalLivestock()/50));
-  [[-2,-2],[2,-2],[-2,2],[2,2]].forEach(([dx,dy],i) => {
-    lay.push({ t:i<2 ? 'granary' : 'pen', x:cs.x+dx, y:cs.y+dy, loot:i<2 ? mannaStore/8 : flockStore/2, lootMax:i<2 ? mannaStore/8 : flockStore/2 });
-  });
+  for (const [kind, amount, flank] of [['granary',mannaStore/4,-2],['pen',flockStore,2]]){
+    const placed = structures.filter(st => st.kind === kind);
+    const locations = placed.length ? placed : [-2,2].map(dx => ({x:cs.x+dx,y:cs.y+flank}));
+    const share = amount/locations.length;
+    for (const st of locations) lay.push({t:kind,x:st.x,y:st.y,loot:share,lootMax:share});
+  }
   return { layout: lay, mannaStore, flockStore };
 }
 
