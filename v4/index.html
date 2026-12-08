@@ -453,10 +453,11 @@
   <div class="sheet wide roles-sheet">
     <div class="kicker" id="rolesKicker">Morning muster</div>
     <h2>Assign the tribes</h2>
-    <p id="rolesIntro" style="color:var(--dim)">Slide each tribe's crews to work, then tap the big buttons to set their task.</p>
+    <p id="rolesIntro" style="color:var(--dim)">Use Assign to fill a shortfall with idle crews, or select a tribe to set its plan.</p>
     <div id="musterBanner" class="muster-banner" hidden></div>
     <div id="roleSummary" class="role-summary"></div>
-    <div id="roleNeeds" class="need-chips"></div>
+    <div id="roleNeeds" class="need-chips" aria-label="Today’s camp needs"></div>
+    <div id="roleAssignmentStatus" role="status"></div>
     <div class="muster-layout">
       <aside id="musterRail" class="muster-rail" aria-label="Tribes"></aside>
       <section id="musterDetail" class="muster-detail" aria-label="Muster details"></section>

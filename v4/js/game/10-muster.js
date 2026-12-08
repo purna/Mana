@@ -22,6 +22,8 @@ function renderRoleMuster(){
   // The whole camp's reading — tonight's yields and every need — belongs to
   // the All tribes overview only; a single tribe's page stays clean.
   const overview = (musterView || 'overview') === 'overview';
+  $('rolesIntro').hidden = !overview;
+  $('roleAssignmentStatus').textContent = '';
   $('roleSummary').hidden = !overview;
   $('roleNeeds').hidden = !overview;
   if (overview){
@@ -32,9 +34,18 @@ function renderRoleMuster(){
       `<span>Wood <b>+${yields.wood}</b></span>` +
       `<span>Faith <b>+${yields.faith.toFixed(1)}</b></span>` +
       `<span>Watch <b>${yields.watch}</b></span>`;
-    $('roleNeeds').innerHTML = needs.map(n =>
-      `<span class="need-chip ${n.met ? 'met' : n.urgent ? 'short' : 'warn'}" title="${n.text}">${n.label} · ${n.text}` +
-      (!n.met && n.crews && !sabbath ? ` — set <b>${n.crews}</b> crews` : '') + `</span>`).join('');
+    $('roleNeeds').innerHTML = needs.map(need => {
+      const available = need.crews > 0 ? musterIdleCrews(need.id) : 0;
+      const count = Math.min(need.crews, available);
+      const action = count
+        ? `<button type="button" data-muster-need="${need.id}" aria-label="Assign ${count} idle ${count === 1 ? 'crew' : 'crews'} to ${need.label}">Assign ${count} ${count === 1 ? 'crew' : 'crews'}</button>`
+        : '';
+      const shortfall = need.crews > available
+        ? (available ? `<small>${available} of ${need.crews} needed are free</small>` : '<small>Free a crew in a tribe’s plan</small>')
+        : '';
+      return `<div class="need-chip ${need.met ? 'met' : need.urgent ? 'short' : 'warn'}" data-need-card="${need.id}" tabindex="-1">` +
+        `<b>${need.label}</b><span>${need.text}</span>${action}${shortfall}</div>`;
+    }).join('');
   }
 
   const view = musterView || 'overview';
@@ -93,7 +104,7 @@ function renderRoleMuster(){
         `<div class="ov-who">${tribeBadge(t.name)}<b>${t.name}</b>${caseChip(t.name)}</div>` +
         `<div class="ov-crews"><b>${used}</b><i>/${cap}</i></div>` +
         `<div class="ov-roles">${LABOR_ROLES.map(role =>
-          `<span class="ov-cell${role.id === 'guard' && !canAssignRole(t.name, role.id) ? ' muted' : ''}" title="${role.label}">${alloc[role.id] || 0}</span>`).join('')}</div>` +
+          `<span class="ov-cell${role.id === 'watch' && !canAssignRole(t.name, role.id) ? ' muted' : ''}" title="${role.label}">${alloc[role.id] || 0}</span>`).join('')}</div>` +
         `<div class="ov-act">${actions}</div>` +
       `</div>`;
     });
@@ -105,7 +116,7 @@ function renderRoleMuster(){
       `</div>`;
     $('roleHint').textContent = musterCopyFrom
       ? `Tap Paste on a tribe to stamp ${musterCopyFrom}'s plan onto it, or paste onto all idle tribes at once.`
-      : `This is the whole muster at a glance. Tap a tribe to set its crews.`;
+      : `Select a tribe to edit its crew assignments.`;
   } else {
     const t = TRIBES.find(tr => tr.name === view);
     if (!t){ musterView = 'overview'; return renderRoleMuster(); }
@@ -186,6 +197,38 @@ function confirmDailyRoles(){
     updateHud(true);
   }
   saveGame();
+}
+
+function musterIdleCrews(roleId){
+  return TRIBES.reduce((total, tribe) => {
+    const alloc = state.tribeRoles[tribe.name];
+    if (!alloc || !canAssignRole(tribe.name, roleId)) return total;
+    return total + Math.max(0, tribeCrewCap(tribe.name) - roleAllocationTotal(alloc));
+  }, 0);
+}
+
+function assignMusterNeed(roleId){
+  if (state.mode !== 'roles' || musterView !== 'overview') return;
+  const need = musterNeeds().find(item => item.id === roleId);
+  if (!need || need.met || !need.crews) return;
+  let remaining = need.crews;
+  for (const tribe of TRIBES){
+    if (!remaining) break;
+    if (!canAssignRole(tribe.name, roleId)) continue;
+    const alloc = state.tribeRoles[tribe.name];
+    if (!alloc) continue;
+    const available = Math.max(0, tribeCrewCap(tribe.name) - roleAllocationTotal(alloc));
+    const add = Math.min(available, remaining);
+    alloc[roleId] += add;
+    remaining -= add;
+  }
+  const count = need.crews - remaining;
+  if (!count) return;
+  renderRoleMuster();
+  $('roleAssignmentStatus').textContent = `Assigned ${count} ${count === 1 ? 'crew' : 'crews'} to ${need.label}.` +
+    (remaining ? ` ${remaining} more needed.` : '');
+  $('roleNeeds').querySelector(`[data-need-card="${roleId}"]`)?.focus();
+  playSfx('click', .15);
 }
 
 function adjustRole(tribeName, roleKey, delta){

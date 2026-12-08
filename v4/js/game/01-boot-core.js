@@ -388,46 +388,50 @@ function musterNeeds(){
   const totals = laborTotals();
   const yields = laborYields(totals);
   const needs = [];
-  const foodShort = Math.max(0, quota - state.manna);
-  const mannaCrews = (foodShort > 0 && mult > 0) ? Math.ceil(foodShort*3/mult) : 0;
+  const foodShort = Math.max(0, Math.ceil(quota - state.manna - yields.manna));
+  // Match laborYields' rounding so the assignment adds only the crews needed.
+  const needed = (target, divisor, multiplier, assigned) =>
+    Math.max(0, Math.ceil((Math.ceil(target) - .5)*divisor/multiplier) - assigned);
+  const mannaCrews = foodShort > 0 && mult > 0 ? needed(quota-state.manna, 3, mult, totals.manna) : 0;
   needs.push({
     id:'manna', label: sabbath ? 'Sabbath' : (sixth ? 'Sabbath table ×2' : 'Food'),
     text: sabbath ? 'no manna falls today'
       : foodShort > 0 ? `${foodShort} manna short of tonight's table`
       : 'the table is set',
     crews: mannaCrews,
-    met: sabbath || foodShort === 0 || yields.manna >= foodShort,
+    met: sabbath || foodShort === 0,
     urgent: foodShort > 0 && !sabbath
   });
-  const waterShort = Math.max(0, dailyWaterNeed() - state.campWater);
+  const waterTarget = dailyWaterNeed() - state.campWater;
+  const waterShort = Math.max(0, Math.ceil(waterTarget - yields.water));
   needs.push({
     id:'water', label:'Water',
-    text: waterShort > 0 ? `${waterShort} water short` : 'the wells are full',
-    crews: waterShort > 0 ? waterShort*2 : 0,
-    met: waterShort === 0 || yields.water >= waterShort,
+    text: waterShort > 0 ? `${waterShort} water short` : 'enough water for today',
+    crews: waterShort > 0 ? needed(waterTarget, 2, 1, totals.water) : 0,
+    met: waterShort === 0,
     urgent: waterShort > 0
   });
   const woodLow = state.wood < 8;
   needs.push({
     id:'wood', label:'Wood',
-    text: woodLow ? `wood pile low (${state.wood})` : 'the wood pile is ample',
-    crews: woodLow ? 3 : 0,
+    text: woodLow && yields.wood < 2 ? `plan to gather ${2-yields.wood} more wood` : 'wood needs covered',
+    crews: woodLow ? needed(2, 3, 1, totals.wood) : 0,
     met: !woodLow || yields.wood >= 2,
     urgent: woodLow
   });
   const raidRecent = (state.raidLog || []).some(r => state.day - (r.day || 0) <= 10);
   needs.push({
     id:'watch', label:'Watch',
-    text: raidRecent ? 'raiders prowl the camp' : 'no raids of late',
-    crews: raidRecent ? 2 : 0,
+    text: raidRecent ? (yields.watch >= 2 ? 'watch crews assigned' : 'recent raids call for more guards') : 'no recent raids',
+    crews: raidRecent ? Math.max(0, 2-yields.watch) : 0,
     met: !raidRecent || yields.watch >= 2,
     urgent: raidRecent
   });
   const storeT = state.defenseStore?.tower || 0, storeS = state.defenseStore?.sentry || 0;
   needs.push({
-    id:'defend', label:'Set the watch',
-    text: (storeT || storeS) ? `${storeT} watchtower${storeT===1?'':'s'} and ${storeS} sentry post${(storeT+storeS)===1?'':'s'} in the store — set them out (C)`
-      : 'towers and posts stand set',
+    id:'defend', label:'Stored defenses',
+    text: (storeT || storeS) ? `${storeT} watchtower${storeT===1?'':'s'} and ${storeS} sentry post${storeS===1?'':'s'} in storage. Place them from Camp after the muster.`
+      : 'nothing waiting in storage',
     crews: 0,
     met: !(storeT || storeS),
     urgent: !!(storeT || storeS)
@@ -436,8 +440,8 @@ function musterNeeds(){
   const campCrews = avgUnrest >= 35 ? Math.ceil(avgUnrest/18) : 0;
   needs.push({
     id:'camp', label:'Order',
-    text: avgUnrest >= 35 ? `the camp grumbles (${Math.round(avgUnrest)}% unrest)` : 'the camp is calm',
-    crews: campCrews,
+    text: avgUnrest >= 35 ? (totals.camp >= campCrews ? 'camp crews assigned' : `${Math.round(avgUnrest)}% unrest in camp`) : 'the camp is calm',
+    crews: Math.max(0, campCrews-totals.camp),
     met: avgUnrest < 35 || totals.camp >= campCrews,
     urgent: avgUnrest >= 35
   });
@@ -449,7 +453,7 @@ function musterPriority(tribeName){
   const { sabbath } = musterDayInfo();
   if (sabbath) return 'camp';
   for (const need of musterNeeds()){
-    if (need.urgent && !need.met && canAssignRole(tribeName, need.id)) return need.id;
+    if (need.urgent && !need.met && need.crews > 0 && canAssignRole(tribeName, need.id)) return need.id;
   }
   const unrest = Math.round(state.tribeStats?.[tribeName]?.unrest || 0);
   if (unrest >= 50) return 'camp';

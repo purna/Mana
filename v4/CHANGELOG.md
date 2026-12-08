@@ -1,5 +1,7 @@
 # MANNA — Changelog
 
+- The daily muster can fill individual shortfalls from idle crews and updates its recommendations as the player assigns work.
+
 - City Gate places Deliver Judgement and Adjourn the Court beside Return to the Camp, with shared dividers and readable button hover states. The active footer stage keeps its gold background on hover.
 
 - City Gate walkthrough hint buttons and ruling titles retain readable light text on dark surfaces.

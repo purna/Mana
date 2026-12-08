@@ -133,6 +133,11 @@ $('musterDetail').addEventListener('click', (e) => {
   renderRoleMuster();
 });
 $('rolesOverlay').addEventListener('click', e => {
+  const need = e.target.closest('[data-muster-need]');
+  if (need){
+    assignMusterNeed(need.dataset.musterNeed);
+    return;
+  }
   // Left-hand rail and overview rows navigate between the tribes.
   const nav = e.target.closest('[data-muster-nav]');
   if (nav && !e.target.closest('[data-role-tribe],[data-copy-tribe],[data-paste-tribe],[data-paste-idle],[data-copy-cancel]')){
