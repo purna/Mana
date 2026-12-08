@@ -190,7 +190,10 @@
     <div class="cgw-foot">
       <span class="cgw-small cgw-muted">This result now feeds the journey.</span>
       <span class="cgw-spacer"></span>
-      <button class="cgw-btn-gold" data-w="continue">Return to the journey</button>
+      <div class="return-action">
+        <div class="return-divider" aria-hidden="true"></div>
+        <button class="cgw-btn-gold" data-w="continue">Return to the journey</button>
+      </div>
     </div>
   </section>
 

@@ -1,5 +1,9 @@
 # MANNA — Changelog
 
+- The survival HUD chevron responds to pointer input and can be toggled with Space when focused.
+
+- Return buttons across the game and court panels now have a gold diamond divider.
+
 ## Unreleased — Exodus journey map
 
 - The journey map opens on an isometric overview of Egypt, the Red Sea Crossing and the wilderness. The region menu opens close-ups, and the wilderness menu centres the relief on the selected station or camp.

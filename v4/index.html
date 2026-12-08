@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="css/muster.css">
 <link rel="stylesheet" href="css/settings.css">
 <link rel="stylesheet" href="css/v2.css">
+<link rel="stylesheet" href="css/return-divider.css">
 </head>
 <body class="menu-open">
 
@@ -294,6 +295,7 @@
         <div id="mapInfo" class="map-info" aria-live="polite"></div>
       </div>
     </div>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="primary" id="mapClose">Return</button>
   </div>
 </div>
@@ -304,6 +306,7 @@
     <div class="kicker">End of the month · the elders gather</div>
     <h2>Court at the City Gate</h2>
     <div id="cityGateRoot"></div>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="ghost gate-close" id="gateClose">Return to the camp</button>
   </div>
 </div>
@@ -391,7 +394,10 @@
       <div class="blueprints" id="blueprintSlots"></div>
     </div>
     <button id="campRoles">Assign today's work</button>
-    <button class="primary" id="campClose">Return</button>
+    <div class="camp-return">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="campClose">Return</button>
+    </div>
   </div>
 </div>
 
@@ -454,6 +460,7 @@
         <div id="aboutTribePanels" role="presentation"></div>
       </div>
     </div>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="primary" id="aboutClose">Return to the wilderness</button>
   </div>
 </div>
@@ -515,6 +522,7 @@
         <div class="settings-row"><span>Music<small>The desert ambience.</small></span><button id="creditsMusicToggle">On</button></div>
       </div>
     </div>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="primary" id="settingsClose">Return</button>
   </div>
 </div>
@@ -540,6 +548,7 @@
       <span>Tap or click the ground — walk there</span>
     </div>
     <p class="center" style="color:var(--dim);font-size:12px">Walk keys stay WASD/arrows. Other actions can be remapped in Settings (the gear at the top right) — open Settings and tap an action, then press a new key. Touch buttons cover every action on phones. Select any tribe in the About rail to open its dossier.</p>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="primary" id="controlsClose">Return</button>
   </div>
 </div>
@@ -554,6 +563,7 @@
     <p class="center" style="color:var(--dim);font-size:12px">“The Lord went before them by day in a pillar of cloud to lead them along the way, and by night in a pillar of fire to give them light.” — Exodus 13:21</p>
     <div id="creditsBtns">
       <button id="musicToggle">Music: On</button>
+      <div class="return-divider" aria-hidden="true"></div>
       <button class="primary" id="creditsClose">Return</button>
     </div>
   </div>
@@ -566,6 +576,7 @@
     <h2>Wilderness Trials</h2>
     <p class="center" style="color:var(--dim)">Trials use a fixed camp and never spend the real journey's supplies. Leave at any time to return exactly where you were.</p>
     <div id="trialList" class="trial-list"></div>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="ghost" id="trialsClose">Return</button>
   </div>
 </div>
@@ -575,6 +586,7 @@
     <div class="kicker" id="trialResultKicker">Trial complete</div>
     <h2 id="trialResultTitle">Well led</h2>
     <p id="trialResultText"></p>
+    <div class="return-divider" aria-hidden="true"></div>
     <button class="primary" id="trialResultClose">Return to the journey</button>
   </div>
 </div>

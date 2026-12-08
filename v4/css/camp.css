@@ -93,9 +93,10 @@
   #campTribeRail .rail-item{width:calc(33% - 4px)}
 }
 
-#campOverlay #campClose{
-  position:sticky;bottom:0;z-index:3;margin-top:14px;
-  box-shadow:0 -12px 24px rgba(16,10,5,.9),0 8px 18px #0008;
+#campOverlay .camp-return{
+  position:sticky;bottom:0;z-index:3;margin-top:14px;padding-top:1px;
+  background:#21160e;
+  box-shadow:0 -8px 18px rgba(16,10,5,.65);
 }
 #campOverlay .sheet{padding-bottom:16px}
 

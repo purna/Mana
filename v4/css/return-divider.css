@@ -1,0 +1,17 @@
+.return-divider{
+  flex:none;
+  width:min(280px,84%);
+  height:16px;
+  margin:10px auto 2px;
+  background:url('../assets/graphics/ui/return-divider.svg') center / contain no-repeat;
+  pointer-events:none;
+}
+.return-action{
+  min-width:0;
+  text-align:center;
+}
+.return-action .return-divider{
+  width:100%;
+  margin-top:0;
+  margin-bottom:5px;
+}

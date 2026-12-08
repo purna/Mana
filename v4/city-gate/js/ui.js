@@ -290,7 +290,7 @@
         '<p class="communal-outcome"><strong>' + esc(r.band.label) + '.</strong> ' + esc(engine.getBand().narrative) + '</p>' +
         ((r.newBadges.length || r.powerupsEarned.length) ? '<div class="cg-earned">' + r.newBadges.map((b) => '<span class="badge-brass">★ ' + esc(b.label) + ' of ' + esc(b.category) + '</span>').join('') +
           r.powerupsEarned.map((k) => '<span class="badge-emerald">' + cfg.powerups[k].icon + ' ' + esc(cfg.powerups[k].label) + '</span>').join('') + '</div>' : '') +
-        '<div class="action-row"><button type="button" class="btn-primary" data-cg="continue">Return to the Chronicle</button></div>';
+        '<div class="action-row"><div class="return-action"><div class="return-divider" aria-hidden="true"></div><button type="button" class="btn-primary" data-cg="continue">Return to the Chronicle</button></div></div>';
       el.querySelector('[data-cg="continue"]').onclick = () => { ui.summary = null; if (options.onContinue) options.onContinue(r); renderAll(); };
       renderMetrics(); renderSidebar();
     }

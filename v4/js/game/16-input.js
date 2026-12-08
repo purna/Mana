@@ -180,6 +180,7 @@ $('keymapList').addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (state.mode === 'map' && key !== 'Escape' && e.target.closest?.('#mapOverlay button, #mapOverlay select')) return;
+  if (state.mode === 'playing' && key === ' ' && e.target.closest?.('#hudCollapse')) return;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   // Waiting for a new binding: capture the next key and stop there.
   if (keymapListening){
