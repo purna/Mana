@@ -448,6 +448,10 @@ function showBuildBanner(){
   if (!state.buildMode){ banner.hidden = true; return; }
   banner.hidden = false;
   const kind = state.buildMode;
+  if (kind === 'repair'){
+    banner.textContent = 'Repair · select a damaged defense · Esc to cancel';
+    return;
+  }
   if (kind === 'fell'){
     banner.innerHTML = `Felling · click a standing palm · <b>+3 wood</b>, a stump remains · <b>Esc</b> to stop`;
     return;
@@ -537,6 +541,91 @@ function quarterTribeAt(x,y){
   return Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'Judah' : 'Joseph') : (dy >= 0 ? 'Reuben' : 'Dan');
 }
 
+const CAMP_DEFENSE_RANGE = {tower:5.5, sentry:5};
+let showCampProtection = false;
+
+function defenseCondition(structure){
+  return Number.isFinite(structure.integrity) ? clamp(structure.integrity, 0, 1) : 1;
+}
+
+function damagedDefenseAt(x,y){
+  return structures.find(st => CAMP_DEFENSE_RANGE[st.kind] && defenseCondition(st) < 1 && dist(st,{x,y}) < 1.15);
+}
+
+function repairCampDefense(x,y){
+  const st = damagedDefenseAt(x,y);
+  if (!st){ say('Select a damaged sentry post or watchtower.'); return; }
+  const wood = st.kind === 'tower' ? 1 : 0;
+  if (state.stone < 1 || state.wood < wood){
+    say(st.kind === 'tower' ? 'Repair needs 1 wood and 1 stone.' : 'Repair needs 1 stone.');
+    return;
+  }
+  state.wood -= wood; state.stone--;
+  delete st.integrity;
+  say(`${BUILD_LABELS[st.kind]} repaired.`);
+  playSfx('click', .18);
+  if (!structures.some(piece => CAMP_DEFENSE_RANGE[piece.kind] && defenseCondition(piece) < 1)) cancelBuild();
+  else updateHud(true);
+  saveGame();
+}
+
+function openDefendMenu(){
+  if (state.mode !== 'playing') return;
+  if (state.layoutEdit) closeLayoutEditor();
+  const cover = coverageSummary();
+  const damaged = structures.filter(st => CAMP_DEFENSE_RANGE[st.kind] && defenseCondition(st) < 1).length;
+  $('defendSummary').textContent = `Protection covers ${cover.covered.length} of 4 approaches. ` +
+    (cover.weak[0] === 'none' ? 'All approaches covered.' : `Open approaches: ${cover.weak.join(', ')}.`) +
+    ` In store: ${state.wood} wood, ${state.stone} stone.`;
+  const tools = $('defendTools');
+  for (const [kind,id] of [['tower','defendTowerNote'],['sentry','defendSentryNote']]){
+    const stored = state.defenseStore[kind] || 0;
+    const button = tools.querySelector(`[data-defense-tool="${kind}"]`);
+    button.querySelector('b').textContent = `${stored ? 'Set out' : 'Place'} ${BUILD_LABELS[kind].toLowerCase()}`;
+    button.disabled = !canAfford(kind);
+    $(id).textContent = stored ? `${stored} in storage · free to place`
+      : `${costLabel(kind)}${button.disabled ? ' · gather more materials' : ''}`;
+  }
+  tools.querySelector('[data-defense-tool="repair"]').disabled = !damaged;
+  $('defendRepairNote').textContent = damaged
+    ? `${damaged} damaged · post: 1 stone · tower: 1 wood and 1 stone`
+    : 'No damaged defenses';
+  const protection = tools.querySelector('[data-defense-tool="protection"]');
+  protection.setAttribute('aria-pressed', String(showCampProtection));
+  protection.querySelector('b').textContent = showCampProtection ? 'Hide protection' : 'Show protection';
+  state.mode = 'defend';
+  $('defendOverlay').classList.add('open');
+  updateStageMenu();
+}
+
+function closeDefendMenu(){
+  $('defendOverlay').classList.remove('open');
+  if (state.mode === 'defend') state.mode = 'playing';
+  updateStageMenu();
+}
+
+function selectDefenseTool(tool){
+  if (state.mode !== 'defend') return;
+  closeDefendMenu();
+  if (tool === 'watch'){ openSetWatch(); return; }
+  if (tool === 'protection'){
+    showCampProtection = !showCampProtection;
+    if (showCampProtection) say('Protection ranges: blue for watchtowers, gold for sentry posts, orange for damaged defenses.');
+    else if (state.clickMode === 'pan' && !state.buildMode) state.clickMode = 'walk';
+  }
+  if (tool === 'repair'){
+    state.buildMode = 'repair';
+    state.clickMode = 'build';
+    showBuildBanner();
+  }
+  if (tool === 'tower' || tool === 'sentry') startBuild(tool);
+  if (tool !== 'protection' || showCampProtection){
+    camX = CAMP.x-state.player.x; camY = CAMP.y-state.player.y;
+    if (state.clickMode === 'walk') state.clickMode = 'pan';
+  }
+  updateStageMenu();
+}
+
 function startBuild(kind){
   if (state.layoutEdit) closeLayoutEditor();
   if (!BUILD_COSTS[kind]) return;
@@ -566,6 +655,7 @@ function cancelBuild(){
 function placeStructure(x,y){
   const kind = state.buildMode;
   if (!kind) return false;
+  if (kind === 'repair'){ repairCampDefense(x,y); return true; }
   if (kind === 'fell'){
     const i = Math.floor(x), j = Math.floor(y);
     if (!inMap(i,j) || !palm[i][j] || felled.has(i+","+j)){ say('Click a standing palm to fell it.'); return true; }
@@ -602,6 +692,7 @@ function placeStructure(x,y){
   if (!canAfford(kind) && !(state.defenseStore[kind]||0)) cancelBuild();
   else { showBuildBanner(); updateHud(true); }
   updateCampUI();
+  if (CAMP_DEFENSE_RANGE[kind]) saveGame();
   return true;
 }
 
@@ -732,7 +823,7 @@ function redoLayoutMove(){
 }
 
 function snapshotStructures(){
-  return structures.map(s => ({ kind:s.kind, x:s.x, y:s.y, s:s.s }));
+  return structures.map(s => ({ kind:s.kind, x:s.x, y:s.y, s:s.s, integrity:s.integrity }));
 }
 
 function saveBlueprint(slot){

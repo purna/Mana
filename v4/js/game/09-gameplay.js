@@ -599,10 +599,10 @@ function updateRaiders(dt){
   for (let i = raiders.length - 1; i >= 0; i--){
     const r = raiders[i];
     for (const t of towers){
-      if (Math.hypot(t.x-r.x, t.y-r.y) < 5.5) r.hp -= 30*dt;
+      if (Math.hypot(t.x-r.x, t.y-r.y) < CAMP_DEFENSE_RANGE.tower) r.hp -= 30*defenseCondition(t)*dt;
     }
     for (const s of sentries){
-      if (Math.hypot(s.x-r.x, s.y-r.y) < 5.0) r.hp -= 12*dt;
+      if (Math.hypot(s.x-r.x, s.y-r.y) < CAMP_DEFENSE_RANGE.sentry) r.hp -= 12*defenseCondition(s)*dt;
     }
     if (r.hp <= 0){
       state.manna += r.loot;

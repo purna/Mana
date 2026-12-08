@@ -1,5 +1,7 @@
 # MANNA — Changelog
 
+- The world view has an explicit drag-pan tool. Defend opens a camp menu for placement, repairs, protection ranges and troop assignments. Damage to deployed defenses carries back from tactical raids.
+
 - The daily muster can fill individual shortfalls from idle crews and updates its recommendations as the player assigns work.
 
 - City Gate places Deliver Judgement and Adjourn the Court beside Return to the Camp, with shared dividers and readable button hover states. The active footer stage keeps its gold background on hover.

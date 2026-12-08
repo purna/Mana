@@ -307,3 +307,12 @@
 .event-choices button.calm{border-color:#7fc4e888;color:#bfe8ff}
 .event-note{font-size:11px;color:#cbb894;margin:8px 0 0}
 
+
+#viewPanel #btnPan[aria-pressed="true"]{background:#73501e;color:#fff4d2;border-color:#f2cc6b}
+#c.pan-mode{cursor:grab}
+#c.pan-mode:active{cursor:grabbing}
+.defend-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;text-align:left}
+.defend-tools button{display:grid;gap:4px;text-align:left;padding:9px 12px}
+.defend-tools b{font-family:Cinzel,serif;color:#f2cc6b}
+.defend-tools span,#defendSummary{color:#e8dcc4;line-height:1.4}
+.defend-tools button[aria-pressed="true"]{border-color:#f2cc6b;background:#553c1c}

@@ -226,6 +226,11 @@ $('raidSpecials').addEventListener('click', e => {
   const btn = e.target.closest('button[data-raid-action]');
   if (btn && !btn.disabled) resolveRaidDefense(btn.dataset.raidAction);
 });
+$('defendClose').addEventListener('click', closeDefendMenu);
+$('defendTools').addEventListener('click', e => {
+  const button = e.target.closest('button[data-defense-tool]');
+  if (button && !button.disabled) selectDefenseTool(button.dataset.defenseTool);
+});
 $('raidRetreat').addEventListener('click', closeRaidDefense);
 $('battleActions').addEventListener('click', e => {
   const btn = e.target.closest('button[data-battle-action]');

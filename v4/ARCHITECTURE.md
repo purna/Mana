@@ -2,6 +2,8 @@
 
 ## Runtime
 
+The Defend panel drives the field placement, repair and coverage tools. Monthly raids exchange each defense’s condition with the tactical board, using its index in the frozen camp layout to return damage to the original structure.
+
 A Vite + Three.js browser game. The source lives in `js/` and is bundled by Vite. Root `index.html` is the development entry; `npm run build` writes `dist/`.
 
 The shipped game also runs directly from the inline script in `index.html` (self-contained, no module build): it loads `js/iso-core.js` for save/share validation and `plugins/three.min.js` for the world engine.

@@ -254,10 +254,12 @@ function campaignBattleField(){
   const lay = [];
   const cs = CAMP;
   lay.push({ t:'palace', x:cs.x, y:cs.y });
-  (structures || []).forEach(st => {
+  (structures || []).forEach((st, defenseIndex) => {
     if (st.kind === 'tent') lay.push({ t:'tent', x:Math.round(st.x), y:Math.round(st.y), lv:1 });
-    else if (st.kind === 'sentry') lay.push({ t:'wall', x:Math.round(st.x), y:Math.round(st.y) });
-    else if (st.kind === 'tower') lay.push({ t:'tower', x:Math.round(st.x), y:Math.round(st.y), lv:1 });
+    else if (CAMP_DEFENSE_RANGE[st.kind]) lay.push({
+      t:st.kind === 'sentry' ? 'wall' : 'tower', x:Math.round(st.x), y:Math.round(st.y),
+      defenseIndex, integrity:defenseCondition(st)
+    });
   });
   // The nation's grain and flocks: four stores around the centre.
   const mannaStore = Math.max(30, Math.round(state.manna));
@@ -325,9 +327,24 @@ function launchSiegeRaid(){
   });
 }
 
+function applyRaidDefenseDamage(results){
+  const ruined = new Set();
+  for (const result of results || []){
+    const st = structures[result.index];
+    if (!st || !CAMP_DEFENSE_RANGE[st.kind] || !Number.isFinite(result.integrity)) continue;
+    if (result.integrity <= 0) ruined.add(result.index);
+    else st.integrity = clamp(result.integrity, 0, 1);
+  }
+  if (ruined.size){
+    structures = structures.filter((st,index) => !ruined.has(index));
+    markRebuild();
+  }
+}
+
 /* Resolve what the raiders actually stole from the campaign stores. */
 function applyRaidResult(res, field){
   if (!res){ say('The raid was cut short by other matters.'); recordRaid({ label:'raid', success:false, stolen:0, flocks:0 }); state.pendingSiegeRaid = true; return; }
+  applyRaidDefenseDamage(res.defenses);
   const won = !!res.win;
   const mannaStolen = Math.min(state.manna, Math.round(state.manna * Math.min(1, Math.max(0, (100-res.savedPct)/100))));
   const flocksStolen = Math.round(totalLivestock() * Math.min(1, (res.savedPct==null ? 0 : (100-res.savedPct)/100)));

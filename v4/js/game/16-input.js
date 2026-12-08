@@ -18,6 +18,7 @@ function stageLeaveMode(){
   switch (state.mode){
     case 'roles':    confirmDailyRoles(); return true;
     case 'camp':     closeCamp(); return true;
+    case 'defend':   closeDefendMenu(); return true;
     case 'map':      closeMap(); return true;
     case 'gate':     closeGateCourt(); return true;
     case 'report':   closeReport(); return true;
@@ -48,9 +49,7 @@ function setStage(stage){
     if (raiders.length){
       openRaidDefense(raiders[0]);
     } else {
-      /* The camp is quiet, but the watch itself is always the Defend work:
-         choose tribe by tribe who stands ready against the raiders. */
-      openSetWatch();
+      openDefendMenu();
     }
   }
   updateStageMenu();
@@ -63,11 +62,15 @@ function currentStage(){
   if (raiders.length) return 'raid';
   if (state.foeCamp && dist(state.player, state.foeCamp) < 10) return 'battle';
   if (state.mode === 'camp') return 'camp';
+  if (state.mode === 'defend') return 'raid';
   if (state.mode === 'gate') return 'judge';
   return 'walk';
 }
 
 function updateStageMenu(){
+  const panning = state.clickMode === 'pan';
+  $('btnPan').setAttribute('aria-pressed', String(panning));
+  cv.classList.toggle('pan-mode', panning);
   const menu = $('stageMenu');
   if (!menu) return;
   const battleBtn = $('stageBattle'), raidBtn = $('stageRaid');
@@ -85,6 +88,16 @@ function act(name){
   else if (name === 'rotR') rotateView(1);
   else if (name === 'zoomIn') zoomView(1.2);
   else if (name === 'zoomOut') zoomView(1/1.2);
+  else if (name === 'pan' && state.mode === 'playing'){
+    if (state.clickMode === 'pan'){
+      state.clickMode = state.buildMode ? 'build' : 'walk';
+    } else {
+      state.clickMode = 'pan';
+      state.player.tx = null; state.player.ty = null; state.player.moving = false;
+      say('Pan mode: drag the map to look around. Select Pan again or press Esc to leave.');
+    }
+    updateStageMenu();
+  }
 }
 
 $('stageMenu').addEventListener('click', e => {
@@ -167,6 +180,7 @@ $('keymapList').addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (state.mode === 'map' && key !== 'Escape' && e.target.closest?.('#mapOverlay button, #mapOverlay select, #mapLegend')) return;
+  if (key !== 'Escape' && e.target.closest?.('#defendOverlay button, #btnPan')) return;
   if (state.mode === 'playing' && key === ' ' && e.target.closest?.('#hudCollapse')) return;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   // Waiting for a new binding: capture the next key and stop there.
@@ -182,6 +196,8 @@ document.addEventListener('keydown', e => {
     // just the popup, and the underlying panel keeps its state.
     if ($('musterOverlay')?.classList.contains('open')){ closeMusterModal(); return; }
     if (state.mode === 'raid'){ closeRaidDefense(); return; }
+    if (state.mode === 'defend'){ closeDefendMenu(); return; }
+    if (state.mode === 'playing' && state.clickMode === 'pan'){ act('pan'); return; }
     if (state.mode === 'battle'){ closeBattle(); return; }
     if (state.mode === 'report'){ closeReport(); openGateCourt(); return; }
     if (state.mode === 'gate'){ closeGateCourt(); return; }
@@ -248,15 +264,15 @@ function panView(dx,dy){
 }
 
 cv.addEventListener('pointerdown', e => {
-  if (state.mode !== 'playing') return;
-  dragStart = { x:e.clientX, y:e.clientY }; dragMoved = false; dragLast = { x:e.clientX, y:e.clientY };
+  if (state.mode !== 'playing' || dragStart || e.button !== 0) return;
+  dragStart = { x:e.clientX, y:e.clientY, pointerId:e.pointerId }; dragMoved = false; dragLast = { x:e.clientX, y:e.clientY };
   cv.setPointerCapture?.(e.pointerId);
 });
 
 cv.addEventListener('pointermove', e => {
   const r = cv.getBoundingClientRect();
   state.mouseWorld = screenToWorld(e.clientX - r.left, e.clientY - r.top);
-  if (state.mode !== 'playing' || !dragStart) return;
+  if (state.mode !== 'playing' || dragStart?.pointerId !== e.pointerId) return;
   if (!dragMoved && Math.hypot(e.clientX-dragStart.x, e.clientY-dragStart.y) > 6) dragMoved = true;
   if (dragMoved){
     panView(e.clientX - dragLast.x, e.clientY - dragLast.y);
@@ -265,10 +281,10 @@ cv.addEventListener('pointermove', e => {
 });
 
 function endPointer(e){
-  if (state.mode !== 'playing' || !dragStart) { dragStart = null; return; }
+  if (dragStart?.pointerId !== e.pointerId) return;
   const wasDrag = dragMoved;
   dragStart = null; dragMoved = false; dragLast = null;
-  if (wasDrag) return;
+  if (state.mode !== 'playing' || wasDrag || state.clickMode === 'pan') return;
   const r = cv.getBoundingClientRect();
   const w = screenToWorld(e.clientX - r.left, e.clientY - r.top);
   const x = clamp(w.x, 1, N-2);
@@ -305,7 +321,10 @@ function endPointer(e){
 }
 
 cv.addEventListener('pointerup', endPointer);
-cv.addEventListener('pointercancel', () => { dragStart = null; dragMoved = false; dragLast = null; });
+cv.addEventListener('pointercancel', e => {
+  if (dragStart?.pointerId !== e.pointerId) return;
+  dragStart = null; dragMoved = false; dragLast = null;
+});
 cv.addEventListener('wheel', e => {
   if (state.mode !== 'playing') return;
   e.preventDefault();

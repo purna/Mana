@@ -804,7 +804,7 @@ S3.add(COV3);
 const covPool = new Map();
 function updateGhost(){
   const editing = !!state.layoutEdit, building = !!state.buildMode;
-  COV3.visible = !!(building || editing || state.raidDefense);
+  COV3.visible = !!(showCampProtection || building || editing || state.raidDefense);
   // coverage discs
   const want = new Set();
   if (COV3.visible){
@@ -813,14 +813,17 @@ function updateGhost(){
       want.add(st);
       let disc = covPool.get(st);
       if (!disc){
-        disc = new THREE.Mesh(new THREE.CircleGeometry(st.kind === 'tower' ? 5.5 : 5.0, 36), new THREE.MeshBasicMaterial({ color: st.kind === 'tower' ? 0x7fc4e8 : 0xe8b84a, transparent:true, opacity:.1, side:THREE.DoubleSide, depthWrite:false }));
+        disc = new THREE.Mesh(new THREE.CircleGeometry(CAMP_DEFENSE_RANGE[st.kind], 36), new THREE.MeshBasicMaterial({ color: st.kind === 'tower' ? 0x7fc4e8 : 0xe8b84a, transparent:true, opacity:.1, side:THREE.DoubleSide, depthWrite:false }));
+        disc.rotation.x = -Math.PI/2;
         COV3.add(disc);
         covPool.set(st, disc);
       }
-      disc.position.set(WT(st.x), gyAt(st.x,st.y)+.02, WT(st.y));
+      disc.material.opacity = showCampProtection ? .26 : .12;
+      disc.material.color.set(defenseCondition(st) < 1 ? 0xe07859 : st.kind === 'tower' ? 0x7fc4e8 : 0xe8b84a);
+      disc.position.set(WT(st.x), gyAt(st.x,st.y)+.06, WT(st.y));
     }
   }
-  for (const [st, disc] of covPool) if (!want.has(st)){ COV3.remove(disc); covPool.delete(st); }
+  for (const [st, disc] of covPool) if (!want.has(st)){ COV3.remove(disc); disc.geometry.dispose(); disc.material.dispose(); covPool.delete(st); }
   // layout editor rings
   if (editing && state.layoutEdit.selected != null){
     const st = structures[state.layoutEdit.selected];
@@ -849,6 +852,10 @@ function updateGhost(){
       gx = Math.floor(x); gz = Math.floor(y);   // snap to the palm's tile
     } else if (state.buildMode === 'rock'){
       invalid = !rockAt(x,y);
+    } else if (state.buildMode === 'repair'){
+      const defense = damagedDefenseAt(x,y);
+      invalid = !defense;
+      if (defense){ gx = defense.x; gz = defense.y; }
     } else {
       invalid = blocked(x,y) || Math.hypot(x-CAMP.x,y-CAMP.y) > CAMP_RADIUS;
     }
@@ -1233,6 +1240,17 @@ function draw(dt = 0){
   drawTutorialHint(tNow);
   drawFlights();
   drawLabels();
+  if ((showCampProtection || state.buildMode === 'repair') && state.mode === 'playing'){
+    g.save();
+    g.font = 'bold 11px Georgia, serif'; g.textAlign = 'center';
+    for (const st of structures){
+      if (!CAMP_DEFENSE_RANGE[st.kind] || defenseCondition(st) >= 1) continue;
+      const p = W2S(st.x,st.y);
+      g.fillStyle = '#29180e'; g.fillRect(p.x-18,p.y-21,36,15);
+      g.fillStyle = '#ffc5a3'; g.fillText(`${Math.round(defenseCondition(st)*100)}%`,p.x,p.y-10);
+    }
+    g.restore();
+  }
   drawPops();
   drawParticles();
   if (state.mode === 'menu' || state.mode === 'station' || state.mode === 'market' || state.mode === 'map' || state.mode === 'paused' || state.mode === 'about' || state.mode === 'credits' || state.mode === 'camp' || state.mode === 'report' || state.mode === 'event' || state.mode === 'raid' || state.mode === 'end'){

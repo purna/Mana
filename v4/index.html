@@ -115,13 +115,14 @@
     <button class="stage-btn" id="stageCamp" data-stage="camp" title="Manage the camp — build and set the watch (C)"><b>Camp</b></button>
     <button class="stage-btn" id="stageJudge" data-stage="judge" title="Judge the people at the gate (J)"><b>Judge</b></button>
     <button class="stage-btn" id="stageBattle" data-stage="battle" title="Attack — open the map to find foe camps"><b>Attack</b></button>
-    <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend — set the watch and choose who repels the raiders"><b>Defend</b></button>
+    <button class="stage-btn" id="stageRaid" data-stage="raid" title="Defend — place and repair defenses, view protection and set the watch"><b>Defend</b></button>
   </div>
   <div id="viewPanel" class="view-panel" role="toolbar" aria-label="View controls">
     <button id="btnRotL" data-act="rotL" title="Turn the view left (Q)" aria-label="Turn view left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5a6.5 6.5 0 1 1-1.4 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4.4l.4 4.6 4.4-.9z" fill="currentColor"/></svg></button>
     <button id="btnZoomIn" data-act="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
     <button id="btnZoomOut" data-act="zoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
     <button id="btnRotR" data-act="rotR" title="Turn the view right (X)" aria-label="Turn view right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 8.5a6.5 6.5 0 1 0 1.4 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19 4.4l-.4 4.6-4.4-.9z" fill="currentColor"/></svg></button>
+    <button id="btnPan" data-act="pan" title="Pan the map" aria-label="Pan the map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 
   <div id="appVersion" class="app-version"></div>
@@ -205,6 +206,23 @@
 </div>
 
 <!-- Raid defense -->
+<div class="overlay" id="defendOverlay">
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="defendTitle">
+    <div class="kicker">The camp of Israel</div>
+    <h2 id="defendTitle">Camp defenses</h2>
+    <p id="defendSummary"></p>
+    <div class="defend-tools" id="defendTools">
+      <button type="button" data-defense-tool="tower"><b>Place watchtower</b><span id="defendTowerNote"></span></button>
+      <button type="button" data-defense-tool="sentry"><b>Place sentry post</b><span id="defendSentryNote"></span></button>
+      <button type="button" data-defense-tool="repair"><b>Repair defenses</b><span id="defendRepairNote"></span></button>
+      <button type="button" data-defense-tool="protection" aria-pressed="false"><b>Show protection</b><span>See the reach of each defense on the map.</span></button>
+      <button type="button" data-defense-tool="watch"><b>Set the watch</b><span>Choose who stands ready from each tribe.</span></button>
+    </div>
+    <div class="return-divider" aria-hidden="true"></div>
+    <button type="button" class="ghost" id="defendClose">Return to the camp</button>
+  </div>
+</div>
+
 <div class="overlay" id="raidOverlay">
   <div class="sheet wide raid-sheet">
     <div class="kicker">Night raid</div>

@@ -149,6 +149,7 @@ function resetState(){
   state.weekly = window.MannaWeekly ? MannaWeekly.createWeeklyState() : null;
   state.worldSeed = state.sharedJourney?.seed || DEFAULT_WORLD_SEED;
   beginMonthTracking(); beginYearTracking();
+  showCampProtection = false;
   state.raidSpawned = false; state.buildMode = null; state.clickMode = 'walk'; state.mouseWorld = null;
   state.score = 0; state.speed = 1; state.keys = {}; state.log = [];
   state.explored = new Set(); state.exploreTimer = 0;

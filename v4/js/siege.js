@@ -516,6 +516,9 @@
       menPerSquad, seconds: Math.round(s.t)
     };
     if (s.mode === 'defend') {
+      result.defenses = s.bl.filter(b => Number.isInteger(b.defenseIndex)).map(b => ({
+        index:b.defenseIndex, integrity:b.dead ? 0 : Math.max(0, Math.min(1, b.hp/b.max))
+      }));
       result.blurb = (win ? 'Raid repelled — ' : 'The raid breaks through — ') +
         savedPct + '% of grain and flocks secured' +
         (s.contact != null && s.warn != null ? ' · warned ' + Math.max(0, Math.round(s.contact - s.warn)) + 's before contact' : '') +
@@ -1507,6 +1510,10 @@
       const nb = mkb(b.t, x, y, b.lv || 1, b.lootMax || b.loot || 0);
       if (b.loot != null) nb.loot = b.loot;
       if (b.stone) { nb.stone = 1; }
+      if (Number.isInteger(b.defenseIndex)){
+        nb.defenseIndex = b.defenseIndex;
+        nb.hp = Math.max(1, nb.max * b.integrity);
+      }
       out.push(nb);
     };
     layout.forEach(take);
