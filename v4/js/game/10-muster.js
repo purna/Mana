@@ -195,7 +195,7 @@ function renderRoleMuster(){
       `</div>`;
     $('roleHint').textContent = musterCopyFrom
       ? `Tap Paste on a tribe to stamp ${musterCopyFrom}'s plan onto it, or paste onto all idle tribes at once.`
-      : `Select a tribe to edit its crew assignments.`;
+      : `Select a tribe to edit its crew assignments. Red numbers count cases for the elders.`;
   } else {
     const t = TRIBES.find(tr => tr.name === view);
     if (!t){ musterView = 'overview'; return renderRoleMuster(); }
@@ -232,6 +232,7 @@ function renderRoleMuster(){
     }).join('');
     const materials = tribeMaterialPlan(t.name);
     const owned = row.familyMaterials || {};
+    const cases = caseOffenders.filter(o => o.tribe === t.name);
     const projects = row.familyProjects || {};
     const contributionControls = BUILD_MATERIALS.map(kind => {
       const options = Array.from({length:materials.gathered[kind]+1},(_,i) =>
@@ -250,18 +251,17 @@ function renderRoleMuster(){
         `<span class="tribe-unrest" style="--uc:${unrestColor(unrest)}">Unrest ${unrest}%</span>` +
         `${actions}` +
       `</div>` +
+      (cases.length ? `<button type="button" data-review-tribe-cases aria-controls="musterTribeCases">Review ${cases.length} case${cases.length === 1 ? '' : 's'} before the elders</button>` : '') +
       `<div class="tribe-deploy">` +
         `<span class="deploy-label">Crews deployed <b>${used}/${cap}</b></span>` +
         `<input class="deploy-slider" type="range" min="0" max="${cap}" step="1" value="${used}" data-deploy-tribe="${t.name}" aria-label="Crews deployed by ${t.name}" ${musterCopyFrom ? 'disabled' : ''}>` +
         `<span class="deploy-pct">${Math.round(used/cap*100)}%</span>` +
       `</div>` +
       `<div class="tribe-cells">${cells}</div>` +
-      (() => {
-        const mine = caseOffenders.filter(o => o.tribe === t.name);
-        if (!mine.length) return '';
-        return `<div class="tribe-cases"><div class="raid-label">Before the elders · ${mine.length} case${mine.length > 1 ? 's' : ''}</div>` +
-          mine.map(o => trialEventHTML(o)).join('') + `</div>`;
-      })() + household;
+      (cases.length ? `<section class="tribe-cases" id="musterTribeCases" tabindex="-1" aria-labelledby="musterCasesTitle">
+        <h3 class="raid-label" id="musterCasesTitle">Before the elders</h3>
+        <p>Choose a response for each person. Crew assignments above do not resolve these cases.</p>
+        ${cases.map(o => trialEventHTML(o)).join('')}</section>` : '') + household;
     $('roleHint').textContent = idle > 0
       ? `${idle} crews stand idle. Idle tribes grow resentful; camp crews calm unrest and watch crews improve raid defense.`
       : 'All crews are assigned. Hard labour without camp or watch crews slowly breeds resentment.';
@@ -269,7 +269,7 @@ function renderRoleMuster(){
 }
 
 
-function openDailyRoles(force = false){
+function openDailyRoles(force = false, tribe = null){
   if (state.trial) return;
   if (!force && state.roleDay === state.day) return;
   if (state.roleDay !== state.day) state.tribeRoles = emptyTribeRoles();
@@ -277,7 +277,7 @@ function openDailyRoles(force = false){
   state.rolesReturn = state.mode === 'camp' ? 'camp' : 'playing';
   state.mode = 'roles';
   state.raidDefense = null;
-  musterView = 'overview';
+  musterView = TRIBES.some(t => t.name === tribe) ? tribe : 'overview';
   $('raidOverlay').classList.remove('open');
   $('pauseOverlay').classList.remove('open');
   renderRoleMuster();
@@ -448,7 +448,7 @@ function updateCampUI(){
       const st = state.tribeStats[t.name] || { population:t.population };
       const r = byTribe[t.name];
       const unrest = Math.round(st.unrest || 0);
-      return `<button class="rail-item${t.name === campSel ? ' sel' : ''}" data-camp-tribe="${t.name}">` +
+      return `<button class="rail-item${t.name === campSel ? ' sel' : ''}" type="button" aria-pressed="${t.name === campSel}" data-camp-tribe="${t.name}">` +
         `${tribeBadge(t.name)}` +
         `<span class="rail-name"><b>${t.name}</b><i>${r.rep} represented</i>` +
           `<i class="unrest-bar" style="--uc:${unrestColor(unrest)}"><u style="width:${unrest}%"></u></i>` +
@@ -480,6 +480,10 @@ function updateCampUI(){
       return `<div class="camp-tribe-card${name === campSel ? ' sel' : ''}" id="campCard-${name}" data-camp-card="${name}">` +
         `<div class="camp-tribe-head">${tribeBadge(name, 30)}<b>${name}</b><span>${st.population.toLocaleString()} souls</span></div>` +
         `<div class="camp-tribe-line">Represented <b>${r.rep}</b> · Work <b>${roleSummaryForTribe(name)}</b></div>` +
+        `<div class="camp-tribe-actions" role="group" aria-label="Manage ${name}">` +
+          `<button type="button" data-camp-action="work" ${state.trial ? 'disabled' : ''}>Assign crews</button>` +
+          `<button type="button" data-camp-action="build">Build shelter or pen</button>` +
+        `</div>` +
         `<div class="camp-columns camp-card-cols">` +
           `<div class="camp-block"><h4>People</h4><div class="camp-trait-list">${traitsHtml}</div></div>` +
           `<div class="camp-block"><h4>Stores &amp; Health</h4><div class="camp-store-list">${storesHtml}</div></div>` +

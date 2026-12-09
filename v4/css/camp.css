@@ -349,3 +349,20 @@
 }
 #campOverlay .camp-workshop{margin-top:0}
 #campOverlay [role="tabpanel"][hidden]{display:none}
+
+#campOverlay .camp-tribe-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:10px 0;
+}
+#campOverlay .camp-tribe-actions button{
+  border:1px solid #e8b84a66;
+  background:linear-gradient(#4a351e,#2d2014);
+  color:#ffe197;
+}
+#campOverlay .camp-tribe-actions button:hover:not(:disabled){
+  border-color:#e8b84a;
+  background:linear-gradient(#5b4224,#3a2a18);
+}
+#campOverlay .camp-tribe-actions button:disabled{opacity:.55}

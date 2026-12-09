@@ -1,5 +1,19 @@
 # MANNA — Changelog
 
+- Morning Muster links red case counts to the elders’ actions and uses current cases even when an earlier monthly report exists.
+
+- Raid muster shows what provisions are missing and offers the free Moses defense directly.
+
+- Defeats show a battle report and wait for Return to camp. The battlefield HUD shows the time remaining.
+
+- Battlefield view controls use icons and share the main scene’s gold button styling.
+
+- Battle status and recent events now appear on the battlefield and stay visible when orders are hidden.
+
+- Tribe cards in Camp open crew assignments or preselect the tribe for shelter and pen construction.
+
+- Versioned classic scripts prevent stale cached handlers from leaving new controls such as the Camp tabs unresponsive.
+
 - Camp opens on Overview. Building, material gathering and blueprints have their own Build and organise tab.
 
 - Monthly raids open straight into tactical defense with the standing watch, 3D unit cards and marked deployment tiles. Sentry posts spot raiders, watchtowers fire on them, and both stay in place between weeks.

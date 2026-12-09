@@ -2,6 +2,8 @@
 
 ## Runtime
 
+The build uses a content revision for classic script URLs and the service worker cache, keeping HTML and its event handlers in sync during updates.
+
 Camp’s Overview and Build and organise tabs share the existing camp state, actions and scroll area.
 
 The Attack map resolves Moses’ inquiry on the target card. Recommended deployment and custom muster both enter the same tactical engine. Battlefields sample the encounter’s terrain tiles and elevations. The deployment overlay uses the same tile checks as placement, and troop cards render previews from the tactical models.

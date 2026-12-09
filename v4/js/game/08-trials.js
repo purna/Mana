@@ -433,12 +433,11 @@ function wireTablist(container, datasetKey, ids, select){
   });
 }
 
-function disciplineOffender(index, action){
+function disciplineOffender(index, action, fromMuster = false){
   const c = people[index];
   if (!c) return;
-  // The muster can act before any monthly report exists — fall back to a
-  // fresh census of offenders.
-  const o = (state.lastReport ? state.lastReport.offenders : buildOffenders())
+  const reportCases = state.lastReport?.offenders;
+  const o = (fromMuster || !reportCases ? buildOffenders(Infinity) : reportCases)
     .find(x => x.index === index);
   if (!o || o.resolved) return;
   let result = '';
@@ -478,6 +477,11 @@ function disciplineOffender(index, action){
   }
   o.resolved = action;
   o.result = result;
+  if (fromMuster){
+    const reported = reportCases?.find(entry => !entry.resolved && entry.index === index &&
+      entry.name === o.name && entry.tribe === o.tribe && entry.trait === o.trait && entry.hoard === o.hoard);
+    if (reported) Object.assign(reported, { resolved:action, result });
+  }
   say(`${c.name || c.tribe} of ${c.tribe}: ${result}`);
   // The muster can judge before any monthly report exists, so only refresh
   // the report panel when there is one (the old code referenced an undefined

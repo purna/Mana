@@ -11,14 +11,22 @@ export default defineConfig({
       mkdirSync('dist/' + path.substring(0, path.lastIndexOf('/') + 1), { recursive: true });
       cpSync(path, 'dist/' + path, { recursive: true });
     }
-    // Stamp the service worker's cache name with a hash of this build, so every
-    // release manages its own cache and activation prunes the previous one.
-    // A source sw.js keeps the plain name, which still works unbuilt.
+    // Classic scripts are copied as-is. Give the page and worker one revision
+    // so a cache-first worker cannot pair a fresh page with older scripts.
+    const indexPath = 'dist/index.html';
+    const html = readFileSync(indexPath, 'utf8');
+    const classicScripts = /(<script\b[^>]*?\bsrc=")((?:\.\/)?(?:js|plugins|city-gate)\/[^"?]+\.js)(")/g;
+    const revision = createHash('sha256').update(html);
+    for (const [, , src] of html.matchAll(classicScripts)){
+      revision.update(src).update(readFileSync(`dist/${src}`));
+    }
+    const hash = revision.digest('hex').slice(0, 12);
+    writeFileSync(indexPath, html.replace(classicScripts, `$1$2?v=${hash}$3`));
+
     const swPath = 'dist/sw.js';
-    const hash = createHash('sha256').update(readFileSync('dist/index.html')).digest('hex').slice(0, 8);
     writeFileSync(swPath, readFileSync(swPath, 'utf8').replace(
-      "const CACHE = 'manna-iso-v2';",
-      `const CACHE = 'manna-iso-v2-${hash}';`,
+      /const CACHE = '[^']+';/,
+      `const CACHE = 'manna-iso-${hash}';`,
     ));
   } }],
   build: { rollupOptions: { external: id => id.startsWith('https://') } }

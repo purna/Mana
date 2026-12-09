@@ -19,8 +19,8 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
 #sgStage canvas{display:block;touch-action:none}
 #siegeOverlay #pn{position:absolute;inset:0 0 0 auto;width:var(--sg-panel);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:clamp(12px,1.5vw,22px);background:linear-gradient(160deg,#2a1b11,#150e09);border-left:1px solid #9e783d;z-index:3}
 #siegeOverlay #pn h3{margin:0 0 8px;font:700 clamp(18px,1.5vw,24px) Cinzel,Georgia,serif;color:#f2cc6b}
-#siegeOverlay button{color:#f6e9d0;background:linear-gradient(#3c2919,#23170f);border:1px solid #8d6b39;border-radius:8px;padding:7px 10px;cursor:pointer;font:600 14px 'EB Garamond',Georgia,serif}
-#siegeOverlay button:hover:not(:disabled){background:#513719;border-color:#e8b84a}
+#siegeOverlay button:not(:where(.sg-view-control)){color:#f6e9d0;background:linear-gradient(#3c2919,#23170f);border:1px solid #8d6b39;border-radius:8px;padding:7px 10px;cursor:pointer;font:600 14px 'EB Garamond',Georgia,serif}
+#siegeOverlay button:not(:where(.sg-view-control)):hover:not(:disabled){background:#513719;border-color:#e8b84a}
 #siegeOverlay button.on{background:#573b1b;border-color:#f2cc6b;color:#fff1bf}
 #siegeOverlay button.go{background:linear-gradient(#f2cc6b,#ca963a);color:#241709;border-color:#e8b84a;font-family:Cinzel,Georgia,serif}
 #siegeOverlay button.go:hover:not(:disabled){background:linear-gradient(#ffe39a,#e5b44e)}
@@ -29,17 +29,26 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
 #siegeOverlay #pn .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #siegeOverlay .bar{height:6px;background:#503820;border-radius:4px;overflow:hidden;margin:4px 0}
 #siegeOverlay .bar i{display:block;height:100%;background:#d7a84b}
-#sgStat,#sgLog{font-size:13px;white-space:pre-line;margin:6px 0;color:#d9c5a2}
-#sgLog{max-height:88px;overflow:auto;border-top:1px solid #6d5129;padding-top:7px}
+#sgHud{position:absolute;z-index:2;left:62px;right:12px;bottom:14px;max-width:500px;pointer-events:none;color:#fff1d4;text-shadow:0 1px 3px #000;font-size:14px}
+#sgStat{display:inline-block;padding:4px 9px;background:#251910eb;border:1px solid #9e783d;border-radius:6px;font-variant-numeric:tabular-nums}
+#sgLog{margin:5px 0 0;padding:5px 9px;list-style:none;background:#251910d9;border-radius:6px}
+#sgLog:empty{display:none}
+#sgLog li{line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sgLog li:nth-child(n+4){color:#dcc7a5}
+#siegeOverlay .sg-defeat{margin:8px 0 14px;padding:12px;border:1px solid #cb7357;border-radius:8px;background:#63322450;color:#ffe4d3}
+#siegeOverlay #pn .sg-defeat h3{color:#ffbb9d}
+#siegeOverlay .sg-defeat p{margin:0}
 #siegeOverlay #pn small{display:block;color:#d9c5a2;margin-top:5px}
 #siegeOverlay #bn,#siegeOverlay #toast{position:absolute;top:12px;left:12px;padding:8px 12px;border:1px solid #8d6b39;border-radius:8px;display:none;color:#fff0ce;background:#382517;z-index:5;max-width:min(460px,65vw);pointer-events:none}
 #siegeOverlay #toast{top:55px}
-#siegeOverlay #wd{position:absolute;left:12px;bottom:14px;width:46px;height:46px;border-radius:50%;background:#2d1f14;border:1px solid #8d6b39;display:grid;place-items:center;z-index:3}
-#siegeOverlay #wda{font-size:23px;line-height:1;color:#edc568}
+#siegeOverlay #wd{position:absolute;left:12px;bottom:14px;z-index:3;cursor:help}
+#siegeOverlay #wda{display:grid;place-items:center}
 #siegeOverlay #wdt{display:none}
+#siegeOverlay #pt[hidden]{display:none}
 #siegeOverlay #pt{position:absolute;right:calc(var(--sg-panel) + 12px);top:12px;z-index:4}
-#siegeOverlay #cb{position:absolute;left:12px;bottom:70px;display:flex;flex-direction:column;gap:5px;z-index:3}
-#siegeOverlay #cb button{width:36px;height:36px;border-radius:50%;font-size:14px;padding:0}
+#siegeOverlay #cb{right:auto;left:12px;bottom:64px;z-index:3}
+#siegeOverlay .sg-view-control[aria-pressed="false"]{background:linear-gradient(135deg,#ddc694,#b59560);color:#624927}
+#mt[aria-pressed="true"] .sg-muted,#mt[aria-pressed="false"] .sg-audible{display:none}
 #siegeOverlay .sg-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
 #siegeOverlay .sg-unit{display:grid;justify-items:center;gap:3px;text-align:center;padding:5px;min-height:72px}
 #siegeOverlay .sg-unit canvas{width:80px;height:48px;max-width:100%;pointer-events:none}
@@ -52,6 +61,8 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
 #siegeOverlay.panel-closed #pt{right:12px}
 @media(max-width:740px),(max-height:500px) and (orientation:portrait){
   #sgStage{inset:0 0 46%}
+  #sgHud{left:8px;right:8px;bottom:88px;font-size:12px}
+  #sgLog li:nth-child(n+4){display:none}
   #siegeOverlay #pn{inset:54% 0 0;width:auto;border-left:0;border-top:1px solid #9e783d}
   #siegeOverlay #pt{right:8px;top:8px}
   #siegeOverlay #cb{bottom:calc(46% + 8px);left:8px;flex-direction:row;flex-wrap:wrap;max-width:75vw}
@@ -64,21 +75,35 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
   const ov = document.createElement('div');
   ov.id = 'siegeOverlay';
   ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Battle');
+  const strokeIcon = path => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+  const viewIcon = id => document.querySelector(`#${id} svg`)?.outerHTML || '';
+  const control = (id,label,icon,toggle = false) =>
+    `<button type="button" class="sg-view-control" id="${id}" title="${label}" aria-label="${label}"${toggle ? ' aria-pressed="true"' : ''}>${icon}</button>`;
   ov.innerHTML = `
-<div id="sgStage"></div>
+<div id="sgStage">
+  <div id="sgHud" aria-label="Battlefield information">
+    <div id="sgStat"></div>
+    <ul id="sgLog" aria-label="Recent battle events"></ul>
+  </div>
+</div>
 <div id="pn"></div>
 <div id="toast"></div>
 <div id="bn"></div>
-<div id="wd" title="The flames lean with the arrow: fire spreads that way."><div id="wda">\u2191</div><div id="wdt">Wind</div></div>
+<div class="sg-wind" id="wd" role="img" aria-label="Wind direction" title="Wind direction"><div id="wda">${strokeIcon('<path d="M4 12h15m-6-6 6 6-6 6"/>')}</div><div id="wdt"></div></div>
 <button id="pt">Hide orders</button>
-<div id="cb">
- <button id="cn" title="Cinematic camera">Cam</button><button id="mt" title="Sound">Sound</button><button id="sv" title="Sandstorm haze">Haze</button>
- <button id="rl" title="Turn view left">\u21ba</button><button id="rr" title="Turn view right">\u21bb</button>
- <button id="zi" title="Zoom in">+</button><button id="zo" title="Zoom out">&minus;</button>
+<div class="view-panel" id="cb" role="toolbar" aria-label="Battlefield view controls">
+  ${control('cn','Cinematic camera',strokeIcon('<rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3"/>'),true)}
+  ${control('mt','Battle sound',strokeIcon('<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path class="sg-audible" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="sg-muted" d="m16 9 5 6m0-6-5 6"/>'),true)}
+  ${control('sv','Sandstorm haze',strokeIcon('<path d="M3 8h12a2 2 0 1 0-2-2m-9 6h15a2 2 0 1 1-2 2M3 16h8a2 2 0 1 1-2 2"/>'),true)}
+  ${control('rl','Turn view left',viewIcon('btnRotL'))}
+  ${control('rr','Turn view right',viewIcon('btnRotR'))}
+  ${control('zi','Zoom in',viewIcon('btnZoomIn'))}
+  ${control('zo','Zoom out',viewIcon('btnZoomOut'))}
 </div>`;
   document.body.appendChild(ov);
 })();
 let seed=11;
+const BATTLE_LIMIT = 240;
 const N=28,C=14,SQ=40,PI=Math.PI,TL=.7,D4=[[0,1],[1,0],[0,-1],[-1,0]];
 const TCOST=[0,60,110,170,240],WR=l=>5+3.5*l,FR=l=>2.5+l,LOOT={granary:150,pen:100},CAP=640,RATE=22,TENTC=[0,15,25,45],TENTR=[0,1,2,4],TENTK=[0,20,40,80],TENTN=["","Small","Medium","Large"];
 const S={wall:{n:"Wall",hp:700,cost:6,blk:1,i:"A line of sentry posts. Raiders path to gaps or hack through if the detour is long."},tower:{n:"Watchtower",blk:1,i:"Early warning: a taller tower spots raiders further out, so troops start mustering sooner. Click a tower with a taller height selected to upgrade it."},spikes:{n:"Spike trench",hp:1,cost:12,i:"Slows raiders 60% and wounds them. Best placed in gaps."},granary:{n:"Grain store",hp:500,cost:40,i:"Your grain. Raiders try to steal it."},pen:{n:"Flock pen",hp:300,cost:30,i:"Your sheep and goats. Raiders try to steal them."},gate:{n:"Gate",hp:1200,cost:0,blk:1},house:{n:"House",hp:350,cost:0,blk:1},firebreak:{n:"Firebreak",hp:1,cost:10,i:"Cleared, wet sand. Fire cannot jump across it: leave one empty tile between two structures and fill the gap with a firebreak."},tent:{n:"Tent",hp:260,cost:25,blk:1,i:"Three sizes. Bigger tents house more troops: they raise muster speed and reserve cap more. Click a tent with a bigger size selected to upgrade it. Tents burn fast and fire jumps to neighbours, so space them apart. Raiders may hack through or torch them."},palace:{n:"Palace",hp:3000,cost:0,blk:1}};
@@ -183,7 +208,7 @@ function step(dt){const s=G.sim;if(!s||s.over||!s.go||s.paused)return;s.t+=dt;s.
  if(s.mode=="attack"&&pal&&pal.dead)endBattle("The hall tent lies in ruins.");
  else if(s.mode=="defend"&&!al&&!s.waves.length)endBattle("");
  else if(s.mode=="attack"&&!al&&s.res<70)endBattle("assault-broken");
- else if(s.t>240)endBattle("time")}
+ else if(s.t>=BATTLE_LIMIT)endBattle("time")}
 /* end() supplied by the campaign adapter */
 const onB=q=>q.x<1||q.y<1||q.x>N-1||q.y>N-1;
 function edgeT(q){let best=null,bd=1e9;for(let i=0;i<N;i++)for(const[a,b]of[[i,0],[i,N-1],[0,i],[N-1,i]]){if(!reachOK(a,b))continue;const d=Math.hypot(a+.5-q.x,b+.5-q.y);if(d<bd){bd=d;best=[a,b]}}return best||[0,q.y|0]}
@@ -591,7 +616,6 @@ function renderBattleOrders(panel,s){
     : '';
   const focus = panel.contains(document.activeElement) ? document.activeElement.dataset.t || document.activeElement.dataset.a : '';
   const scroll = panel.scrollTop;
-  const log = s.log.join('\n');
   panel.innerHTML = `<div class="sg-kicker">${defending ? 'Camp defense' : 'War council'} · ${s.go ? 'Battle' : 'Deployment'}</div>
     <h3>${opts.title || NAMES[G.city]}</h3><small>${opts.subtitle || ''}</small>
     <p class="sg-instruction">${defending ? (s.go
@@ -607,7 +631,6 @@ function renderBattleOrders(panel,s){
     ${orders}
     <div class="row">${s.go ? `<button data-a="pause">${s.paused ? 'Resume' : 'Pause'}</button><button data-a="speed">Speed ×${G.spd}</button>
      ${defending ? '' : `<button data-a="fireall">Fire arrows: ${s.fireAll ? 'on' : 'off'}</button>`}${warningButton}` : defending ? warningButton : ''}</div>
-    <div id="sgStat"></div><div id="sgLog">${log}</div>
     <div class="sg-actions">${defending
       ? (s.go ? '' : '<button class="go" data-a="launch">Sound the horn</button>')
       : s.go ? '<button class="go" data-a="adv">Advance all</button>' :
@@ -624,7 +647,9 @@ function ui(){
  const p=$("pn"),s=G.sim,tb=(k,l)=>`<button data-t="${k}" class="${G.tool==k?"on":""}">${l}</button>`;
  if (s && !s.over){renderBattleOrders(p,s);return}
  if (s?.over){
-   p.innerHTML=`<h3>${opts.title||"Battle report"}</h3><p>${noEmo(s.txt||"")}</p><div class="sg-actions"><button class="go" data-a="done">Return to camp</button></div>`;
+   p.innerHTML=`<div class="sg-defeat" role="alert"><h3>Battle lost</h3><p></p></div>
+     <div class="sg-actions"><button class="go" data-a="done">Return to camp</button></div>`;
+   p.querySelector('.sg-defeat p').textContent = noEmo(s.txt || "Your forces were defeated.");
    return;
  }
  let h="";
@@ -632,7 +657,7 @@ function ui(){
   (G.tool=="tower"?`<div class="row">${[1,2,3,4].map(l=>`<button data-l="${l}" class="${G.tl==l?"on":""}">Height ${l} · $${TCOST[l]} · warns ${WR(l)} tiles</button>`).join("")}</div>`:"")+(G.tool=="tent"?`<div class="row">${[1,2,3].map(l=>`<button data-ts="${l}" class="${G.ts==l?"on":""}">${TENTN[l]} $${TENTC[l]} · +${TENTR[l]}/s</button>`).join("")}</div>`:"")+`<small>${S[G.tool]?S[G.tool].i:"Click a building or ruin to clear it."}</small>
 
   <small><b>Goal:</b> your camp is just tents, sentry posts, watch towers, grain stores and flock pens. Stop raiders stealing flocks and grain. The wind arrow (top right) shows today’s wind: fire spreads downwind, so leave a gap between tents and fill it with a firebreak, and bring water carriers. tents come in three sizes and house your troops (bigger tents = faster muster and a bigger reserve). With the tower tool: gold ring = early-warning radius, red ring = arrow range. Troops only muster once a tower spots raiders, so earlier warning means more troops at contact, and more keep arriving the longer the fight lasts.</small>`}
- const keep=$("sgStat")?[$("sgStat").textContent,$("sgLog").textContent]:["",""];p.innerHTML=h+`<div id="sgStat">${keep[0]}</div><div id="sgLog">${keep[1]}</div>`}
+ p.innerHTML=h;}
 $("pn").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,s=G.sim;
  if(d.t){G.tool=d.t;G.sel=null}
  if(d.s2&&G.sel){const q=G.sel;if(q.side=="D"){q.st=d.s2;if(d.s2=="back"){q.hx=C+.5+(Math.random()-.5)*3;q.hy=C+1.5+Math.random()*2}if(d.s2=="hold"){q.hx=q.x;q.hy=q.y}}else if(d.s2=="fire")q.fire=!q.fire;else{q.adv=d.s2=="charge";q.ot=null}}if(d.l)G.tl=+d.l;if(d.ts)G.ts=+d.ts;
@@ -658,7 +683,15 @@ const pu=e=>{const mouse=e.pointerType=="mouse",was=ptr.size;if(!mouse)ptr.delet
  if(dn&&!dn.mv&&dn.b!=1&&(mouse||was==1)&&e.type=="pointerup"&&e.target===R.domElement){const g=ground(e);if(g)act(g,dn.b==2)}
  if(mouse||!ptr.size)dn=null;pz0=0};
 addEventListener("pointerup",pu);addEventListener("pointercancel",pu);addEventListener("blur",clearPtr);document.addEventListener("visibilitychange",clearPtr);
-$("sv").onclick=()=>{G.noHaze=!G.noHaze;$("sv").className=G.noHaze?"off":""};$("cn").onclick=()=>{G.cine=!G.cine;$("cn").className=G.cine?"":"off"};$("mt").onclick=()=>{mute=!mute;ac();$("mt").textContent=mute?"Muted":"Sound"};$("pt").onclick=()=>{const hidden=$("siegeOverlay").classList.toggle("panel-closed");$("pt").textContent=hidden?"Show orders":"Hide orders";proj()};
+function syncViewToggles(){
+  $("sv").setAttribute("aria-pressed", String(!G.noHaze));
+  $("cn").setAttribute("aria-pressed", String(G.cine));
+  $("mt").setAttribute("aria-pressed", String(!mute));
+}
+$("sv").onclick=()=>{G.noHaze=!G.noHaze;syncViewToggles()};
+$("cn").onclick=()=>{G.cine=!G.cine;syncViewToggles()};
+$("mt").onclick=()=>{mute=!mute;ac();syncViewToggles()};
+$("pt").onclick=()=>{const hidden=$("siegeOverlay").classList.toggle("panel-closed");$("pt").textContent=hidden?"Show orders":"Hide orders";proj()};
 R.domElement.addEventListener("contextmenu",e=>e.preventDefault());
 let toastT=0;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";toastT=2.8}
 function whyBuild(x,y){if(!CUR)return"";if(CUR.gtype[x][y]==2)return"You can’t build on water.";if(CUR.occ[x][y])return"A tree or rock is in the way.";if(CUR.FD[x][y]>=.55)return"The ground is too steep here.";return"Can’t build there."}
@@ -688,8 +721,40 @@ const okTile=(x,y)=>{
   return Math.hypot(x-C,y-C)<=6 || s.bl.some(b=>b.hp>0&&(b.sentry||b.t==="tower")&&Math.hypot(x-b.x,y-b.y)<=4);
 };
 /* ---------- loop ---------- */
-const clk=new THREE.Clock();let acc=0,last="";
-function loop(){if(!running){raf=0;return}WIND[0]=WINDV[0]*.76*WS;WIND[1]=WINDV[1]*.76*WS;{const wx=WINDV[0],wz=WINDV[1],rx=Math.sin(yaw),rz=-Math.cos(yaw),fx=-Math.cos(yaw),fz=-Math.sin(yaw);$("wda").style.transform="rotate("+(Math.atan2(wx*rx+wz*rz,wx*fx+wz*fz)*180/PI).toFixed(0)+"deg)";const tx="Wind: "+(WS<.8?"light":WS<1.3?"moderate":"strong")+(G.sim&&G.sim.storm&&!G.sim.over?" · sandstorm (warning range cut 40%)":"");if($("wdt").textContent!=tx)$("wdt").textContent=tx}
+function updateBattleHud(sim){
+  const status = $("sgStat"), feed = $("sgLog"), reserve = $("sgReserve");
+  let summary = "";
+  if (sim?.over) summary = sim.result?.win ? "Battle won" : "Battle lost";
+  else if (sim){
+    const friendly = sim.sq.filter(q => q.hp > 0 && isAllied(q.side)).length;
+    const enemy = sim.sq.filter(q => q.hp > 0 && !isAllied(q.side)).length;
+    if (reserve){
+      const text = `Army points ${Math.floor(sim.res)} · ${friendly} squads on field`;
+      if (reserve.textContent !== text) reserve.textContent = text;
+    }
+    if (!sim.go) summary = sim.mode === "defend" ? "Deploy the watch" : "Deploy your army";
+    else {
+      summary = `${sim.paused ? "Paused" : "Battle"} ${Math.max(0, Math.ceil(BATTLE_LIMIT - sim.t))}s left · Your squads ${friendly} · ${sim.mode === "defend" ? "Raiders" : "Enemy defenders"} ${enemy}`;
+      if (sim.mode === "defend"){
+        const saved = Math.round(100 * sim.bl.reduce((total,b) => total + (b.loot || 0),0) / Math.max(1,sim.total));
+        summary += ` · Wave ${sim.wt - sim.waves.length}/${sim.wt} · Stores ${saved}%${sim.storm ? " · Sandstorm" : ""}`;
+      }
+    }
+  }
+  if (status.textContent !== summary) status.textContent = summary;
+  status.hidden = !summary;
+  const recent = sim ? sim.log.slice(0,5) : [];
+  const key = recent.join("\n");
+  if (feed.dataset.events === key) return;
+  feed.dataset.events = key;
+  feed.replaceChildren(...recent.map(text => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  }));
+}
+const clk=new THREE.Clock();let acc=0;
+function loop(){if(!running){raf=0;return}WIND[0]=WINDV[0]*.76*WS;WIND[1]=WINDV[1]*.76*WS;{const wx=WINDV[0],wz=WINDV[1],rx=Math.sin(yaw),rz=-Math.cos(yaw),fx=-Math.cos(yaw),fz=-Math.sin(yaw);$("wda").style.transform="rotate("+(Math.atan2(wx*rx+wz*rz,wx*fx+wz*fz)*180/PI).toFixed(0)+"deg)";const tx="Wind: "+(WS<.8?"light":WS<1.3?"moderate":"strong")+(G.sim&&G.sim.storm&&!G.sim.over?" · sandstorm (warning range cut 40%)":"");if($("wdt").textContent!==tx){$("wdt").textContent=tx;$("wd").title=tx;$("wd").setAttribute("aria-label",tx)}}
 const rdt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,s=G.sim;if(slowT>0){slowT-=rdt;slow+=(.3-slow)*.2}else slow+=(1-slow)*.15;const dt=rdt*slow;gt+=dt;userMoved=Math.max(0,userMoved-rdt);toastT-=rdt;if(toastT<=0&&$("toast").style.display!="none")$("toast").style.display="none";acc+=dt*G.spd;while(acc>=.025){step(.025);acc-=.025}
  cam();syncB(gt);syncQ(t);animFx(dt,gt);
  // range preview: only while placing towers
@@ -708,8 +773,8 @@ const rdt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,s=G.sim;if(slowT>0){slo
  dsp.forEach((sp,i)=>{const d=s&&s.dust[i];if(!d){sp.visible=false;return}const u=1-d.l/d.m;sp.visible=true;sp.position.set(Wc(d.x),H(Wc(d.x),Wc(d.y))+d.z,Wc(d.y));sp.scale.setScalar(.35+u*.7);sp.material.color.setHex(d.c);sp.material.opacity=.6*(1-u)});
  const rv=$("rv");if(rv&&s){rv.textContent=s.warn==null?"Troop points $"+Math.floor(s.res)+" (one squad on watch). More muster once a tower spots raiders":"Troop points $"+Math.floor(s.res)+" / "+(s.cap||CAP)+" (+"+(s.rate||RATE)+"/s)";$("rvb").style.width=(100*s.res/(s.cap||CAP))+"%"}
  const bn=$("bn");if(s&&s.paused){bn.style.display="block";bn.textContent="Paused — deploy or order troops, then Resume";bn.style.background="#3a2a1c"}else if(s&&s.alert>0){bn.style.display="block";bn.textContent="WARNING — RAIDERS SPOTTED! Troops are mustering";bn.style.background="#b8472f"}else bn.style.display="none";
- const st=s?(s.over?s.txt:(s.paused?"Paused":s.go?"Battle "+s.t.toFixed(0)+"s · raiders "+s.sq.filter(q=>q.side=="A").length+" · defenders "+s.sq.filter(q=>q.side=="D").length+(s.mode=="defend"?" · wave "+(s.wt-s.waves.length)+"/"+s.wt+(s.storm?" · 🌪 storm":"")+" · flocks & grain "+Math.round(100*s.bl.reduce((a,b)=>a+(b.loot||0),0)/Math.max(1,s.total))+"%":""):(s.mode==="defend"?"Deploy the watch, then sound the horn":"Deploy your army, then sound the trumpet"))):"Build towers for early warning, then protect your flocks and grain. Click ruins to clear them.";
- if($("sgStat")&&$("sgStat").textContent!=st)$("sgStat").textContent=st;const deploymentReserve=$("sgReserve");if(deploymentReserve&&s){const text="Army points "+Math.floor(s.res)+" · "+s.sq.filter(q=>isAllied(q.side)&&q.hp>0).length+" squads on field";if(deploymentReserve.textContent!==text)deploymentReserve.textContent=text}const l=s?s.log.join("\n"):"";if(l!=last&&$("sgLog")){$("sgLog").textContent=l;last=l}
+ updateBattleHud(s);
+
  R.render(SC,CAM);raf=requestAnimationFrame(loop)}
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* ---------- tilemap terrain (ported from the Desert Outpost v8 tile system): tile levels, smoothed hills, mesas with rounded cliffs, dunes, oasis, fine heightfield ---------- */
@@ -921,8 +986,17 @@ function endBattle(reason) {
       : reason === 'retreat' ? 'The assault is called off; the host withdraws.'
       : reason === 'time' ? 'The sun sets on the field. The assault fails.' : reason;
   }
-  s.txt = result.blurb; s.result = result; ui();
-  finish(result);   /* auto-return to camp once the field settles */
+  s.txt = result.blurb;
+  s.result = result;
+  if (win){ finish(result); return; }
+
+  const overlay = $("siegeOverlay");
+  if (overlay.classList.contains("panel-closed")) $("pt").click();
+  $("pt").hidden = true;
+  ui();
+  $("pn").scrollTop = 0;
+  $("pn").querySelector('[data-a="done"]').focus({preventScroll:true});
+  updateBattleHud(s);
 }
 
 function finish(res) {
@@ -993,9 +1067,11 @@ function open(cfg, cb) {
   G.day = opts.day || 1;
   G.lv = clampLevel(opts.level || 0);
   G.spd = 1; G.pause = false; G.sel = null; G.tool = null; G.showW = false; G.cine = true;
+  syncViewToggles();
   const ov = document.getElementById('siegeOverlay');
   ov.classList.remove('panel-closed');
   ov.classList.add('open');
+  $('pt').hidden = false;
   $('pt').textContent = 'Hide orders';
   document.body.style.overflow = 'hidden';
   yaw = yawT = PI / 4; zoom = 1; tgt.x = 0; tgt.z = 0; focus = null; userMoved = 0;
@@ -1062,7 +1138,7 @@ function open(cfg, cb) {
     if (cfg.squadType && T[cfg.squadType]) { G.tool = cfg.squadType; ui(); }
   }
   running = true;
-  proj(); ui();
+  proj(); ui(); updateBattleHud(G.sim);
   if (!raf) raf = requestAnimationFrame(loop);
 }
 

@@ -995,7 +995,7 @@ function openRaidMuster(){
     title:'Choose the defenders',
     kicker:'Defense of the camp',
     goLabel:'Stand and fight',
-    intro:'Choose how many fighting men <b>each tribe</b> sends against the raiders at the perimeter. The tribes that march share the burden — and the risk.',
+    intro:'Choose how many fighting men <b>each tribe</b> sends against the raiders at the perimeter. If supplies run short, Moses can defend the camp for free.',
     onConfirm: muster => resolveRaidDefense('muster', muster)
   });
 }

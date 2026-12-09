@@ -157,6 +157,10 @@ function confirmMuster(){
   if (total <= 0) return;
   const byTribe = {};
   for (const t of TRIBES) byTribe[t.name] = Math.max(0, musterDraft[t.name] || 0);
+  if (musterState.kind === 'defend-raid' && !musteredDefenseOption({ byTribe, total })?.affordable){
+    updateMusterSummary();
+    return;
+  }
   if (musterState.kind === 'attack') state.lastMuster = { byTribe };
   else state.watchOrder = { byTribe };   // every defence keeps the standing watch
   const cb = musterState.onConfirm;
@@ -219,6 +223,11 @@ function updateMusterSummary(){
   if (!musterState || !musterDraft) return;
   const total = musterDraftTotal(musterDraft);
   const kind = musterState.kind;
+  const moses = $('musterMoses');
+  if (moses){
+    moses.hidden = kind !== 'defend-raid';
+    if (!moses.hidden) moses.textContent = `Defend as Moses · Free · ${Math.round(mosesDefenseChance() * 100)}%`;
+  }
   const chips = [];
   chips.push(`<div><b>Committed</b>${total.toLocaleString()} fighting men</div>`);
   let goDisabled = total <= 0;
@@ -247,8 +256,17 @@ function updateMusterSummary(){
     if (opt){
       const pct = Math.round(opt.chance * 100);
       chips.push(`<div><b>The defense</b>${pct}% to hold the camp</div>`);
-      chips.push(`<div><b>Provisions</b>${opt.manna} manna · ${opt.water} water</div>`);
-      if (!opt.affordable){ goDisabled = true; goText = 'Provisions fall short'; }
+      chips.push(`<div><b>Provisions needed</b>${opt.manna} manna · ${opt.water} water</div>`);
+      chips.push(`<div><b>Camp stores</b>${state.manna} manna · ${Math.floor(state.campWater)} water</div>`);
+      if (!opt.affordable){
+        goDisabled = true;
+        goText = 'Provisions fall short';
+        const missing = [
+          opt.manna > state.manna ? `${opt.manna - state.manna} manna` : '',
+          opt.water > state.campWater ? `${Math.ceil(opt.water - state.campWater)} water` : ''
+        ].filter(Boolean).join(' and ');
+        chips.push(`<div><b>Short by ${missing}</b>Defend as Moses without using supplies.</div>`);
+      }
     }
   }
 
@@ -321,5 +339,10 @@ function musteredDefenseOption(muster){
   $('musterQuickAll')?.addEventListener('click', () => musterQuickFill('all'));
   $('musterQuickNone')?.addEventListener('click', () => musterQuickFill('none'));
   $('musterGo')?.addEventListener('click', () => { playSfx('click', 0.15); confirmMuster(); });
+  $('musterMoses')?.addEventListener('click', () => {
+    if (musterState?.kind !== 'defend-raid' || state.mode !== 'raid' || !raiders.length) return;
+    closeMusterModal();
+    resolveRaidDefense('moses');
+  });
   $('musterNo')?.addEventListener('click', () => { playSfx('click', 0.12); closeMusterModal(); });
 })();

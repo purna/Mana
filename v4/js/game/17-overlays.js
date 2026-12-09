@@ -118,20 +118,40 @@ $('campTribeRail').addEventListener('click', (e) => {
   if (tab){
     state.campTribeSel = tab.dataset.campTribe;
     updateCampUI();
+    $('campTribeRail').querySelector('[aria-pressed="true"]')?.focus({ preventScroll:true });
     playSfx('click', 0.12);
     const card = document.querySelector(`[data-camp-card="${tab.dataset.campTribe}"]`);
     if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 });
+$('campAllTribes').addEventListener('click', e => {
+  const button = e.target.closest('button[data-camp-action]');
+  const tribe = button?.closest('[data-camp-card]')?.dataset.campCard;
+  if (state.mode !== 'camp' || !button || button.disabled || !tribe) return;
+  state.campTribeSel = tribe;
+  if (button.dataset.campAction === 'work'){
+    openDailyRoles(true, tribe);
+    return;
+  }
+  $('campBuildTribe').value = tribe;
+  selectCampTab($('campBuildTab'));
+  $('campBuildTribe').focus();
+});
 $('campRoles').addEventListener('click', () => openDailyRoles(true));
 $('campDefend').addEventListener('click', () => setStage('raid'));
 $('musterDetail').addEventListener('click', (e) => {
+  if (e.target.closest('[data-review-tribe-cases]')){
+    const cases = $('musterTribeCases');
+    cases?.focus();
+    return;
+  }
   // The narrative event cards use .trial-resp; match any offender action button.
   const btn = e.target.closest('button[data-offender]');
   if (!btn) return;
-  disciplineOffender(Number(btn.dataset.offender), btn.dataset.action);
+  disciplineOffender(Number(btn.dataset.offender), btn.dataset.action, true);
   playSfx('click', 0.12);
   renderRoleMuster();
+  ($("musterTribeCases") || $("musterRail").querySelector(".sel"))?.focus();
 });
 $('rolesOverlay').addEventListener('click', e => {
   const need = e.target.closest('[data-muster-need]');
@@ -215,6 +235,26 @@ $('rolesOverlay').addEventListener('change', e => {
 $('rolesConfirm').addEventListener('click', confirmDailyRoles);
 $('mapClose').addEventListener('click', closeMap);
 $('campClose').addEventListener('click', closeCamp);
+$('campTabs').addEventListener('click', event => {
+  const tab = event.target.closest('[role="tab"]');
+  if (tab) selectCampTab(tab);
+});
+$('campTabs').addEventListener('keydown', event => {
+  const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+  const current = tabs.indexOf(event.target);
+  if (current < 0) return;
+  const next = {
+    ArrowLeft: (current + tabs.length - 1) % tabs.length,
+    ArrowRight: (current + 1) % tabs.length,
+    Home: 0,
+    End: tabs.length - 1
+  }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  selectCampTab(tabs[next]);
+  tabs[next].focus();
+});
+
 $('reportContinue').addEventListener('click', () => { closeReport(); openGateCourt(); });
 $('gateClose').addEventListener('click', closeGateCourt);
 $('tutorialNext').addEventListener('click', advanceTutorial);
@@ -264,26 +304,6 @@ document.querySelectorAll('[data-camp-gather]').forEach(button => {
     closeCamp();
   });
 });
-$('campTabs').addEventListener('click', event => {
-  const tab = event.target.closest('[role="tab"]');
-  if (tab) selectCampTab(tab);
-});
-$('campTabs').addEventListener('keydown', event => {
-  const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')];
-  const current = tabs.indexOf(event.target);
-  if (current < 0) return;
-  const next = {
-    ArrowLeft: (current + tabs.length - 1) % tabs.length,
-    ArrowRight: (current + 1) % tabs.length,
-    Home: 0,
-    End: tabs.length - 1
-  }[event.key];
-  if (next === undefined) return;
-  event.preventDefault();
-  selectCampTab(tabs[next]);
-  tabs[next].focus();
-});
-
 document.querySelectorAll('#buildButtons button').forEach(btn => {
   btn.addEventListener('click', () => startBuild(btn.dataset.build, $('campBuildTribe').value));
 });
