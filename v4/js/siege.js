@@ -88,7 +88,7 @@ function genStone(){let o=[];const put=(t,x,y,lv,hp)=>{o=o.filter(b=>b.x!=x||b.y
  for(let i=-3;i<=3;i++)[[C+i,C-3],[C-3,C+i],[C+3,C+i],[C+i,C+3]].forEach(([x,y])=>put("wall",x,y,1,1800));put("gate",C,C-3,1);{const g0=o.find(b=>b.t=="gate"&&b.x==C&&b.y==C+R);g0.oil=1;g0.oilCd=4;g0.pour=0;g0.fo=[0,1]}
  put("granary",C-2,C-1);put("granary",C+2,C+1);[[-1,1],[1,1]].forEach(([a,b])=>put("spikes",C+a,C+R+b));return o}
 const GAR=[[["spear",0,-3],["sword",0,3]],[["spear",-3,0],["sword",3,0],["archer",0,-3]],[["spear",0,-4],["spear",0,4],["sword",-4,0],["archer",4,0],["archer",-1,-1]],[["spear",0,4],["spear",-1,4],["archer",-2,-2],["sword",0,2]]];
-const G={mode:"defend",tool:"wall",tl:1,sel:null,sim:null,lv:1,spd:1,city:0,hov:null,mine:[],BUD:800,RES:400,ABUD:600,pause:true,showW:false,cine:true,day:1,ts:2,mps:SQ};
+const G={mode:"defend",tool:"wall",tl:1,sel:null,sim:null,lv:1,spd:1,city:0,hov:null,sample:null,mine:[],BUD:800,RES:400,ABUD:600,pause:true,showW:false,cine:true,day:1,ts:2,mps:SQ};
 const noCamp=()=>({dead:0,hp:0,max:1,t:"wall",x:0,y:0,lv:1,rs:0});
 G.mine=[];
 const $=id=>document.getElementById(id),live=()=>G.mine.filter(b=>!b.dead),spent=()=>G.mine.reduce((s,b)=>s+bcost(b),0),edgeI=([x,y])=>y==0?0:x==0?1:x==N-1?2:3;
@@ -189,7 +189,7 @@ function runRaid(){const bl=G.mine.map(b=>({...b,hp:b.dead?0:b.max,cd:0,loot:b.l
  const best=ring[0],e0=edgeI(best),seqs=[["sword","spear","sword","archer","spear","archer"],["sword","archer","spear","sword","sword","archer","spear","sword","archer","sword","spear"],["sword","spear","archer","sword","sword","archer","spear","sword","archer","sword","spear","archer","sword","sword","spear","archer"]],sq=seqs[G.lv].slice(),w=[];for(let i=0;i<Math.min(4,Math.floor((G.day-1)/2));i++)sq.push(["sword","archer","spear","sword"][i]);
  for(let k=0;k*3<sq.length;k++)w.push({t:k*16,e:k?[e0,(e0+2)%4,(e0+1)%4,(e0+3)%4][k%4]:e0,p:k?6+(k*7)%16:(e0==0||e0==3?best[0]:best[1]),u:sq.slice(k*3,k*3+3)});
  newSim(bl,[],"defend",Math.max(120,(opts&&opts.reserve)||0));const s=G.sim;s.waves=w;s.wt=w.length;s.weak=EDGE[e0];s.storm=opts&&opts.storm!=null?!!opts.storm:(G.lv>=1&&Math.random()<.4);if(s.storm)say("🌪 A sandstorm is blowing — tower warning range cut by 40%!");G.tool="spear";say("Raiders are coming for your flocks and grain. Towers will warn you.")}
-function setCity(i){newWind();G.city=i;useTerrain("city" + (i == 3 ? 3 : i));newSim(i==3?genStone():gen(i),GAR[i].map(([t,a,b])=>mkq("D",t,C+a+.5,C+b+.5,(opts&&opts.menPerSquad)||SQ)),"attack",(G.ABUD=[600,600,600,1300][i]));G.sim.go=false;G.tool="sword";say("Scouted "+NAMES[i]+". Deploy from the glowing border.")}
+function setCity(i){newWind();G.city=i;useTerrain(G.sample ? "field" + (seed & 1023) : "city" + (i == 3 ? 3 : i));newSim(i==3?genStone():gen(i),GAR[i].map(([t,a,b])=>mkq("D",t,C+a+.5,C+b+.5,(opts&&opts.menPerSquad)||SQ)),"attack",(G.ABUD=[600,600,600,1300][i]));G.sim.go=false;G.tool="sword";say("Scouted "+NAMES[i]+". Deploy from the glowing border.")}
 /* ---------- three.js scene (Desert Outpost style) ---------- */
 const hash=(x,z)=>(((x*73856093)^(z*19349663)^(seed*83492791))>>>0)%1000/1000,sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},W=i=>i-N/2+.5,Wc=v=>v-N/2;
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
@@ -586,16 +586,31 @@ function genTerrain(seed,key){
  const r=rng(seed*7+3),mid=N/2,hh=(x,z)=>(((x*73856093)^(z*19349663)^(seed*83492791))>>>0)%1000/1000,dc=(x,z)=>Math.hypot(x-mid,z-mid),tell=key=="city3",tc=(x,z)=>Math.max(Math.abs(x-mid),Math.abs(z-mid));
  const gtype=[],ter=[],hl=[],mesa=[],dune=[],palm=[],rock=[],bush=[],occ=[],TH=[],FD=[],TCo=[],TH0=[],tf=[];
  for(let x=0;x<N;x++){for(const a of[gtype,ter,hl,mesa,dune,palm,rock,bush,occ,TH,FD,TCo,TH0,tf])a[x]=[];for(let z=0;z<N;z++){gtype[x][z]=0;dune[x][z]=-1;palm[x][z]=false;rock[x][z]=false;bush[x][z]=false;occ[x][z]=false}}
- // oasis: a pond ringed by grass, plus a couple of grass patches
- const ang=r()*PI*2,od=12+r()*1.2,ox=Math.max(4,Math.min(N-5,Math.round(mid+Math.cos(ang)*od))),oz=Math.max(4,Math.min(N-5,Math.round(mid+Math.sin(ang)*od))),pr=1.5+r()*.5,ring=new Set();
+ let ox,oz,pr,ring,flat;
+ if(G.sample){
+  // The campaign passed the real world grid around the battle site: the same
+  // land the camp stands on (defend) or the foe's ground on the master map.
+  const S=G.sample;
+  for(let x=0;x<N;x++)for(let z=0;z<N;z++){const g=S.gtype[x][z]|0,L=S.ter[x][z]|0;gtype[x][z]=g;hl[x][z]=Math.min(2,L);mesa[x][z]=L>=3;ter[x][z]=L}
+  let cnt=0,sx=0,sz=0;for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(gtype[x][z]===2){cnt++;sx+=x;sz+=z}
+  if(cnt){ox=Math.max(4,Math.min(N-5,Math.round(sx/cnt)));oz=Math.max(4,Math.min(N-5,Math.round(sz/cnt)));pr=Math.max(1.2,Math.min(3.4,Math.sqrt(cnt/PI)))}
+  else{ox=mid;oz=mid;pr=0}
+  ring=new Set();
+  for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(gtype[x][z]===0&&Math.hypot(x-ox,z-oz)<pr+1.8){gtype[x][z]=1;ring.add(x+","+z)}
+  const FLR=G.sample.flat||0;
+  if(FLR>0)for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(Math.max(Math.abs(x-mid),Math.abs(z-mid))<=FLR){gtype[x][z]=0;hl[x][z]=0;mesa[x][z]=false;ter[x][z]=0}
+  flat=(x,z)=>(FLR>0&&Math.max(Math.abs(x-mid),Math.abs(z-mid))<=FLR+1)||(pr>0&&Math.hypot(x-ox,z-oz)<pr+1.2);
+ } else {
+ const ang=r()*PI*2,od=12+r()*1.2;ox=Math.max(4,Math.min(N-5,Math.round(mid+Math.cos(ang)*od)));oz=Math.max(4,Math.min(N-5,Math.round(mid+Math.sin(ang)*od)));pr=1.5+r()*.5;ring=new Set();
  for(let x=0;x<N;x++)for(let z=0;z<N;z++){const d=Math.hypot(x-ox,z-oz);if(d<pr)gtype[x][z]=2;else if(d<pr+1.8){gtype[x][z]=1;ring.add(x+","+z)}}
  for(let i=0;i<2;i++){const px=3+Math.floor(r()*(N-6)),pz=3+Math.floor(r()*(N-6)),rr=1.1+r()*.9;if(dc(px,pz)<11.5||Math.hypot(px-ox,pz-oz)<6)continue;for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(Math.hypot(x-px,z-pz)<rr&&!gtype[x][z])gtype[x][z]=1}
  // tile levels: gentle hills plus three mesas. The camp zone (radius 10.5) and the oasis are forced flat.
  const tp=[r()*9,r()*9,r()*9,r()*9],mes=[];for(let i=0;i<3;i++){const a=r()*PI*2,d=10.8+r()*.8;mes.push([mid+Math.cos(a)*d,mid+Math.sin(a)*d,1.6+r()*.8,r()*6])}
- const flat=(x,z)=>(tell?tc(x,z)>8:dc(x,z)<10.5)||Math.hypot(x-ox,z-oz)<pr+3.5;
+ flat=(x,z)=>(tell?tc(x,z)>8:dc(x,z)<10.5)||Math.hypot(x-ox,z-oz)<pr+3.5;
  for(let x=0;x<N;x++)for(let z=0;z<N;z++){const f=.5+.25*Math.sin(x*.21+tp[0])*Math.cos(z*.17+tp[1])+.2*Math.sin((x+z)*.13+tp[2])+.1*Math.sin(x*.4+tp[3])*Math.sin(z*.35+tp[0]);let L=f>.8?2:f>.62?1:0,ms=false;
   for(const[mx,mz,mr,ph]of mes){const d=Math.hypot(x-mx,z-mz),an=Math.atan2(z-mz,x-mx);if(d<mr*(.85+.2*Math.sin(an*3+ph)))ms=true}
   if(tell&&tc(x,z)<=8){L=tc(x,z)<=7?1:0;ms=false}else if(flat(x,z)||gtype[x][z]===2){L=0;ms=false}hl[x][z]=L;mesa[x][z]=ms;ter[x][z]=ms?Math.min(3,L+2):L}
+ }
  // decor: trees (palms ring the oasis), rocks, bushes. Only outside the flat camp zone, so they never collide with a camp or city layout.
  for(let x=0;x<N;x++)for(let z=0;z<N;z++){if(dc(x,z)<10.5||ter[x][z]>=2)continue;const g=gtype[x][z],h=hh(x,z);
   if(g!==2&&((h<.05&&g===0)||(ring.has(x+","+z)&&hh(x+71,z+13)<.4)))palm[x][z]=true;
@@ -646,7 +661,7 @@ function genTerrain(seed,key){
  const lp=[];for(let i=0;i<=N;i++){const a=i-N/2;for(let s=0;s<NS6;s++){const b0=-N/2+s/S6,b1=b0+hS;lp.push(a,H(a,b0)+.04,b0,a,H(a,b1)+.04,b1,b0,H(b0,a)+.04,a,b1,H(b1,a)+.04,a)}}
  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));const grid=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x8a6a40,transparent:true,opacity:.14}));
  const grp=new THREE.Group();grp.add(gm,grid);
- const pond=new THREE.Mesh(new THREE.CircleGeometry(pr*.98,36).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0x4aa0c0,roughness:.12,metalness:.05,transparent:true,opacity:.88,depthWrite:false}));pond.position.set(W(ox),-.03,W(oz));grp.add(pond);
+ if(pr>0){const pond=new THREE.Mesh(new THREE.CircleGeometry(pr*.98,36).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0x4aa0c0,roughness:.12,metalness:.05,transparent:true,opacity:.88,depthWrite:false}));pond.position.set(W(ox),-.03,W(oz));grp.add(pond)}
  // decor meshes (geometry shared per variant)
  const gc={},geo=(k,fn)=>gc[k]||(gc[k]=mergeBlocks(fn()));
  for(let x=0;x<N;x++)for(let z=0;z<N;z++){let m=null;const h1=hh(x+1,z+2);
@@ -657,9 +672,9 @@ function genTerrain(seed,key){
  const reach=new Uint8Array(N*N),rq=[C+C*N];reach[C+C*N]=1;
  while(rq.length){const i=rq.pop(),x=i%N,y=i/N|0;for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++){const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N||reach[a+b*N]||gtype[a][b]===2||Math.abs(ter[x][y]-ter[a][b])>=2)continue;reach[a+b*N]=1;rq.push(a+b*N)}}
  return{key,seed,ter,gtype,dune,occ,TH,FD,HG:HGn,SOFT:SOFTa,reach,group:grp,ox,oz,pr}}
-function disp(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose&&!o.material.isInstancedMesh)o.material.dispose()})}
-function useTerrain(key){let t=TERRS[key];if(t){SC.remove(t.group);disp(t.group);delete TERRS[key]}
- const sd={camp:11,city0:31,city1:47,city2:63,city3:79}[key]||5;t=TERRS[key]=genTerrain(sd+(((opts&&opts.seed)||0)&1023),key);SC.add(t.group);CUR=t;HG=t.HG;SOFT=t.SOFT;
+function useTerrain(key){if(key.indexOf('field')===0)Object.keys(TERRS).forEach(k=>{if(k.indexOf('field')===0&&k!==key){SC.remove(TERRS[k].group);delete TERRS[k]}});
+ let t=TERRS[key];if(!t){const sd={camp:11,city0:31,city1:47,city2:63,city3:79}[key]||(/field\d+/.test(key)?(seed&1023)*7+5:5);t=TERRS[key]=genTerrain(sd,key);SC.add(t.group)}
+ Object.values(TERRS).forEach(o=>o.group.visible=o===t);CUR=t;HG=t.HG;SOFT=t.SOFT;
  zone.children.forEach(q=>{const x=Math.round(q.position.x+N/2-.5),z=Math.round(q.position.z+N/2-.5);q.position.y=THc(x,z)+.07;q.visible=reachOK(x,z)})}
 
 addEventListener("resize",()=>{if(running)proj()});
@@ -782,6 +797,8 @@ function runHostRaid() {
 function open(cfg, cb) {
   opts = cfg || {}; onEnd = cb || null; ended = false;
   seed = (opts.seed || 11) | 0;
+  G.sample = (cfg.terrain && Array.isArray(cfg.terrain.ter)) ? cfg.terrain : null;
+  if (G.sample && cfg.cityZone) G.sample.flat = 8;
   // wipe any previous battlefield so entities rebuild against the new sim
   qents.forEach(e => gm.remove(e.g)); qents.clear();
   DYING.length = 0; WRK.length = 0; WSIM = null;
@@ -798,6 +815,7 @@ function open(cfg, cb) {
   if (cfg.mode === 'attack') {
     const lvl = clampLevel(cfg.level || 0);
     if (cfg.rec || cfg.outpost) {
+      useTerrain(G.sample ? 'field' + ((seed & 1023)) : 'camp');
       const bl = modeLayout(cfg);
       const ring = r => {
         for (let a = 0; a < r * 8; a++) {
@@ -838,6 +856,7 @@ function open(cfg, cb) {
       if (cfg.title) s.txt = '';
     }
   } else {
+    useTerrain(G.sample ? 'field' + ((seed & 1023)) : 'camp');
     G.mine = modeLayout(cfg);
     runHostRaid();
     if (cfg.reserve != null) G.sim.res = Math.max(cfg.reserve, 120);

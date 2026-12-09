@@ -276,7 +276,30 @@ function campaignBattleField(){
 /* Battle totals carried to the end handler of the running battle. */
 let siegeCtx = null;
 
+/* The battlefield ground is the real land: sample the world's terrain and
+   water grids around the battle site (the camp, or the foe's place on the
+   master map) so the fight is fought on the same country the host marched
+   through. 28 tiles square, centred on the site. */
+function battleTerrainAt(cx, cy){
+  if (!Number.isFinite(cx)) cx = CAMP.x;
+  if (!Number.isFinite(cy)) cy = CAMP.y;
+  const t = [], g = [];
+  for (let x=0;x<28;x++){ t.push(new Array(28)); g.push(new Array(28)); }
+  for (let x=0;x<28;x++) for (let z=0;z<28;z++){
+    const wx = Math.round(cx) + x - 14, wz = Math.round(cy) + z - 14;
+    const ok = wx>=0 && wz>=0 && wx<N && wz<N;
+    t[x][z] = ok ? ter[wx][wz] : 0;
+    g[x][z] = ok ? gtype[wx][wz] : 0;
+  }
+  return { ter: t, gtype: g };
+}
+
 function beginSiege(cfg, onEnd){
+  if (!cfg.terrain){
+    const site = cfg.site || CAMP;
+    cfg.terrain = battleTerrainAt(site.x, site.y);
+    if (cfg.cityZone) cfg.terrain.flat = 8;
+  }
   siegeCtx = { mannaStart:state.manna, flocksStart:totalLivestock(), label:cfg.title || 'battle',
     muster: cfg.muster || null };
   if (state.monthTracking) state.monthTracking.battles = (state.monthTracking.battles||0) + 1;
@@ -322,7 +345,7 @@ function launchSiegeRaid(){
         beginSiege({
           mode:'defend', title:'Raid on the camp', subtitle: title, level,
           layout: field.layout, reserve: siegeReserveForMen(muster.total, scale), menPerSquad,
-          day: (yearOfMonth()-1)*12+monthOfYear(),
+          day: (yearOfMonth()-1)*12+monthOfYear(), site: CAMP,
           seed: state.raidSeed, muster
         }, res => applyRaidResult(res, field));
       }
@@ -390,7 +413,9 @@ function tieRaiderCamp(level, mannaLost, flocksLost, won){
     manna: Math.max(0, (prior.manna||0) + (won ? 0 : mannaLost)),
     flocks: Math.max(0, (prior.flocks||0) + (won ? 0 : flocksLost)),
     level: Math.min(2, Math.max(prior.level||0, level)),
-    day: state.day
+    day: state.day,
+    x: Number.isFinite(prior.x) ? prior.x : Math.min(N-1, Math.max(0, Math.round(CAMP.x + (Math.random()<.5?-1:1)*(16+Math.random()*8)))),
+    y: Number.isFinite(prior.y) ? prior.y : Math.min(N-1, Math.max(0, Math.round(CAMP.y + (Math.random()<.5?-1:1)*(16+Math.random()*8))))
   };
   if (next.manna===0 && next.flocks===0){ state.raiderCamp = null; return; }
   state.raiderCamp = next;
@@ -419,7 +444,7 @@ function openRaiderCampRaid(){
         beginSiege({
           mode:'attack', title:'Raid on the raider camp', subtitle:'Recover what was stolen', rec:true,
           loot: camp.manna + camp.flocks, level: camp.level || 0,
-          reserve: siegeReserveForMen(muster.total, 1), menPerSquad,
+          reserve: siegeReserveForMen(muster.total, 1), menPerSquad, site: camp,
           seed: (state.raidSeed*7 + 13) >>> 0, muster
         }, res => {
           if (!res){ say('The raid broke off.'); return; }
@@ -469,6 +494,7 @@ function startSiegeAssault(foe, withStaff, muster){
   beginSiege({
     mode:'attack', title: cityName ? 'Assault on ' + cityName : 'Battle against ' + foe.name, subtitle: foe.name + ' · ' + foe.scripture,
     level, outpost:!!foe.practice, reserve: Math.max(80, Math.round(siegeReserveForMen(men, 1) * (withStaff ? 1.35 : 1))), menPerSquad,
+    site: state.foeCamp || CAMP, cityZone: !foe.practice,
     seed: state.raidSeed * 3 + 101, bless: withStaff, muster
   }, res => {
     if (!res){ say('The battle was called off.'); return; }
