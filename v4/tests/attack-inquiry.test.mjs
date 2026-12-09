@@ -68,3 +68,30 @@ test('practice camps populate the current and nearby visited stops without respa
   assert.equal(runInContext('preparePracticeRaiderCamps()', context), false);
   assert.equal(context.foeCamps.length, 3);
 });
+
+test('recommended deployment starts the tactical assault with the tribal draft', () => {
+  const foe = { id:'amalek' };
+  const camp = { id:foe.id, x:20, y:32 };
+  const draft = { Judah:125, Gad:75 };
+  const attacks = [];
+  const context = createContext({
+    camp, FOES:{ amalek:foe }, state:{ mode:'playing' },
+    totalPopulation:() => 10000,
+    musterDraftFor: (kind, target) => {
+      assert.equal(kind, 'attack');
+      assert.equal(target, foe);
+      return draft;
+    },
+    musterDraftTotal: byTribe => Object.values(byTribe).reduce((sum, men) => sum + men, 0),
+    startAttack: (...args) => attacks.push(args)
+  });
+  const source = readFileSync(new URL('../js/game/06-encounters.js', import.meta.url), 'utf8');
+  runInContext(source, context);
+  runInContext('startSiegeAssault = startAttack; deployRecommendedHost(camp);', context);
+  assert.equal(attacks.length, 1);
+  assert.equal(attacks[0][0], foe);
+  assert.equal(attacks[0][1], false);
+  assert.equal(attacks[0][2].byTribe, draft);
+  assert.equal(attacks[0][2].total, 200);
+  assert.equal(context.state.foeCamp, camp);
+});

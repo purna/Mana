@@ -13,34 +13,52 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
   if (document.getElementById('siegeOverlay')) return;
   const css = document.createElement('style');
   css.textContent = `
-#siegeOverlay{position:fixed;inset:0;z-index:80;display:none;background:#f0d7a4;color:#3a2a1c;font:14px/1.4 system-ui,sans-serif}
+#siegeOverlay{--sg-panel:clamp(290px,29vw,410px);position:fixed;inset:0;z-index:80;display:none;background:#3d291a;color:#f6e9d0;font:16px/1.3 'EB Garamond',Georgia,serif}
 #siegeOverlay.open{display:block}
-#sgStage{position:absolute;inset:0}
+#sgStage{position:absolute;inset:0 var(--sg-panel) 0 0}
 #sgStage canvas{display:block;touch-action:none}
-#siegeOverlay #pn{position:fixed;left:10px;top:10px;bottom:10px;width:300px;background:rgba(255,250,240,.93);border:1px solid #c9b083;border-radius:12px;padding:12px;overflow:auto;z-index:3}
-#siegeOverlay #pn h3{margin:0 0 8px;font-size:15px}
-#siegeOverlay #pn button,#siegeOverlay #pn select{font:inherit;font-size:12.5px;color:inherit;background:#f7ecd7;border:1px solid #c9b083;border-radius:8px;padding:5px 9px;cursor:pointer}
-#siegeOverlay #pn button.on{background:#3a2a1c;color:#f7ecd7}
-#siegeOverlay #pn button.go{background:#3f6f6a;border-color:#3f6f6a;color:#fff}
-#siegeOverlay #pn .row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-#siegeOverlay .bar{height:8px;background:#d9c7a4;border-radius:4px;overflow:hidden;margin:3px 0}
-#siegeOverlay .bar i{display:block;height:100%;background:#3a7d3a}
-#siegeOverlay #stat{font-size:12.5px;white-space:pre-line;margin:6px 0}
-#siegeOverlay #log{font-size:11.5px;color:#6a5138;max-height:120px;overflow:auto;white-space:pre-line;border-top:1px solid #c9b083;padding-top:6px;margin-top:6px}
-#siegeOverlay #pn small{display:block;color:#6a5138;margin-top:6px}
-#siegeOverlay #bn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:10px;font-weight:700;font-size:15px;display:none;color:#fff;background:#b8472f;text-align:center;z-index:4;max-width:min(520px,90vw)}
-#siegeOverlay #toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);background:#3a2a1c;color:#f7ecd7;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;display:none;z-index:4;max-width:min(520px,90vw)}
-#siegeOverlay #wd{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:58px;height:58px;border-radius:50%;background:rgba(255,250,240,.9);border:1px solid #c9b083;display:grid;place-items:center;z-index:3}
-#siegeOverlay #wda{font-size:30px;line-height:1;color:#b8472f}
-#siegeOverlay #wdt{position:absolute;bottom:-18px;font-size:10px;white-space:nowrap}
-#siegeOverlay #pt{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:4}
-#siegeOverlay #cb{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 52px);display:flex;flex-direction:column;gap:6px;z-index:3}
-#siegeOverlay #cb button{width:40px;height:40px;border-radius:50%;font-size:15px;padding:0}
-@media (max-width:700px){
-  #siegeOverlay #pn{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:44%}
-  #siegeOverlay #pn.off{display:none}
+#siegeOverlay #pn{position:absolute;inset:0 0 0 auto;width:var(--sg-panel);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:clamp(12px,1.5vw,22px);background:linear-gradient(160deg,#2a1b11,#150e09);border-left:1px solid #9e783d;z-index:3}
+#siegeOverlay #pn h3{margin:0 0 8px;font:700 clamp(18px,1.5vw,24px) Cinzel,Georgia,serif;color:#f2cc6b}
+#siegeOverlay button{color:#f6e9d0;background:linear-gradient(#3c2919,#23170f);border:1px solid #8d6b39;border-radius:8px;padding:7px 10px;cursor:pointer;font:600 14px 'EB Garamond',Georgia,serif}
+#siegeOverlay button:hover:not(:disabled){background:#513719;border-color:#e8b84a}
+#siegeOverlay button.on{background:#573b1b;border-color:#f2cc6b;color:#fff1bf}
+#siegeOverlay button.go{background:linear-gradient(#f2cc6b,#ca963a);color:#241709;border-color:#e8b84a;font-family:Cinzel,Georgia,serif}
+#siegeOverlay button.go:hover:not(:disabled){background:linear-gradient(#ffe39a,#e5b44e)}
+#siegeOverlay button:focus-visible{outline:2px solid #f2cc6b;outline-offset:2px}
+#siegeOverlay button:disabled{opacity:.58;cursor:default}
+#siegeOverlay #pn .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#siegeOverlay .bar{height:6px;background:#503820;border-radius:4px;overflow:hidden;margin:4px 0}
+#siegeOverlay .bar i{display:block;height:100%;background:#d7a84b}
+#sgStat,#sgLog{font-size:13px;white-space:pre-line;margin:6px 0;color:#d9c5a2}
+#sgLog{max-height:88px;overflow:auto;border-top:1px solid #6d5129;padding-top:7px}
+#siegeOverlay #pn small{display:block;color:#d9c5a2;margin-top:5px}
+#siegeOverlay #bn,#siegeOverlay #toast{position:absolute;top:12px;left:12px;padding:8px 12px;border:1px solid #8d6b39;border-radius:8px;display:none;color:#fff0ce;background:#382517;z-index:5;max-width:min(460px,65vw);pointer-events:none}
+#siegeOverlay #toast{top:55px}
+#siegeOverlay #wd{position:absolute;left:12px;bottom:14px;width:46px;height:46px;border-radius:50%;background:#2d1f14;border:1px solid #8d6b39;display:grid;place-items:center;z-index:3}
+#siegeOverlay #wda{font-size:23px;line-height:1;color:#edc568}
+#siegeOverlay #wdt{display:none}
+#siegeOverlay #pt{position:absolute;right:calc(var(--sg-panel) + 12px);top:12px;z-index:4}
+#siegeOverlay #cb{position:absolute;left:12px;bottom:70px;display:flex;flex-direction:column;gap:5px;z-index:3}
+#siegeOverlay #cb button{width:36px;height:36px;border-radius:50%;font-size:14px;padding:0}
+#siegeOverlay .sg-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+#siegeOverlay .sg-unit{display:grid;justify-items:center;gap:3px;text-align:center;padding:5px;min-height:72px}
+#siegeOverlay .sg-unit canvas{width:80px;height:48px;max-width:100%;pointer-events:none}
+#siegeOverlay .sg-unit span{color:#e8b84a}
+#siegeOverlay .sg-instruction{margin:8px 0;padding:8px;border-left:3px solid #e8b84a;background:#e8b84a14}
+#siegeOverlay .sg-kicker{color:#ccaa68;font:700 11px Cinzel,Georgia,serif;letter-spacing:.09em}
+#siegeOverlay .sg-actions{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:6px;padding:9px 0;background:#1d130c;border-top:1px solid #785a31}
+#siegeOverlay.panel-closed #pn{display:none}
+#siegeOverlay.panel-closed #sgStage{inset:0}
+#siegeOverlay.panel-closed #pt{right:12px}
+@media(max-width:740px),(max-height:500px) and (orientation:portrait){
+  #sgStage{inset:0 0 46%}
+  #siegeOverlay #pn{inset:54% 0 0;width:auto;border-left:0;border-top:1px solid #9e783d}
+  #siegeOverlay #pt{right:8px;top:8px}
+  #siegeOverlay #cb{bottom:calc(46% + 8px);left:8px;flex-direction:row;flex-wrap:wrap;max-width:75vw}
+  #siegeOverlay #wd{left:auto;right:8px;bottom:calc(46% + 8px)}
+  #siegeOverlay .sg-roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #siegeOverlay.panel-closed #cb,#siegeOverlay.panel-closed #wd{bottom:8px}
 }
-@media (pointer:coarse){ #siegeOverlay #pn button,#siegeOverlay #pn select{padding:9px 12px;font-size:14px} }
 `;
   document.head.appendChild(css);
   const ov = document.createElement('div');
@@ -52,7 +70,7 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
 <div id="toast"></div>
 <div id="bn"></div>
 <div id="wd" title="The flames lean with the arrow: fire spreads that way."><div id="wda">\u2191</div><div id="wdt">Wind</div></div>
-<button id="pt">Menu</button>
+<button id="pt">Hide orders</button>
 <div id="cb">
  <button id="cn" title="Cinematic camera">Cam</button><button id="mt" title="Sound">Sound</button><button id="sv" title="Sandstorm haze">Haze</button>
  <button id="rl" title="Turn view left">\u21ba</button><button id="rr" title="Turn view right">\u21bb</button>
@@ -75,7 +93,9 @@ function gen(L){let o=[mkb("palace",C,C)];const put=(t,x,y,lv)=>{o=o.filter(b=>b
  const R=[5,6,7][L],gw=[1,1,0][L],gp=[[3,-3,3,-3],[2,-4,99,99],[-2,99,99,99]][L];
  for(let i=-R;i<=R;i++)[[C+i,C-R],[C-R,C+i],[C+R,C+i],[C+i,C+R]].forEach(([x,y],s)=>{const g=gp[s];if(g!=99&&Math.abs(i-g)<=gw){if(L&&i==g)put("spikes",x,y)}else put("wall",x,y)});
  [[-R,-R],[R,-R],[-R,R],[R,R]].forEach(([a,b])=>put("tower",C+a,C+b,[1,2,3][L]));if(L>0)put("tower",C,C-R,2);if(L>1)put("tower",C-R,C,2);
- [[-2,-2],[2,2],[2,-2],[-2,2]].slice(0,L+2).forEach(([a,b])=>put("granary",C+a,C+b));put("pen",C,C-3);put("pen",C,C+3);{const cnt=[5,8,11][L],pat=[2,1,3,1,2,1,3,2,1,2,3];for(let i=0;i<cnt;i++){const a=i/cnt*PI*2+.35,x=C+Math.round(Math.cos(a)*(R+2)),y=C+Math.round(Math.sin(a)*(R+2));if(!o.some(b=>b.x==x&&b.y==y)&&okBuild(x,y))put("tent",x,y,pat[i%11])}}return o}
+ [[-2,-2],[2,2],[2,-2],[-2,2]].slice(0,L+2).forEach(([a,b])=>put("granary",C+a,C+b));put("pen",C,C-3);put("pen",C,C+3);
+ [[-3,-3],[3,3],[-3,3],[3,-3],[-3,0],[3,0]].slice(0,4+L).forEach(([dx,dy])=>put("house",C+dx,C+dy));
+ {const cnt=[5,8,11][L],pat=[2,1,3,1,2,1,3,2,1,2,3];for(let i=0;i<cnt;i++){const a=i/cnt*PI*2+.35,x=C+Math.round(Math.cos(a)*(R+2)),y=C+Math.round(Math.sin(a)*(R+2));if(!o.some(b=>b.x==x&&b.y==y)&&okBuild(x,y))put("tent",x,y,pat[i%11])}}return o}
 function genCamp(){let o=[mkb("palace",C,C)];const put=(t,x,y,lv)=>{o=o.filter(b=>b.x!=x||b.y!=y);o.push(mkb(t,x,y,lv))},R=5,gp=[3,-3,3,-3];
  for(let i=-R;i<=R;i++)[[C+i,C-R],[C-R,C+i],[C+R,C+i],[C+i,C+R]].forEach(([x,y],s)=>{if(Math.abs(i-gp[s])>1)put("wall",x,y)});
  [[-R,-R],[R,-R],[-R,R],[R,R]].forEach(([a,b])=>put("tower",C+a,C+b,1));[[-2,-2],[2,2]].forEach(([a,b])=>put("granary",C+a,C+b));put("pen",C,C-3);put("pen",C,C+3);
@@ -189,13 +209,15 @@ function runRaid(){const bl=G.mine.map(b=>({...b,hp:b.dead?0:b.max,cd:0,loot:b.l
  const best=ring[0],e0=edgeI(best),seqs=[["sword","spear","sword","archer","spear","archer"],["sword","archer","spear","sword","sword","archer","spear","sword","archer","sword","spear"],["sword","spear","archer","sword","sword","archer","spear","sword","archer","sword","spear","archer","sword","sword","spear","archer"]],sq=seqs[G.lv].slice(),w=[];for(let i=0;i<Math.min(4,Math.floor((G.day-1)/2));i++)sq.push(["sword","archer","spear","sword"][i]);
  for(let k=0;k*3<sq.length;k++)w.push({t:k*16,e:k?[e0,(e0+2)%4,(e0+1)%4,(e0+3)%4][k%4]:e0,p:k?6+(k*7)%16:(e0==0||e0==3?best[0]:best[1]),u:sq.slice(k*3,k*3+3)});
  newSim(bl,[],"defend",Math.max(120,(opts&&opts.reserve)||0));const s=G.sim;s.waves=w;s.wt=w.length;s.weak=EDGE[e0];s.storm=opts&&opts.storm!=null?!!opts.storm:(G.lv>=1&&Math.random()<.4);if(s.storm)say("🌪 A sandstorm is blowing — tower warning range cut by 40%!");G.tool="spear";say("Raiders are coming for your flocks and grain. Towers will warn you.")}
-function setCity(i){newWind();G.city=i;useTerrain(G.sample ? "field" + (seed & 1023) : "city" + (i == 3 ? 3 : i));newSim(i==3?genStone():gen(i),GAR[i].map(([t,a,b])=>mkq("D",t,C+a+.5,C+b+.5,(opts&&opts.menPerSquad)||SQ)),"attack",(G.ABUD=[600,600,600,1300][i]));G.sim.go=false;G.tool="sword";say("Scouted "+NAMES[i]+". Deploy from the glowing border.")}
+let fieldRevision = 0;
+const fieldKey = () => "field" + (seed & 1023) + "-" + fieldRevision;
+function setCity(i){newWind();G.city=i;useTerrain(G.sample ? fieldKey() : "city" + (i == 3 ? 3 : i));newSim(i==3?genStone():gen(i),GAR[i].map(([t,a,b])=>mkq("D",t,C+a+.5,C+b+.5,(opts&&opts.menPerSquad)||SQ)),"attack",(G.ABUD=[600,600,600,1300][i]));G.sim.go=false;G.tool="sword";say("Scouted "+NAMES[i]+". Deploy from the glowing border.")}
 /* ---------- three.js scene (Desert Outpost style) ---------- */
 const hash=(x,z)=>(((x*73856093)^(z*19349663)^(seed*83492791))>>>0)%1000/1000,sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},W=i=>i-N/2+.5,Wc=v=>v-N/2;
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
 document.getElementById("sgStage").appendChild(R.domElement);
-const SC=new THREE.Scene();SC.background=new THREE.Color(0xf0d7a4);const CAM=new THREE.OrthographicCamera();let yaw=PI/4,yawT=PI/4,zoom=.8;const tgt={x:0,z:0};
-function proj(){const st=document.getElementById("sgStage"),sw=(st&&st.clientWidth)||innerWidth,sh=(st&&st.clientHeight)||innerHeight;R.setSize(sw,sh);const a=sw/sh,v=9.5/zoom;Object.assign(CAM,{left:-v*a,right:v*a,top:v,bottom:-v,near:.1,far:140});CAM.updateProjectionMatrix()}
+const SC=new THREE.Scene();SC.background=new THREE.Color(0xb49a70);SC.fog=new THREE.FogExp2(0xb49a70,.012);const CAM=new THREE.OrthographicCamera();let yaw=PI/4,yawT=PI/4,zoom=.8;const tgt={x:0,z:0};
+function proj(){const st=document.getElementById("sgStage"),sw=st.clientWidth||innerWidth,sh=st.clientHeight||innerHeight;R.setSize(sw,sh);const a=sw/sh,v=Math.max(12.5,N*.75/a)/zoom;Object.assign(CAM,{left:-v*a,right:v*a,top:v,bottom:-v,near:.1,far:140});CAM.updateProjectionMatrix()}
 let shake=0,slow=1,slowT=0,gt=0,focus=null,userMoved=0;
 function focusOn(x,z,d=2.6){if(G.cine&&!userMoved)focus={x,z,until:clk.elapsedTime+d}}
 function cam(){yaw+=(yawT-yaw)*.14;if(focus&&clk.elapsedTime<focus.until&&!userMoved){tgt.x+=(focus.x-tgt.x)*.05;tgt.z+=(focus.z-tgt.z)*.05}
@@ -208,7 +230,17 @@ const hx=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255],SAND=[0xe6c98f,0xe0c086
 const bm=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false});
 const hovM=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),bm(0xffffff,.4));hovM.position.y=.05;SC.add(hovM);
 const rngF=[],rngL=[];for(let i=0;i<18;i++){const f=new THREE.Mesh(new THREE.CircleGeometry(1,48).rotateX(-PI/2),bm(0xffc23a,.16)),l=new THREE.Mesh(new THREE.RingGeometry(.975,1,64).rotateX(-PI/2),bm(0xffc23a,.9));f.position.y=l.position.y=.06;f.visible=l.visible=false;SC.add(f,l);rngF.push(f);rngL.push(l)}
-const zone=new THREE.Group(),zm=bm(0xffd23a,.5);for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(i==0||j==0||i==N-1||j==N-1){const q=new THREE.Mesh(new THREE.PlaneGeometry(.92,.92).rotateX(-PI/2),zm);q.position.set(W(i),.05,W(j));zone.add(q)}SC.add(zone);
+const zone = new THREE.Group(), zm = bm(0xffcf64,.64);
+const entryDepth = 3;
+const attackEntry = (x,y) => Math.min(x,y,N-1-x,N-1-y) < entryDepth;
+const entryGeometry = new THREE.PlaneGeometry(.84,.84,2,2).rotateX(-PI/2);
+for (let x=0;x<N;x++) for (let y=0;y<N;y++){
+  if (!attackEntry(x,y)) continue;
+  const tile = new THREE.Mesh(entryGeometry.clone(),zm);
+  tile.userData = {x,y};
+  tile.position.set(W(x),0,W(y)); zone.add(tile);
+}
+SC.add(zone);
 const selM=new THREE.Mesh(new THREE.RingGeometry(.58,.68,28).rotateX(-PI/2),bm(0xffe14a,.95));selM.position.y=.07;SC.add(selM);
 /* model helpers (bottom-aligned boxes) */
 function B(g,w,h,d,c,x,y0,z,ry=0,rx=0,rz=0,m){const o=new THREE.Mesh(gB,m||M(c));o.scale.set(w,h,d);o.position.set(x,y0+h/2,z);o.rotation.order='YXZ';o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;g.add(o);return o}
@@ -279,7 +311,7 @@ function startBlocks(b,g,dur){const rd=ruinData(b,G.mode=="attack"?"E":"D"),hb=b
  for(const k of rd.blocks){const m=CBP.find(x=>!x.userData.u);if(!m)break;m.userData.u=1;m.material=M(k.c);m.scale.set(k.sx,k.sy,k.sz);m.visible=false;
   const y0=k.y+.12+Math.random()*hb;out.push({m,b:k,dl:k.d*dur*.62+Math.random()*.08,ft:Math.sqrt(2*Math.max(.05,y0-k.y)/9)+.08,y0,lx:rr()*.35,lz:rr()*.35,r0:rr()*3,r1:rr()*3,r2:rr()*3,ld:0})}
  return out}
-function campMdl(g,b,K,st,hs,own){const WD=0x6a4628,WL=0x8a6a40,t=b.t,fc=0x2a8f86,bc=own=="E"?0xb8472f:fc;g.userData.fp=Math.random()*6;g.userData.lans=[];
+function campMdl(g,b,K,st,hs,own){const WD=0x6a4628,WL=0x8a6a40,t=b.t,fc=own=="E"?0xb8472f:0x2a8f86,bc=fc;g.userData.fp=Math.random()*6;g.userData.lans=[];
  const lamp=(x,z)=>{B(g,.02,.5,.02,WD,x,0,z);B(g,.16,.02,.02,WD,x+.07,.5,z);const lm=new THREE.Mesh(gB,LAMP);lm.scale.set(.07,.1,.07);lm.position.set(x+.14,.4,z);g.add(lm);
   const ls=new THREE.Sprite(new THREE.SpriteMaterial({map:sprTex,color:0xffc060,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.75}));ls.position.set(x+.14,.42,z);ls.scale.setScalar(.35);ls.userData.p=Math.random()*6;g.add(ls);g.userData.lans.push(ls)},
   banner=(x,z)=>{B(g,.025,1.05,.025,WD,x,0,z);const bf=new THREE.Group();bf.position.set(x,1.0,z);g.add(bf);B(bf,.36,.22,.02,bc,.18,-.22,0);B(bf,.36,.05,.025,0xe8c04a,.18,-.12,0);B(bf,.1,.1,.02,0xf5e9c8,.08,-.18,0);g.userData.fl=bf};
@@ -335,7 +367,7 @@ function stoneMdl(g,b,K,st,hs){const t=b.t,LS=0xd8cdb4,LD=0xb9ad94,LL=0xe8dec6,W
   for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])bb(sx*.32,y+.05,sz*.32,.1,.08,.1,0xc9a46c);bb(0,0,.37,.14,.22,.03,DK);bb(.2,.2,.37,.1,.08,.03,DK);if(hs>.6)bb(-.15,.22,.5,.4,.03,.2,0xb8472f,0,.25,0);
   mk();dmgFx(g,.4,.7,st,b.x*5+b.y);return}}
 function mdl(b,K,own){const g=new THREE.Group(),h=H(W(b.x),W(b.y));g.position.set(W(b.x),h,W(b.y));const hs=hash(b.x,b.y);{const fd=CUR&&inG(b.x,b.y)?CUR.FD[b.x][b.y]:0;if(fd>.03&&b.t!="spikes"&&b.t!="firebreak")B(g,.95,fd+.03,.95,0x9d8c75,0,-fd-.03,0)}
- if(b.dead){ruin(g,b,own);return g}if((own=="D"&&b.t!="pen"&&b.t!="spikes"&&b.t!="firebreak")||b.t=="tent"){campMdl(g,b,K,dstage(b),hs,own);return g}if(b.stone||b.t=="gate"||b.t=="house"){stoneMdl(g,b,K,dstage(b),hs);return g}const st=dstage(b),fc=own=="D"?0x2a8f86:0xb8472f;
+ if(b.dead){ruin(g,b,own);return g}if(b.t=="tent"||((own=="D"||opts?.rec||opts?.outpost)&&["palace","tower","wall","granary"].includes(b.t))){campMdl(g,b,K,dstage(b),hs,own);return g}if(b.stone||b.t=="gate"||b.t=="house"){stoneMdl(g,b,K,dstage(b),hs);return g}const st=dstage(b),fc=own=="D"?0x2a8f86:0xb8472f;
  const flag=(y)=>{B(g,.025,.5,.025,WOOD,0,y,0);B(g,.28,.16,.02,fc,.15,y+.32,0);B(g,.1,.1,.025,0xf5e9c8,.1,y+.35,0)};
  if(b.t=="wall"){const hh=st>1?.58:.78;B(g,.64,.1,.64,0x8a7a65,0,0,0);B(g,.44,hh,.44,0xc9a46c,0,.1,0);B(g,.52,.06,.52,0xb8996a,0,.1+hh,0);
   D4.forEach(([a,c],d)=>{if(K(b.x+a,b.y+c)){B(g,a?.78:.28,hh*.8,c?.78:.28,0xbfa066,a*.39,.1,c*.39);for(const k of[.3,.6])B(g,.12,.1,.12,0xc9a46c,a*k,.1+hh*.8,c*k)}});
@@ -375,7 +407,8 @@ const mkI=(geo,sh)=>{const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardM
 const iBody=mkI(gB,1),iHead=mkI(gS,0),iSh=mkI(gB,1),iTip=mkI(gCone,0),iShd=mkI(gC,0),IM=[iBody,iHead,iSh,iTip,iShd];let ni=0;
 const shade=(c,f)=>(Math.min(255,(c>>16&255)*f)<<16)|(Math.min(255,(c>>8&255)*f)<<8)|Math.min(255,(c&255)*f)|0;
 function put(m,x,y,z,sx,sy,sz,rx,ry,rz,c){dum.position.set(x,y,z);dum.rotation.set(rx,ry,rz);dum.scale.set(sx,sy,sz);dum.updateMatrix();m.setMatrixAt(ni,dum.matrix);m.setColorAt(ni,cl.setHex(c))}
-function sold(x,y,z,fa,type,side,sw,th,lie){if(ni>=MAXS)return;const own=side=="D",tc=shade(own?0x2a8f86:0x8a2a22,.88+.2*((ni*37)%11)/11),hc=own?0xf3ead0:0x1d1a17,c=Math.cos(fa),sn=Math.sin(fa),Z=.0001;
+const isAllied = side => side === (G.mode === "attack" ? "A" : "D");
+function sold(x,y,z,fa,type,side,sw,th,lie){if(ni>=MAXS)return;const own=isAllied(side),tc=shade(own?0x2a8f86:0x8a2a22,.88+.2*((ni*37)%11)/11),hc=own?0xf3ead0:0x1d1a17,c=Math.cos(fa),sn=Math.sin(fa),Z=.0001;
  if(lie){put(iBody,x,y+.04,z,.1,.17,.07,0,fa,PI/2,tc);put(iHead,x-c*.12,y+.05,z+sn*.12,.055,.055,.055,0,fa,0,hc);put(iSh,x+c*.1+sn*.06,y+.02,z-sn*.1+c*.06,.016,type=="archer"?.3:.5,.016,0,fa,PI/2,type=="sword"?0xe5e7eb:0x6a4628);put(iTip,x,y,z,Z,Z,Z,0,0,0,0);put(iShd,x,y,z,Z,Z,Z,0,0,0,0);ni++;return}
  put(iBody,x,y+.1,z,.1,.17,.07,0,fa,0,tc);put(iHead,x,y+.23,z,.055,.055,.055,0,fa,0,hc);
  const O=[.08,.1,.03+th],part=(m,px,py,pz,sx,sy,sz,tilt,col,swing)=>{swing=swing===undefined?sw:swing;const cs=Math.cos(swing),sS=Math.sin(swing),lx=O[0]+px,ly=O[1]+py*cs-pz*sS,lz=O[2]+py*sS+pz*cs;put(m,x+lx*c+lz*sn,y+ly,z-lx*sn+lz*c,sx,sy,sz,swing+tilt,fa,0,col)};
@@ -386,10 +419,10 @@ function sold(x,y,z,fa,type,side,sw,th,lie){if(ni>=MAXS)return;const own=side=="
  else if(type=="ladder"){part(iSh,.0,.34,0,.05,.95,.025,.25,0x8a6a40);put(iTip,x,y,z,Z,Z,Z,0,0,0,0);put(iShd,x,y,z,Z,Z,Z,0,0,0,0)}
  else{put(iSh,x,y,z,Z,Z,Z,0,0,0,0);put(iTip,x,y,z,Z,Z,Z,0,0,0,0);put(iShd,x,y,z,Z,Z,Z,0,0,0,0)}
  ni++}
-function mkSquad(q){const g=new THREE.Group(),tc=q.side=="D"?0x2a8f86:0x8a2a22,ph=Math.random()*6,perm=[...Array(36).keys()];for(let i=35;i>0;i--){const j=Math.random()*(i+1)|0;[perm[i],perm[j]]=[perm[j],perm[i]]}
+function mkSquad(q){const g=new THREE.Group(),tc=isAllied(q.side)?0x2a8f86:0x8a2a22,ph=Math.random()*6,perm=[...Array(36).keys()];for(let i=35;i>0;i--){const j=Math.random()*(i+1)|0;[perm[i],perm[j]]=[perm[j],perm[i]]}
  B(g,.025,.75,.025,WOOD,0,0,-.5);const fl=new THREE.Group();fl.position.set(0,.75,-.5);g.add(fl);B(fl,.28,.16,.02,tc,.14,-.16,0);B(fl,.28,.04,.025,{spear:0xffffff,sword:0xe8c33a,archer:0x6bbf59,water:0x4a90b8,ram:0x8a8a92,ladder:0xc79a52,siege:0x6a4628}[q.t],.14,-.06,0);
  const sk=new THREE.Group();sk.position.y=.32;[[-.2,0],[.1,.1],[0,-.15],[.22,-.1]].forEach(([x,z],i)=>B(sk,.17,.13,.13,i%2?0xc9b48a:0xe8dcc0,x,0,z,i));g.add(sk);
- const bar=new THREE.Group();bar.position.y=q.t=="siege"?2.9:1.05;B(bar,.5,.06,.02,0x000000,0,0,0);const fg=B(bar,.48,.04,.03,q.side=="D"?0x4ade80:0xef4444,0,.01,0);g.add(bar);
+ const bar=new THREE.Group();bar.position.y=q.t=="siege"?2.9:1.05;B(bar,.5,.06,.02,0x000000,0,0,0);const fg=B(bar,.48,.04,.03,isAllied(q.side)?0x4ade80:0xef4444,0,.01,0);g.add(bar);
  const tch=new THREE.Sprite(new THREE.SpriteMaterial({map:sprTex,color:0xff8a2a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));tch.position.set(.32,.55,.3);tch.visible=false;g.add(tch);
  let ram=null,lg=null;if(q.t=="ram"){ram=new THREE.Group();g.add(ram);lg=new THREE.Group();ram.add(lg);B(lg,.15,.15,1.2,0x5a3a20,0,.22,0);B(lg,.22,.22,.14,0x4a4a52,0,.19,.66);
   for(const sx of[-1,1]){B(ram,.05,.4,.05,WOOD,sx*.3,0,.4);B(ram,.05,.4,.05,WOOD,sx*.3,0,-.4);B(ram,.04,.2,.2,0x4a3220,sx*.34,0,.5);B(ram,.04,.2,.2,0x4a3220,sx*.34,0,-.5)}B(ram,.72,.04,1.1,0xa4502f,0,.46,0);B(ram,.04,.1,1.1,0x6a4628,0,.5,0)}
@@ -482,25 +515,121 @@ ev=(k,o)=>{if(k=="warn"){snd("horn");focusOn(Wc(o.x),Wc(o.y),2.8)}};
 const arrM=[];for(let i=0;i<90;i++){const m=new THREE.Mesh(gB,M(0xf5e6b8));m.scale.set(.02,.02,.24);m.visible=false;SC.add(m);arrM.push(m)}
 const dsp=[];for(let i=0;i<220;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:sprTex,transparent:true,depthWrite:false}));s.visible=false;SC.add(s);dsp.push(s)}
 /* ---------- UI ---------- */
+const unitPreviews = new Map();
+
+function unitPreview(type){
+  if (unitPreviews.has(type)) return unitPreviews.get(type);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x342217);
+  scene.add(new THREE.HemisphereLight(0xffefce,0x90643e,1));
+  const light = new THREE.DirectionalLight(0xffe2b0,1);
+  light.position.set(3,5,2);
+  scene.add(light);
+  const model = new THREE.Group();
+  scene.add(model);
+  if (type === 'ram' || type === 'siege'){
+    const equipment = mkSquad({t:type,side:'A',hp:1,fa:0});
+    model.add(equipment.ram || equipment.stw);
+    equipment.tch.material.dispose();
+  } else {
+    const previous = ni;
+    ni = MAXS-1;
+    sold(0,0,0,-.35,type,'A',0,0,false);
+    for (const instances of IM){
+      const matrix = new THREE.Matrix4(), size = new THREE.Vector3();
+      instances.getMatrixAt(MAXS-1,matrix);
+      size.setFromMatrixScale(matrix);
+      if (size.lengthSq() < .00001) continue;
+      const color = new THREE.Color();
+      instances.getColorAt(MAXS-1,color);
+      const mesh = new THREE.Mesh(instances.geometry,M(color.getHex()));
+      matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);
+      model.add(mesh);
+    }
+    ni = previous;
+  }
+  const bounds = new THREE.Box3().setFromObject(model);
+  const center = bounds.getCenter(new THREE.Vector3());
+  const extent = Math.max(.2,bounds.getSize(new THREE.Vector3()).length()*.56);
+  const camera = new THREE.OrthographicCamera(-extent*1.6,extent*1.6,extent,-extent,.01,30);
+  camera.position.copy(center).add(new THREE.Vector3(2,1,3));
+  camera.lookAt(center);
+  const canvas = document.createElement('canvas');
+  canvas.width = 112; canvas.height = 70;
+  const target = new THREE.WebGLRenderTarget(canvas.width,canvas.height);
+  const pixels = new Uint8Array(canvas.width*canvas.height*4);
+  const prior = R.getRenderTarget();
+  R.setRenderTarget(target); R.render(scene,camera);
+  R.readRenderTargetPixels(target,0,0,canvas.width,canvas.height,pixels);
+  R.setRenderTarget(prior);
+  target.dispose();
+  const ctx = canvas.getContext('2d'), image = ctx.createImageData(canvas.width,canvas.height);
+  const stride = canvas.width*4;
+  for (let row=0; row<canvas.height; row++){
+    const start = (canvas.height-1-row)*stride;
+    image.data.set(pixels.subarray(start,start+stride),row*stride);
+  }
+  ctx.putImageData(image,0,0);
+  unitPreviews.set(type,canvas);
+  return canvas;
+}
+
+function renderAttackOrders(panel,s){
+  const unitTypes = ['sword','spear','archer','ram','ladder','siege'];
+  const deployed = s.sq.filter(q => q.side === 'A' && q.hp > 0).length;
+  const objective = opts.outpost || opts.rec ? 'chief’s tent' : 'keep';
+  const selected = T[G.tool];
+  const orders = G.sel && G.sel.hp > 0
+    ? `<div class="row"><button data-s2="hold">Hold</button><button data-s2="charge">Charge</button>
+      ${G.sel.t === 'archer' ? `<button data-s2="fire">Squad fire arrows: ${G.sel.fire ? 'on' : 'off'}</button>` : ''}</div>`
+    : '';
+  const focus = panel.contains(document.activeElement) ? document.activeElement.dataset.t || document.activeElement.dataset.a : '';
+  const scroll = panel.scrollTop;
+  const log = s.log.join('\n');
+  panel.innerHTML = `<div class="sg-kicker">War council · ${s.go ? 'Battle' : 'Deployment'}</div>
+    <h3>${opts.title || NAMES[G.city]}</h3><small>${opts.subtitle || ''}</small>
+    <p class="sg-instruction">${s.go ? `Destroy the ${objective}. Select a squad to issue orders.` :
+      `Choose a unit below, then click or tap a gold tile to place it. Deploy at least one squad, then sound the trumpet to attack the ${objective}.`}</p>
+    <b id="sgReserve">Army points ${Math.floor(s.res)} · ${deployed} squads on field</b>
+    <div class="sg-roster" role="group" aria-label="Troops to deploy">${unitTypes.map(type =>
+      `<button class="sg-unit ${G.tool === type ? 'on' : ''}" type="button" data-t="${type}" aria-pressed="${G.tool === type}" title="${T[type].i}">
+      <canvas width="112" height="70" aria-hidden="true"></canvas><b>${T[type].n}</b><span>${T[type].c} points</span></button>`).join('')}</div>
+    <small>${selected ? selected.i : 'Select a gold entry tile after choosing a unit.'}</small>
+    ${orders}
+    <div class="row">${s.go ? `<button data-a="pause">${s.paused ? 'Resume' : 'Pause'}</button><button data-a="speed">Speed ×${G.spd}</button>
+     <button data-a="fireall">Fire arrows: ${s.fireAll ? 'on' : 'off'}</button><button data-a="showw">Tower ranges: ${G.showW ? 'on' : 'off'}</button>` : ''}</div>
+    <div id="sgStat"></div><div id="sgLog">${log}</div>
+    <div class="sg-actions">${s.go ? '<button class="go" data-a="adv">Advance all</button>' :
+      `<button class="go" data-a="launch" ${deployed ? '' : 'disabled'}>Sound the trumpet</button>`}
+      <button data-a="retreat">${s.go ? 'Retreat' : 'Return to camp'}</button></div>`;
+  panel.querySelectorAll('[data-t] canvas').forEach(canvas => {
+    canvas.getContext('2d').drawImage(unitPreview(canvas.parentElement.dataset.t),0,0);
+  });
+  panel.scrollTop = scroll;
+  if (focus) panel.querySelector(`[data-t="${focus}"],[data-a="${focus}"]`)?.focus({preventScroll:true});
+}
+
 function ui(){const p=$("pn"),s=G.sim,tb=(k,l)=>`<button data-t="${k}" class="${G.tool==k?"on":""}">${l}</button>`,cmp=s&&s.go&&!s.over?`<button data-a="pause">${s.paused?"Resume":"Pause"}</button>`:"";
+ if (s?.mode === "attack" && !s.over){renderAttackOrders(p,s);return}
  let h="";
  const stb=G.sim&&G.sel&&G.sel.hp>0?`<div class="row"><button data-s2="hold">Hold</button><button data-s2="charge">Charge</button>${G.sel.side=="D"?`<button data-s2="back">Fall back</button>`:(G.sel.t=="archer"?`<button data-s2="fire">Fire arrows: ${G.sel.fire?"on":"off"}</button>`:"")}</div>`:"";const rps="<small><b>Counters:</b> Swords ▸ Archers ▸ Spears ▸ Swords. Click a squad to select it, then click ground to order it. Terrain: cliffs and water block squads, dunes and uphill slopes slow them, and towers on high ground see further.</small>";
  if(G.mode=="defend"&&!s){const sp=spent();h+=`<h3>Day ${G.day} — build your camp</h3><div>Budget $${sp} / $${G.BUD}</div><div class="bar"><i style="width:${Math.min(100,100*sp/G.BUD)}%"></i></div><div class="row">`+["wall","tower","granary","pen","tent","firebreak"].map(k=>tb(k,DN[k]+(k=="tower"||k=="tent"?"":" $"+S[k].cost))).join("")+tb("erase","Erase")+`</div>`+
   (G.tool=="tower"?`<div class="row">${[1,2,3,4].map(l=>`<button data-l="${l}" class="${G.tl==l?"on":""}">Height ${l} · $${TCOST[l]} · warns ${WR(l)} tiles</button>`).join("")}</div>`:"")+(G.tool=="tent"?`<div class="row">${[1,2,3].map(l=>`<button data-ts="${l}" class="${G.ts==l?"on":""}">${TENTN[l]} $${TENTC[l]} · +${TENTR[l]}/s</button>`).join("")}</div>`:"")+`<small>${S[G.tool]?S[G.tool].i:"Click a building or ruin to clear it."}</small>
-  
+
   <small><b>Goal:</b> your camp is just tents, sentry posts, watch towers, grain stores and flock pens. Stop raiders stealing flocks and grain. The wind arrow (top right) shows today’s wind: fire spreads downwind, so leave a gap between tents and fill it with a firebreak, and bring water carriers. tents come in three sizes and house your troops (bigger tents = faster muster and a bigger reserve). With the tower tool: gold ring = early-warning radius, red ring = arrow range. Troops only muster once a tower spots raiders, so earlier warning means more troops at contact, and more keep arriving the longer the fight lasts.</small>`}
  else if(G.mode=="defend"){h+=`<h3>Protect the flocks &amp; grain</h3><div id="rv"></div><div class="bar"><i id="rvb"></i></div><div class="row">`+Object.keys(T).filter(k=>k!="ram"&&k!="ladder"&&k!="siege").map(k=>tb(k,T[k].n+" $"+T[k].c)).join("")+`</div><small>${T[G.tool]?T[G.tool].i:"Squad selected: click ground to move it."}</small>${stb}
   <div class="row">${cmp}<button data-a="speed">Speed ${G.spd}x</button><button data-a="auto">Pause at contact: ${G.pause?"on":"off"}</button><button data-a="retreat">Retreat</button></div><small>Raiders grab loot and run for the map edge. Kill a carrier to recover it. Water carriers douse fires. Arsonists (flaming torches) go for tents and grain stores, and fire jumps between neighbours, so keep tents spaced apart. Click open ground near the camp to deploy a squad.</small><br>${rps}${s.over?`<div class="row"><b style="flex:1">${noEmo(s.txt||"")}</b><button class="go" data-a="done">Return</button></div>`:""}`}
  else{h+=`<h3>${(opts&&opts.title)||NAMES[G.city]}</h3><div>Army $${Math.floor(s.res)}</div><div class="row">`+Object.keys(T).filter(k=>k!="water").map(k=>tb(k,T[k].n+" $"+T[k].c)).join("")+`</div><small>${T[G.tool]?T[G.tool].i:"Squad selected: click ground to move it."}</small>${stb}
   <div class="row">${s.go?"":`<button class="go" data-a="launch">Launch</button>`}<button data-a="adv">Advance all</button><button data-a="fireall">Fire arrows: ${s.fireAll?"on":"off"}</button>${cmp}<button data-a="speed">Speed ${G.spd}x</button><button data-a="showw">Warning ranges: ${G.showW?"on":"off"}</button><button data-a="retreat">Retreat</button></div><small>Deploy on the yellow border. Squads hold until ordered or until you press Advance. Goal: destroy the palace (the keep, in a walled city). Rams smash gates, walls and towers and shrug off arrows; ladder teams plant ladders so every squad can climb a wall for a few seconds; siege towers dock to a wall and pour troops over it. Beware the boiling oil over the main gate, and the inner wall round the keep. Switch on fire arrows and archers will torch enemy tents (the wind carries the flames between them, so check the wind arrow). Enemy towers sound the alarm when they spot you, and each alarm starts enemy reinforcements, so strike fast or take towers out first.</small><br>${rps}${s.over?`<div class="row"><b style="flex:1">${noEmo(s.txt||"")}</b><button class="go" data-a="done">Return</button></div>`:""}`}
- const keep=$("stat")?[$("stat").textContent,$("log").textContent]:["",""];p.innerHTML=h+`<div id="stat">${keep[0]}</div><div id="log">${keep[1]}</div>`}
+ const keep=$("sgStat")?[$("sgStat").textContent,$("sgLog").textContent]:["",""];p.innerHTML=h+`<div id="sgStat">${keep[0]}</div><div id="sgLog">${keep[1]}</div>`}
 $("pn").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,s=G.sim;
  if(d.t){G.tool=d.t;G.sel=null}
  if(d.s2&&G.sel){const q=G.sel;if(q.side=="D"){q.st=d.s2;if(d.s2=="back"){q.hx=C+.5+(Math.random()-.5)*3;q.hy=C+1.5+Math.random()*2}if(d.s2=="hold"){q.hx=q.x;q.hy=q.y}}else if(d.s2=="fire")q.fire=!q.fire;else{q.adv=d.s2=="charge";q.ot=null}}if(d.l)G.tl=+d.l;if(d.ts)G.ts=+d.ts;
  if(d.a=="raid")runHostRaid();
-   if(d.a=="done"){finish(s.result);return}if(d.a=="retreat"){if(!s.over)endBattle("retreat");return}if(d.a=="launch")s.go=true;if(d.a=="fireall"){const on=!s.fireAll;s.fireAll=on;s.sq.forEach(q=>{if(q.side=="A"&&q.t=="archer")q.fire=on})}if(d.a=="adv"){s.go=true;s.sq.forEach(q=>{if(q.side=="A"){q.adv=true;q.ot=null}})}if(d.a=="pause")s.paused=!s.paused;if(d.a=="speed")G.spd=G.spd%3+1;if(d.a=="showw")G.showW=!G.showW;if(d.a=="auto")G.pause=!G.pause;ui()};
+   if(d.a=="done"){finish(s.result);return}if(d.a=="retreat"){if(!s.go&&s.mode==="attack")finish(null);else if(!s.over)endBattle("retreat");return}
+   if(d.a=="launch"&&s.sq.some(q=>q.side==="A"&&q.hp>0)){s.go=true;s.sq.forEach(q=>{if(q.side==="A"){q.adv=true;q.ot=null}})}if(d.a=="fireall"){const on=!s.fireAll;s.fireAll=on;s.sq.forEach(q=>{if(q.side=="A"&&q.t=="archer")q.fire=on})}if(d.a=="adv"){s.go=true;s.sq.forEach(q=>{if(q.side=="A"){q.adv=true;q.ot=null}})}if(d.a=="pause")s.paused=!s.paused;if(d.a=="speed")G.spd=G.spd%3+1;if(d.a=="showw")G.showW=!G.showW;if(d.a=="auto")G.pause=!G.pause;ui()};
 $("rl").onclick=()=>yawT-=PI/4;$("rr").onclick=()=>yawT+=PI/4;$("zi").onclick=()=>{zoom=Math.min(2.2,zoom*1.2);proj()};$("zo").onclick=()=>{zoom=Math.max(.45,zoom/1.2);proj()};
-addEventListener("keydown",e=>{if(!running)return;if(e.key=="q")yawT-=PI/4;if(e.key=="e")yawT+=PI/4;if(e.key==" "&&G.sim&&G.sim.go&&!G.sim.over){G.sim.paused=!G.sim.paused;ui();e.preventDefault()}});
+addEventListener("keydown",e=>{if(!running||e.target.closest?.("button,input,select"))return;if(e.key=="q")yawT-=PI/4;if(e.key=="e")yawT+=PI/4;if(e.key==" "&&G.sim&&G.sim.go&&!G.sim.over){G.sim.paused=!G.sim.paused;ui();e.preventDefault()}});
 R.domElement.addEventListener("wheel",e=>{zoom=Math.max(.45,Math.min(2.2,zoom*(e.deltaY<0?1.1:.9)));proj();e.preventDefault()},{passive:false});
 const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),v3=new THREE.Vector3();
 function ground(e){const st=document.getElementById("sgStage"),rc=st?st.getBoundingClientRect():{},w=rc.width||innerWidth,h=rc.height||innerHeight;ray.setFromCamera(new THREE.Vector2((e.clientX-(rc.left||0))/w*2-1,-((e.clientY-(rc.top||0))/h)*2+1),CAM);const hp=terrainHit(ray.ray);return hp?[hp.x+N/2,hp.z+N/2]:null}
@@ -509,15 +638,15 @@ R.domElement.addEventListener("pointerdown",e=>{ac();if(AC&&AC.state=="suspended
  if(e.pointerType=="mouse"){ptr.clear();dn={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mv:0,b:e.button,tp:0};return}
  const now=performance.now();ptr.forEach((v,k)=>{if(now-v.t>4000)ptr.delete(k)});ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,t:now});
  if(ptr.size==1)dn={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,mv:0,b:0,tp:1};else{if(dn)dn.mv=1;pz0=pd()}});
-addEventListener("pointermove",e=>{G.hov=ground(e);if(e.pointerType!="mouse"&&ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now()});
+addEventListener("pointermove",e=>{if(!running)return;G.hov=ground(e);if(e.pointerType!="mouse"&&ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now()});
  if(ptr.size>=2){const d=pd();if(pz0>0){zoom=Math.max(.45,Math.min(2.2,zoom*d/pz0));proj()}pz0=d;return}
  if(!dn)return;if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>(dn.tp?14:6))dn.mv=1;
- if(dn.mv){userMoved=6;const sc=2*(9.5/zoom)/innerHeight,dx=e.clientX-dn.lx,dy=e.clientY-dn.ly,rx=Math.sin(yaw),rz=-Math.cos(yaw),fx=-Math.cos(yaw),fz=-Math.sin(yaw);tgt.x+=-dx*rx*sc+dy*fx*sc*1.22;tgt.z+=-dx*rz*sc+dy*fz*sc*1.22}dn.lx=e.clientX;dn.ly=e.clientY});
+ if(dn.mv){userMoved=6;const sc=2*CAM.top/document.getElementById("sgStage").clientHeight,dx=e.clientX-dn.lx,dy=e.clientY-dn.ly,rx=Math.sin(yaw),rz=-Math.cos(yaw),fx=-Math.cos(yaw),fz=-Math.sin(yaw);tgt.x+=-dx*rx*sc+dy*fx*sc*1.22;tgt.z+=-dx*rz*sc+dy*fz*sc*1.22}dn.lx=e.clientX;dn.ly=e.clientY});
 const pu=e=>{const mouse=e.pointerType=="mouse",was=ptr.size;if(!mouse)ptr.delete(e.pointerId);
  if(dn&&!dn.mv&&dn.b!=1&&(mouse||was==1)&&e.type=="pointerup"&&e.target===R.domElement){const g=ground(e);if(g)act(g,dn.b==2)}
  if(mouse||!ptr.size)dn=null;pz0=0};
 addEventListener("pointerup",pu);addEventListener("pointercancel",pu);addEventListener("blur",clearPtr);document.addEventListener("visibilitychange",clearPtr);
-$("sv").onclick=()=>{G.noHaze=!G.noHaze;$("sv").className=G.noHaze?"off":""};$("cn").onclick=()=>{G.cine=!G.cine;$("cn").className=G.cine?"":"off"};$("mt").onclick=()=>{mute=!mute;ac();$("mt").textContent=mute?"Muted":"Sound"};$("pt").onclick=()=>{const p=$("pn");p.style.display=p.style.display=="none"?"":"none"};
+$("sv").onclick=()=>{G.noHaze=!G.noHaze;$("sv").className=G.noHaze?"off":""};$("cn").onclick=()=>{G.cine=!G.cine;$("cn").className=G.cine?"":"off"};$("mt").onclick=()=>{mute=!mute;ac();$("mt").textContent=mute?"Muted":"Sound"};$("pt").onclick=()=>{const hidden=$("siegeOverlay").classList.toggle("panel-closed");$("pt").textContent=hidden?"Show orders":"Hide orders";proj()};
 R.domElement.addEventListener("contextmenu",e=>e.preventDefault());
 let toastT=0;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";toastT=2.8}
 function whyBuild(x,y){if(!CUR)return"";if(CUR.gtype[x][y]==2)return"You can’t build on water.";if(CUR.occ[x][y])return"A tree or rock is in the way.";if(CUR.FD[x][y]>=.55)return"The ground is too steep here.";return"Can’t build there."}
@@ -536,9 +665,9 @@ function act([fx,fy],erase){const x=Math.floor(fx),y=Math.floor(fy),s=G.sim;if(x
  if(G.sel&&G.sel.hp>0&&!T[G.tool]){const q=G.sel;q.hx=x+.5;q.hy=y+.5;if(side=="D")q.st="guard";if(side=="A"){q.adv=false;q.ot=[x,y];q.of=fld(s,x,y)}ui();return}
  const c=T[G.tool];if(!c){toast("Pick a troop type from the panel to deploy, or click a squad to give it orders.");return}
  if(s.res<c.c){toast(G.mode=="defend"?"Not enough troop points yet ($"+Math.floor(s.res)+"). More muster over time, faster once a tower spots raiders.":"Not enough army budget ($"+Math.floor(s.res)+" left).");return}
- if(!okTile(x,y)){toast(G.mode=="attack"?"Deploy on the glowing yellow border tiles.":"Deploy on open ground within about 13 tiles of the chief’s tent (not on a structure or water).");return}
+ if(!okTile(x,y)){toast(G.mode=="attack"?"Deploy on a clear gold entry tile.":"Deploy on open ground within about 13 tiles of the chief’s tent (not on a structure or water).");return}
  const q=mkq(side,G.tool,x+.5,y+.5,G.mps);if(side=="A"){q.adv=false;if(q.t=="archer"&&s.fireAll)q.fire=true}s.sq.push(q);s.res-=c.c;ui()}
-const okTile=(x,y)=>{const s=G.sim;if(!s||s.over||s.g[x+y*N]||!cellOK(x,y))return false;return G.mode=="attack"?(x==0||y==0||x==N-1||y==N-1)&&reachOK(x,y):Math.hypot(x-C,y-C)<=13};
+const okTile=(x,y)=>{const s=G.sim;if(!s||s.over||s.g[x+y*N]||!cellOK(x,y))return false;return G.mode=="attack"?attackEntry(x,y)&&reachOK(x,y)&&!CUR?.occ[x][y]&&!s.sq.some(q=>q.hp>0&&Math.floor(q.x)===x&&Math.floor(q.y)===y):Math.hypot(x-C,y-C)<=13};
 /* ---------- loop ---------- */
 const clk=new THREE.Clock();let acc=0,last="";
 function loop(){if(!running){raf=0;return}WIND[0]=WINDV[0]*.76*WS;WIND[1]=WINDV[1]*.76*WS;{const wx=WINDV[0],wz=WINDV[1],rx=Math.sin(yaw),rz=-Math.cos(yaw),fx=-Math.cos(yaw),fz=-Math.sin(yaw);$("wda").style.transform="rotate("+(Math.atan2(wx*rx+wz*rz,wx*fx+wz*fz)*180/PI).toFixed(0)+"deg)";const tx="Wind: "+(WS<.8?"light":WS<1.3?"moderate":"strong")+(G.sim&&G.sim.storm&&!G.sim.over?" · sandstorm (tower warning cut 40%)":"");if($("wdt").textContent!=tx)$("wdt").textContent=tx}
@@ -550,14 +679,18 @@ const rdt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime,s=G.sim;if(slowT>0){slo
   if(!s&&G.tool=="tower")[[0,WRat(G.tl,x,y),0xffc23a],[1,FR(G.tl),0xe0583a]].forEach(([i,r,c])=>{rngF[i].visible=rngL[i].visible=true;rngF[i].position.set(W(x),THc(x,y)+.08,W(y));rngL[i].position.set(W(x),THc(x,y)+.08,W(y));rngF[i].scale.set(r,1,r);rngL[i].scale.set(r,1,r);rngF[i].material.color.setHex(c);rngL[i].material.color.setHex(c)});}}
  {const tl=(!s&&G.tool=="tower")?G.mine:(s&&G.mode=="attack"&&G.showW?s.bl:[]);tl.filter(b=>b.t=="tower"&&!b.dead&&b.hp>0).slice(0,16).forEach((b,i)=>{const r=WRat(b.lv,b.x,b.y),f=rngF[i+2],l=rngL[i+2];f.visible=l.visible=true;f.position.set(W(b.x),THc(b.x,b.y)+.08,W(b.y));l.position.set(W(b.x),THc(b.x,b.y)+.08,W(b.y));f.scale.set(r,1,r);l.scale.set(r,1,r);f.material.opacity=.07;l.material.opacity=.35;f.material.color.setHex(0xffc23a);l.material.color.setHex(0xffc23a)})}
 
- zone.visible=G.mode=="attack"&&s&&!s.over;zm.opacity=.35+.25*Math.sin(t*4);
+ zone.visible=G.mode==="attack"&&s&&!s.over;
+ if(zone.visible){
+   zm.opacity=s.go?.32:.64+.08*Math.sin(t*3);
+   zone.children.forEach(tile=>{const {x,y}=tile.userData;tile.visible=okTile(x,y)});
+ }
  selM.visible=!!(G.sel&&G.sel.hp>0&&qents.has(G.sel));if(selM.visible)selM.position.set(Wc(G.sel.x),H(Wc(G.sel.x),Wc(G.sel.y))+.07,Wc(G.sel.y));
  arrM.forEach((m,i)=>{const a=s&&s.arr[i];if(!a){m.visible=false;return}m.material=M(a.f?0xff8a2a:0xf5e6b8);const f=k=>{const u=Math.min(1,Math.max(0,k));return[Wc(a.a[0]+(a.b[0]-a.a[0])*u),a.a[2]+(a.b[2]-a.a[2])*u+Math.sin(PI*u)*1.1,Wc(a.a[1]+(a.b[1]-a.a[1])*u)]},k=1-a.l/a.m,p=f(k),q=f(k+.06);m.visible=true;m.position.set(p[0],p[1],p[2]);m.lookAt(q[0],q[1],q[2]);if(a.f&&Math.random()<.5)sp(EMB,p[0],p[1],p[2],0,.1,0,.3,.12,.03,.9,cF,cF2)});
  dsp.forEach((sp,i)=>{const d=s&&s.dust[i];if(!d){sp.visible=false;return}const u=1-d.l/d.m;sp.visible=true;sp.position.set(Wc(d.x),H(Wc(d.x),Wc(d.y))+d.z,Wc(d.y));sp.scale.setScalar(.35+u*.7);sp.material.color.setHex(d.c);sp.material.opacity=.6*(1-u)});
  const rv=$("rv");if(rv&&s){rv.textContent=s.warn==null?"Troop points $"+Math.floor(s.res)+" (one squad on watch). More muster once a tower spots raiders":"Troop points $"+Math.floor(s.res)+" / "+(s.cap||CAP)+" (+"+(s.rate||RATE)+"/s)";$("rvb").style.width=(100*s.res/(s.cap||CAP))+"%"}
  const bn=$("bn");if(s&&s.paused){bn.style.display="block";bn.textContent="Paused — deploy or order troops, then Resume";bn.style.background="#3a2a1c"}else if(s&&s.alert>0){bn.style.display="block";bn.textContent="WARNING — RAIDERS SPOTTED! Troops are mustering";bn.style.background="#b8472f"}else bn.style.display="none";
  const st=s?(s.over?s.txt:(s.paused?"Paused":s.go?"Battle "+s.t.toFixed(0)+"s · raiders "+s.sq.filter(q=>q.side=="A").length+" · defenders "+s.sq.filter(q=>q.side=="D").length+(s.mode=="defend"?" · wave "+(s.wt-s.waves.length)+"/"+s.wt+(s.storm?" · 🌪 storm":"")+" · flocks & grain "+Math.round(100*s.bl.reduce((a,b)=>a+(b.loot||0),0)/Math.max(1,s.total))+"%":""):"Deploy your army, then Launch")):"Build towers for early warning, then protect your flocks and grain. Click ruins to clear them.";
- if($("stat")&&$("stat").textContent!=st)$("stat").textContent=st;const l=s?s.log.join("\n"):"";if(l!=last&&$("log")){$("log").textContent=l;last=l}
+ if($("sgStat")&&$("sgStat").textContent!=st)$("sgStat").textContent=st;const deploymentReserve=$("sgReserve");if(deploymentReserve&&s){const text="Army points "+Math.floor(s.res)+" · "+s.sq.filter(q=>q.side==="A"&&q.hp>0).length+" squads on field";if(deploymentReserve.textContent!==text)deploymentReserve.textContent=text}const l=s?s.log.join("\n"):"";if(l!=last&&$("sgLog")){$("sgLog").textContent=l;last=l}
  R.render(SC,CAM);raf=requestAnimationFrame(loop)}
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* ---------- tilemap terrain (ported from the Desert Outpost v8 tile system): tile levels, smoothed hills, mesas with rounded cliffs, dunes, oasis, fine heightfield ---------- */
@@ -596,7 +729,7 @@ function genTerrain(seed,key){
   if(cnt){ox=Math.max(4,Math.min(N-5,Math.round(sx/cnt)));oz=Math.max(4,Math.min(N-5,Math.round(sz/cnt)));pr=Math.max(1.2,Math.min(3.4,Math.sqrt(cnt/PI)))}
   else{ox=mid;oz=mid;pr=0}
   ring=new Set();
-  for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(gtype[x][z]===0&&Math.hypot(x-ox,z-oz)<pr+1.8){gtype[x][z]=1;ring.add(x+","+z)}
+  for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(pr>0&&gtype[x][z]===0&&Math.hypot(x-ox,z-oz)<pr+1.8){gtype[x][z]=1;ring.add(x+","+z)}
   const FLR=G.sample.flat||0;
   if(FLR>0)for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(Math.max(Math.abs(x-mid),Math.abs(z-mid))<=FLR){gtype[x][z]=0;hl[x][z]=0;mesa[x][z]=false;ter[x][z]=0}
   flat=(x,z)=>(FLR>0&&Math.max(Math.abs(x-mid),Math.abs(z-mid))<=FLR+1)||(pr>0&&Math.hypot(x-ox,z-oz)<pr+1.2);
@@ -630,7 +763,11 @@ function genTerrain(seed,key){
  const tones=[0xe6c590,0xdfbb84,0xe9ca98],greens=[0x8fbf5f,0x84b455],blues=[0x4a9ab8,0x5aa6c2],PACKc=0xc9a572;
  for(let x=0;x<N;x++)for(let z=0;z<N;z++){const g=gtype[x][z],h2=hh(x+3,z+9);TCo[x][z]=new THREE.Color(g===2?blues[h2<.5?0:1]:g===1?greens[h2<.5?0:1]:(tell?tc(x,z)<=7:dc(x,z)<3.8)?PACKc:tones[Math.floor(h2*3)]);
   let bump=0;if(dune[x][z]>=0){let n=0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if((i||j)&&x+i>=0&&z+j>=0&&x+i<N&&z+j<N&&dune[x+i][z+j]===dune[x][z])n++}bump=.14+.05*n;TCo[x][z].lerp(new THREE.Color(0xf0d9a8),.3)}
-  TH0[x][z]=g===2?-.06:tf[x][z]*LVH+bump;if((tf[x][z]>.01||mesa[x][z])&&g!==2)TCo[x][z].lerp(ROCKC,.14*tf[x][z]+(mesa[x][z]?.2:0))}
+  const sampled = G.sample?.heights?.[x]?.[z];
+  const height = Number.isFinite(sampled) && !flat(x,z)
+    ? Math.max(0,sampled) + .12*tf[x][z] : tf[x][z]*LVH;
+  const ripple = !flat(x,z) ? .12*(1+Math.sin(x*.58+z*.38)) : 0;
+  TH0[x][z]=g===2?-.06:height+bump+ripple;if((tf[x][z]>.01||mesa[x][z])&&g!==2)TCo[x][z].lerp(ROCKC,.14*tf[x][z]+(mesa[x][z]?.2:0))}
  // heightfield, 6 samples a tile: hills interpolate smoothly between tile heights; mesas use a blurred mask passed through a steep smoothstep (rounded cliffs)
  const HGn=new Float32Array(NV*NV),SIG=.42,JUMP=2*LVH;
  const tileV=(arr,x,z)=>{const u=x+N/2-.5,v=z+N/2-.5,i=Math.floor(u),j=Math.floor(v),fu=cosi(u-i),fv=cosi(v-j);return(arr[ci(i)][ci(j)]*(1-fu)+arr[ci(i+1)][ci(j)]*fu)*(1-fv)+(arr[ci(i)][ci(j+1)]*(1-fu)+arr[ci(i+1)][ci(j+1)]*fu)*fv};
@@ -672,17 +809,33 @@ function genTerrain(seed,key){
  const reach=new Uint8Array(N*N),rq=[C+C*N];reach[C+C*N]=1;
  while(rq.length){const i=rq.pop(),x=i%N,y=i/N|0;for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++){const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N||reach[a+b*N]||gtype[a][b]===2||Math.abs(ter[x][y]-ter[a][b])>=2)continue;reach[a+b*N]=1;rq.push(a+b*N)}}
  return{key,seed,ter,gtype,dune,occ,TH,FD,HG:HGn,SOFT:SOFTa,reach,group:grp,ox,oz,pr}}
-function useTerrain(key){if(key.indexOf('field')===0)Object.keys(TERRS).forEach(k=>{if(k.indexOf('field')===0&&k!==key){SC.remove(TERRS[k].group);delete TERRS[k]}});
+function useTerrain(key){if(key.indexOf('field')===0)Object.keys(TERRS).forEach(k=>{if(k.indexOf('field')===0&&k!==key){const group = TERRS[k].group;
+  const geometries = new Set(), materials = new Set();
+  group.traverse(node => {
+    if(node.geometry) geometries.add(node.geometry);
+    if(node.material && node.material !== ruinMat) materials.add(node.material);
+  });
+  geometries.forEach(geometry => geometry.dispose());
+  materials.forEach(material => material.dispose());
+  SC.remove(group);
+  delete TERRS[k]}});
  let t=TERRS[key];if(!t){const sd={camp:11,city0:31,city1:47,city2:63,city3:79}[key]||(/field\d+/.test(key)?(seed&1023)*7+5:5);t=TERRS[key]=genTerrain(sd,key);SC.add(t.group)}
  Object.values(TERRS).forEach(o=>o.group.visible=o===t);CUR=t;HG=t.HG;SOFT=t.SOFT;
- zone.children.forEach(q=>{const x=Math.round(q.position.x+N/2-.5),z=Math.round(q.position.z+N/2-.5);q.position.y=THc(x,z)+.07;q.visible=reachOK(x,z)})}
+ zone.children.forEach(tile=>{
+   const positions = tile.geometry.attributes.position;
+   for (let i=0;i<positions.count;i++){
+     positions.setY(i,H(tile.position.x+positions.getX(i),tile.position.z+positions.getZ(i))+.045);
+   }
+   positions.needsUpdate = true;
+   tile.geometry.computeBoundingSphere();
+ })}
 
 addEventListener("resize",()=>{if(running)proj()});
 /* ======================= campaign adapter ============================== */
 const CITY_NAMES = ['Greenvale', 'Ironwall', 'Dread Citadel', 'Stonehold'];
-function clampLevel(l) { return Math.max(0, Math.min(2, (l | 0))); }
+function clampLevel(l, max = 2) { return Math.max(0, Math.min(max, l | 0)); }
 function mkbL(t, x, y, lv, loot) { const b = mkb(t, x, y, lv || 1); if (loot) { b.loot = loot; b.lootMax = loot; } return b; }
-function palDead(s) { const p = s.bl.find(b => b.t === 'palace'); return !p || !!p.dead; }
+function palDead(s) { const p = s.bl.find(b => b.t === 'palace'); return !!p?.dead; }
 
 /* Camp structures use world coordinates; the battlefield is 28x28 around the
    centre. Shift the layout so its centroid lands on the palace spot. */
@@ -709,7 +862,7 @@ function modeLayout(cfg) {
 function endBattle(reason) {
   if (ended || !G.sim) return;
   ended = true;
-  console=console;
+
   const s = G.sim;
   const L = s.bl.filter(b => b.t !== 'spikes' && b.t !== 'firebreak');
   const destroyed = L.filter(b => b.dead).length;
@@ -720,7 +873,7 @@ function endBattle(reason) {
   s.over = true;
   let win;
   if (s.mode === 'defend') win = reason !== 'retreat' && savedPct >= 60;
-  else win = !!s.rec ? true : palDead(s) === true;
+  else win = s.rec ? reason !== "retreat" && (s.recAmt > 0 || palDead(s)) : palDead(s);
   const recd = Math.round((s.recAmt || 0) + (s.rec && palDead(s) ? lootLeft : 0));
   const recoveredPct = s.rec ? Math.round(100 * recd / Math.max(1, s.total || 1)) : 0;
   const result = {
@@ -797,8 +950,12 @@ function runHostRaid() {
 function open(cfg, cb) {
   opts = cfg || {}; onEnd = cb || null; ended = false;
   seed = (opts.seed || 11) | 0;
+  fieldRevision++;
+  G.mode = opts.mode === "attack" ? "attack" : "defend";
+  G.hov = null;
+  clearPtr();
   G.sample = (cfg.terrain && Array.isArray(cfg.terrain.ter)) ? cfg.terrain : null;
-  if (G.sample && cfg.cityZone) G.sample.flat = 8;
+  if (G.sample && cfg.mode === "attack") G.sample = {...G.sample, flat:cfg.cityZone ? 8 : 6};
   // wipe any previous battlefield so entities rebuild against the new sim
   qents.forEach(e => gm.remove(e.g)); qents.clear();
   DYING.length = 0; WRK.length = 0; WSIM = null;
@@ -809,13 +966,16 @@ function open(cfg, cb) {
   G.lv = clampLevel(opts.level || 0);
   G.spd = 1; G.pause = false; G.sel = null; G.tool = null; G.showW = false; G.cine = true;
   const ov = document.getElementById('siegeOverlay');
+  ov.classList.remove('panel-closed');
   ov.classList.add('open');
+  $('pt').textContent = 'Hide orders';
   document.body.style.overflow = 'hidden';
-  yaw = yawT = PI / 4; zoom = .8; tgt.x = 0; tgt.z = 0; focus = null; userMoved = 0;
+  yaw = yawT = PI / 4; zoom = 1; tgt.x = 0; tgt.z = 0; focus = null; userMoved = 0;
   if (cfg.mode === 'attack') {
-    const lvl = clampLevel(cfg.level || 0);
+    const lvl = clampLevel(cfg.level || 0, 3);
     if (cfg.rec || cfg.outpost) {
-      useTerrain(G.sample ? 'field' + ((seed & 1023)) : 'camp');
+      G.city = lvl;
+      useTerrain(G.sample ? fieldKey() : 'camp');
       const bl = modeLayout(cfg);
       const ring = r => {
         for (let a = 0; a < r * 8; a++) {
@@ -829,19 +989,31 @@ function open(cfg, cb) {
         ring(5);
         bl.push(mkbL('palace', C, C - 2, 1));
       } else {
-        bl.push(mkbL('tower', C - 5, C, 1), mkbL('tower', C + 5, C, 1), mkbL('tent', C, C - 4, 1));
-        ring(5);
+        // Compact raider encampment using the campaign siege's detailed props.
+        const chief = mkbL('palace',C,C,1);
+        chief.hp = chief.max = 950;
+        bl.push(chief);
+        for (const [dx,dy,level] of [[-3,-2,3],[3,-2,2],[-3,2,2],[3,2,3],[0,-4,1]]){
+          bl.push(mkbL('tent',C+dx,C+dy,level));
+        }
+        bl.push(mkbL('granary',C-2,C,1,30),mkbL('pen',C+2,C,1,45));
+        bl.push(mkbL('tower',C-5,C-4,1),mkbL('tower',C+5,C+4,1));
+        for (let offset=-4;offset<=4;offset++){
+          if (Math.abs(offset)>1) bl.push(mkbL('wall',C+offset,C-5,1),mkbL('wall',C+offset,C+5,1));
+          bl.push(mkbL('wall',C-5,C+offset,1),mkbL('wall',C+5,C+offset,1));
+        }
       }
       newSim(bl, [], 'attack', cfg.reserve || 600);
       const s = G.sim;
       s.go = false; s.rec = !!cfg.rec; s.recAmt = 0; s.lostA = 0; s.lostD = 0;
       const kinds = cfg.outpost ? ['spear', 'sword', 'horse'] : (lvl >= 2 ? ['spear', 'sword', 'archer', 'horse'] : lvl === 1 ? ['spear', 'sword', 'archer'] : ['spear', 'sword']);
       const gc = cfg.outpost ? (lvl === 2 ? 2 : 1) : 2 + lvl * 2;
+      const campRng = rng(seed);
       for (let g = 0; g < gc; g++) {
         const t = kinds[g % kinds.length];
         let gx = C, gy = C + 3;
         for (let k = 0; k < 40; k++) {
-          gx = 1 + Math.floor(Math.random() * (N - 2)); gy = 1 + Math.floor(Math.random() * (N - 2));
+          gx = 1 + Math.floor(campRng() * (N - 2)); gy = 1 + Math.floor(campRng() * (N - 2));
           if (Math.hypot(gx - C, gy - C) < 9 && reachOK(gx, gy) && !bl.some(o => o.x === gx && o.y === gy)) break;
         }
         const q = mkq('D', t, gx + .5, gy + .5, cfg.menPerSquad || G.mps); q.st = 'engage'; s.sq.push(q);
@@ -856,7 +1028,7 @@ function open(cfg, cb) {
       if (cfg.title) s.txt = '';
     }
   } else {
-    useTerrain(G.sample ? 'field' + ((seed & 1023)) : 'camp');
+    useTerrain(G.sample ? fieldKey() : 'camp');
     G.mine = modeLayout(cfg);
     runHostRaid();
     if (cfg.reserve != null) G.sim.res = Math.max(cfg.reserve, 120);

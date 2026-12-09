@@ -190,6 +190,7 @@ document.addEventListener('keydown', e => {
   }
   if (state.mode === 'map' && key !== 'Escape' && e.target.closest?.('#mapOverlay button, #mapOverlay select, #mapLegend')) return;
   if (key !== 'Escape' && e.target.closest?.('#defendOverlay button, #btnPan')) return;
+  if (state.mode === 'siege' && e.target.closest?.('#siegeOverlay button')) return;
   if (state.mode === 'playing' && key === ' ' && e.target.closest?.('#hudCollapse')) return;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   // Waiting for a new binding: capture the next key and stop there.

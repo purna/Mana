@@ -73,10 +73,10 @@ function battleChance(foe, withStaff, men){
 
 let battleInquiryComplete = false;
 
-function openBattle(camp = state.foeCamp){
+function openBattle(camp = state.foeCamp, inquired = false){
   if (state.mode !== 'playing' || !camp || !FOES[camp.id]) return;
   state.foeCamp = camp;
-  battleInquiryComplete = false;
+  battleInquiryComplete = inquired;
   state.mode = 'battle';
   renderBattle();
   $('battleOverlay').classList.add('open');
@@ -283,15 +283,16 @@ let siegeCtx = null;
 function battleTerrainAt(cx, cy){
   if (!Number.isFinite(cx)) cx = CAMP.x;
   if (!Number.isFinite(cy)) cy = CAMP.y;
-  const t = [], g = [];
-  for (let x=0;x<28;x++){ t.push(new Array(28)); g.push(new Array(28)); }
+  const t = [], g = [], heights = [];
+  for (let x=0;x<28;x++){ t.push(new Array(28)); g.push(new Array(28)); heights.push(new Array(28)); }
   for (let x=0;x<28;x++) for (let z=0;z<28;z++){
     const wx = Math.round(cx) + x - 14, wz = Math.round(cy) + z - 14;
     const ok = wx>=0 && wz>=0 && wx<N && wz<N;
     t[x][z] = ok ? ter[wx][wz] : 0;
     g[x][z] = ok ? gtype[wx][wz] : 0;
+    heights[x][z] = ok ? gyAt(wx,wz) : 0;
   }
-  return { ter: t, gtype: g };
+  return { ter:t, gtype:g, heights };
 }
 
 function beginSiege(cfg, onEnd){
@@ -486,10 +487,21 @@ function openRaiderCampRaid(){
 /* A scheduled wilderness battle (by journey year and month) or a war
    council opened at a foe camp on the map: the tactical assault itself.
    muster carries the per-tribe troops the player chose in the muster modal. */
+function deployRecommendedHost(camp){
+  const foe = FOES[camp?.id];
+  if (!foe || state.mode !== 'playing' || armySize() <= 0) return;
+  const byTribe = musterDraftFor('attack', foe);
+  const total = musterDraftTotal(byTribe);
+  if (total > 0){
+    state.foeCamp = camp;
+    startSiegeAssault(foe, false, {byTribe,total});
+  }
+}
+
 function startSiegeAssault(foe, withStaff, muster){
   const level = foe.practice ? 0 : FOE_CITY_LEVEL[foe.id] ?? 1;
   const cityName = FOE_CITY_NAME[foe.id];
-  const squads = siegeSquadCount(1), menPerSquad = siegeMenPerSquad(1);
+  const menPerSquad = siegeMenPerSquad(1);
   const men = Math.max(0, Math.round(muster?.total || armySize()));
   beginSiege({
     mode:'attack', title: cityName ? 'Assault on ' + cityName : 'Battle against ' + foe.name, subtitle: foe.name + ' · ' + foe.scripture,

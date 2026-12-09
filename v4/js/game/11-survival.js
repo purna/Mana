@@ -540,6 +540,7 @@ function openMap(purpose = 'journey'){
   mapPurpose = purpose;
   state.mode = 'map';
   mapPassageInquiry = null;
+  mapFoeInquiry = null;
   mapLoreOpen = null;
   $('mapOverlay').classList.add('open');
   if (!keepSelection && mapPurpose !== 'attack' && mapRegion !== 'wilderness'){ selectMapRegion('wilderness'); return; }

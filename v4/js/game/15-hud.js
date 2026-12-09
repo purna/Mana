@@ -203,6 +203,7 @@ const MAP_REGIONS = {
 let mapRegion = 'route';
 let mapPurpose = 'journey';
 let mapPassageInquiry = null;
+let mapFoeInquiry = null;
 const MAP_PASSAGES = [
   {name:'Edom', station:'kadesh', dx:-14, dy:-6, scripture:'Numbers 20:14–21 · Deuteronomy 2:4–6',
     text:'Edom refuses Israel passage through its land.', counsel:'Do not fight Edom. Turn aside and take another route.'},
@@ -967,9 +968,12 @@ function renderMapInfo(){
       `<div class="mi-chips"><span class="mi-chip"><b>Needed</b> ${foe.required.toLocaleString()} men</span>` +
       `<span class="mi-chip"><b>Army of Israel</b> ${army.toLocaleString()}</span>` +
       `<span class="mi-chip"><b>If won</b> ${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver</span></div>` +
-      `<button class="mi-action" id="mapWarCounsel">War council</button>` +
+      (mapFoeInquiry === c.id
+        ? `<p id="mapFoeCounsel" tabindex="-1"><b>Moses’ counsel</b> · ${foe.practice ? 'This is a hostile raider outpost. You may send a small host.' : ATTACK_COUNSEL[foe.id]}</p>` +
+          `<button class="mi-action" id="mapDeploy" ${army > 0 ? '' : 'disabled'}>Deploy recommended host</button> <button class="mi-more" id="mapWarCounsel">Custom muster</button>`
+        : '<button class="mi-action" id="mapInquireFoe">Ask Moses to inquire</button>') +
       (loreKeyFor(mapSelection) ? `<button class="mi-more" data-lore="${loreKeyFor(mapSelection)}">Read more</button>` : '') +
-      `<div class="mi-visit">${ready ? 'The host is able. Seek counsel before mustering.' : `${(foe.required-army).toLocaleString()} fighting men short of the need.`}</div>`;
+      `<div class="mi-visit">${ready ? (mapFoeInquiry === c.id ? 'The host is ready to deploy.' : 'Seek counsel before mustering.') : `${(foe.required-army).toLocaleString()} fighting men short of the need.`}</div>`;
     return;
   }
   if (mapSelection.kind === 'station'){
@@ -1058,7 +1062,7 @@ function stackDailyHud(){
   apply();
 })();
 
-/* Passage inquiries stay on the map. Foe inquiries continue at the war council. */
+/* Resolve inquiries on the map before sending the host. */
 $('mapInfo').addEventListener('click', e => {
   const more = e.target.closest('[data-lore]');
   if (more){ mapLoreOpen = more.dataset.lore; renderMapInfo(); return; }
@@ -1069,15 +1073,22 @@ $('mapInfo').addEventListener('click', e => {
     $('mapPassageCounsel').focus();
     return;
   }
-  if (!e.target.closest('#mapWarCounsel')) return;
+  const action = e.target.closest('#mapWarCounsel, #mapInquireFoe, #mapDeploy');
+  if (!action) return;
   const camp = mapSelection?.kind === 'foe' ? foeCamps[mapSelection.i] : null;
   if (!camp) return;
+  if (action.id === 'mapInquireFoe'){
+    mapFoeInquiry = camp.id;
+    renderMapInfo();
+    $('mapFoeCounsel').focus();
+    return;
+  }
+  if (mapFoeInquiry !== camp.id) return;
   mapLoreOpen = null;
-  // Israel marches out first: Moses rides to the ground before the foe's
-  // tents, and the war council opens on the spot (Desert Siege-17 flow).
   marchHostTo(camp);
   closeMap();
-  openBattle(camp);
+  if (action.id === 'mapDeploy') deployRecommendedHost(camp);
+  else openBattle(camp, true);
 });
 function marchHostTo(camp){
   try {
