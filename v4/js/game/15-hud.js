@@ -177,7 +177,10 @@ const LORE = { intro:'', locations:[], foes:[], byStation:{}, byFoe:{}, byId:{} 
 function loreKeyFor(sel){
   if (!sel) return null;
   if (sel.kind === 'station'){ const st = STATIONS[sel.i]; return st && LORE.byStation[st.id] ? 'loc:'+st.id : null; }
-  if (sel.kind === 'foe'){ const c = foeCamps[sel.i]; const foe = c && FOES[c.id]; return foe && LORE.byFoe[foe.id] ? 'foe:'+foe.id : null; }
+  if (sel.kind === 'foe'){ const c = foeCamps[sel.i]; const foe = c && FOES[c.id]; if (!foe) return null;
+    // Raider outposts are of Amalek — 'he came out against Israel in Rephidim'.
+    const key = foe.practice ? 'amalek' : foe.id;
+    return LORE.byFoe[key] ? 'foe:'+key : null; }
   if (sel.kind === 'camp'){
     const cs = sel.i >= 0 ? (state.campSites||[])[sel.i] : null;
     const near = cs && STATIONS.find(st => state.visited.has(STATIONS.indexOf(st)) && Math.hypot(st.x-cs.x, st.y-cs.y) < 14);
