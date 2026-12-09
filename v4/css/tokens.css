@@ -130,7 +130,11 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 #pauseBtns button{padding:12px}
 /* The wilderness map: relief chart left, station story right, so a pin's
    dossier needs no scroll on a normal desktop. Narrow screens stack. */
-.map-sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);width:min(1180px,100%)}
+/* The map sheet fits the screen: the chart and station list scroll inside
+   the body, and the Return button stays fixed in the footer. */
+.map-sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);width:min(1180px,100%);overflow:hidden}
+.map-sheet .map-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e8b84a55 transparent;padding-right:2px}
+.map-sheet > .return-divider,.map-sheet > #mapClose{flex:none}
 .map-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:14px;align-items:start;margin-top:10px;flex:1 1 auto;min-height:0}
 .map-chart{min-width:0}
 #mapWrap{position:relative;margin:0 auto;width:100%;max-width:calc((100dvh - 250px) * 720 / 520)}
@@ -181,6 +185,7 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 @media (max-width:860px){
   .map-body{grid-template-columns:1fr}
   .map-body .map-info{max-height:none}
+  .map-sidebar{max-height:none;overflow:visible}
   #mapWrap{margin-bottom:6px}
 }
 #mapLegend[hidden]{display:none}
