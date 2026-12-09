@@ -168,7 +168,7 @@ const LORE = { intro:'', locations:[], foes:[], byStation:{}, byFoe:{}, byId:{} 
       LORE.byId['loc:'+loc.id] = loc;
       if (loc.game) LORE.byStation[loc.game] = loc;
     }
-    for (const foe of LORE.foes) LORE.byFoe[foe.id] = foe;
+    for (const foe of LORE.foes){ LORE.byFoe[foe.id] = foe; LORE.byId['foe:'+foe.id] = foe; }
     if (document.getElementById('mapOverlay')?.classList.contains('open')){
       renderMapNavigation(); renderMapInfo();
     }
