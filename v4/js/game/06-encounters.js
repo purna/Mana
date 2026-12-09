@@ -113,11 +113,11 @@ function renderBattle(){
     : 'Ask Moses to inquire before committing troops.';
   $('battleHint').hidden = !battleInquiryComplete;
   $('battleActions').innerHTML = !battleInquiryComplete
-    ? '<button class="primary" data-battle-action="inquire"><b>Ask Moses to inquire</b><span>Hear whether the army should march</span></button>'
+    ? '<button class="primary" data-battle-action="inquire"><b>Inquire</b></button>'
     : (
-    `<button class="primary" data-battle-action="attack" ${army > 0 ? '' : 'disabled'}><b>Muster the army</b><span>Choose the tribes · Joshua leads · ${chanceA}%</span></button>` +
-    `<button data-battle-action="staff" ${army > 0 ? '' : 'disabled'}><b>Moses &amp; the staff</b><span>Choose the tribes · prayer with the army · ${chanceS}% · Moses is wounded if it fails</span></button>` +
-    `<button class="ghost" data-battle-action="withdraw"><b>Withdraw</b><span>Leave the field</span></button>`);
+    `<button class="primary" data-battle-action="attack" ${army > 0 ? '' : 'disabled'}><b>Muster</b><span>Joshua · ${chanceA}%</span></button>` +
+    `<button data-battle-action="staff" ${army > 0 ? '' : 'disabled'}><b>Staff</b><span>Prayer · ${chanceS}% · wounds Moses</span></button>` +
+    `<button class="ghost" data-battle-action="withdraw"><b>Withdraw</b></button>`);
 }
 
 function resolveBattle(action){

@@ -27,7 +27,7 @@ test('foe councils require Moses’ inquiry before mustering, including after ch
   runInContext(source, context);
   runInContext("openBattle({id:'amalek'}); resolveBattle('attack');", context);
   assert.equal(requests.length, 0);
-  assert.match(nodes.get('battleActions').innerHTML, /Ask Moses to inquire/);
+  assert.ok(nodes.get('battleActions').innerHTML.includes('data-battle-action="inquire"><b>Inquire</b>'));
 
   runInContext("resolveBattle('inquire'); resolveBattle('attack');", context);
   assert.equal(requests.length, 1);

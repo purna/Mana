@@ -78,7 +78,7 @@ function renderRoleMuster(){
   $('musterBanner').hidden = !sabbath && !sixth && !musterCopyFrom;
   $('musterBanner').innerHTML = musterCopyFrom
     ? `<span>Copying <b>${musterCopyFrom}</b>'s plan — tap Paste on another tribe</span>` +
-      `<button data-paste-idle>Paste onto idle tribes</button><button data-copy-cancel>Done</button>`
+      `<button data-paste-idle>Paste idle</button><button data-copy-cancel>Done</button>`
     : sabbath
       ? `<span>The Sabbath — no manna falls today. Set crews to keep order and guard the camp.</span>`
       : sixth

@@ -908,7 +908,7 @@ function loreArticleHTML(key){
     (art.also ? `<div class="mi-title">${art.also}</div>` : '') +
     (art.summary ? `<p><b>${art.summary}</b></p>` : '') +
     `<p>${art.history || ''}</p>` +
-    `<button class="mi-back" data-lore-back="1">Back to the map card</button>` +
+    `<button class="mi-back" data-lore-back="1">Back</button>` +
   `</div>`;
 }
 function renderMapInfo(){
@@ -950,7 +950,7 @@ function renderMapInfo(){
     const answered = mapPassageInquiry === mapSelection.i;
     box.innerHTML = `<div class="mi-kicker">Passage · ${passage.scripture}</div><h4>${passage.name}</h4><p>${passage.text}</p>` +
       (answered ? `<p id="mapPassageCounsel" tabindex="-1"><b>Moses’ counsel</b> · ${passage.counsel}</p>`
-        : '<button class="mi-action" id="mapInquirePassage">Ask Moses to inquire</button>');
+        : '<button class="mi-action" id="mapInquirePassage">Inquire</button>');
     return;
   }
   if (mapSelection.kind === 'foe'){
@@ -967,7 +967,7 @@ function renderMapInfo(){
       `<div class="mi-chips"><span class="mi-chip"><b>Needed</b> ${foe.required.toLocaleString()} men</span>` +
       `<span class="mi-chip"><b>Army of Israel</b> ${army.toLocaleString()}</span>` +
       `<span class="mi-chip"><b>If won</b> ${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver</span></div>` +
-      `<button class="mi-action" id="mapWarCounsel">Open war council</button>` +
+      `<button class="mi-action" id="mapWarCounsel">War council</button>` +
       (loreKeyFor(mapSelection) ? `<button class="mi-more" data-lore="${loreKeyFor(mapSelection)}">Read more</button>` : '') +
       `<div class="mi-visit">${ready ? 'The host is able. Seek counsel before mustering.' : `${(foe.required-army).toLocaleString()} fighting men short of the need.`}</div>`;
     return;

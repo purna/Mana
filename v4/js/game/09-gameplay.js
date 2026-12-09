@@ -946,9 +946,9 @@ function renderRaidDefense(){
   const mosesPct = Math.round(mosesDefenseChance()*100);
   const towerPct = Math.round(towerDefenseChance()*100);
   $('raidSpecials').innerHTML =
-    `<button data-raid-action="moses"><b>Moses alone</b><span>Free · ${mosesPct}% · if it fails: wounds + 1 flock</span></button>` +
-    `<button data-raid-action="tower" ${towers && state.wood >= 2 ? '' : 'disabled'}><b>Watchtower volley</b><span>${towers ? `2 wood · ${towerPct}%` : 'No watchtower built'} · if it fails: 1 flock</span></button>` +
-    `<button data-raid-action="tribute" ${state.silver >= 6 ? '' : 'disabled'}><b>Pay tribute</b><span>6 silver · raiders withdraw, no loot</span></button>`;
+    `<button data-raid-action="moses"><b>Moses</b><span>Free · ${mosesPct}%</span></button>` +
+    `<button data-raid-action="tower" ${towers && state.wood >= 2 ? '' : 'disabled'}><b>Volley</b><span>${towers ? `2 wood · ${towerPct}%` : 'No tower'}</span></button>` +
+    `<button data-raid-action="tribute" ${state.silver >= 6 ? '' : 'disabled'}><b>Tribute</b><span>6 silver</span></button>`;
 
   // The tribal muster: one popup lists every tribe with the men it can
   // send; the committed force is what holds the line.
