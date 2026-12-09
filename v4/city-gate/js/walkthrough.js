@@ -1,7 +1,7 @@
 /* City Gate — walkthrough UI.
  * A compact, one-screen-at-a-time presentation of the judgement system for
- * embedding in the game: Step 1 assemble the court, Step 2 hear the petition,
- * Step 3 the verdict, Step 4 the court adjourns. No roaming chrome, no page
+ * embedding in the game: Step 1 hear the petition, Step 2 the verdict,
+ * Step 3 the court adjourns. No roaming chrome, no page
  * scrolling: only the step in play is on screen.
  *
  * CityGate.Walkthrough.boot(root, {
@@ -95,12 +95,48 @@
 .cgw-verdict.is-penalty{border-color:rgba(224,90,74,.6);background:rgba(224,90,74,.08)}
 .cgw-verdict h4{font-family:Cinzel,serif;margin:0 0 4px;font-size:18px}
 .cgw-verdict.is-blessing h4{color:var(--cgw-sage)} .cgw-verdict.is-penalty h4{color:var(--cgw-red)}
-.cgw-hint{border:1px solid var(--cgw-line);border-radius:10px;padding:6px 11px;font-size:13px;background:rgba(0,0,0,.25);margin:6px 0}
+.cgw-hint{position:relative;border:1px solid rgba(232,184,74,.55);border-left:4px solid var(--cgw-gold);border-radius:12px;padding:10px 14px 10px 50px;font-size:13.5px;line-height:1.55;background:linear-gradient(180deg,rgba(232,184,74,.16),rgba(232,184,74,.05));margin:9px 0;box-shadow:0 0 22px rgba(232,184,74,.14),inset 0 1px 0 rgba(255,236,190,.1);color:#f2e6cc}
+.cgw-hint::before{content:"";position:absolute;left:13px;top:12px;width:26px;height:26px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='%23e8b84a' opacity='.38'><rect x='3' y='2.5' width='18' height='19' rx='3.5'/></g><g fill='none' stroke='%23e8b84a' stroke-width='1.7' stroke-linecap='round'><path d='M6.5 6.5h11M6.5 10h11M6.5 13.5h7'/></g></svg>") no-repeat center/contain}
+.cgw-h-label{display:block;font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--cgw-gold);margin:0 0 3px}
+.cgw-h-label.cites{margin-top:9px}
+.cgw-h-cite{display:inline-block;font-size:12px;border:1px solid rgba(232,184,74,.5);border-radius:999px;padding:2px 10px;margin:3px 5px 0 0;background:rgba(0,0,0,.32);color:#ecd9ac;letter-spacing:.03em}
+.cgw-v-hero,.cgw-s-hero{display:flex;gap:14px;align-items:center;margin:2px 0 12px}
+.cgw-v-medal,.cgw-s-medal{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--cgw-line);background:radial-gradient(circle at 35% 28%,rgba(255,240,210,.14),rgba(0,0,0,.4))}
+.cgw-v-medal svg,.cgw-s-medal svg{width:44px;height:44px;display:block}
+.cgw-s-medal{color:#e8b84a;border-color:rgba(232,184,74,.6);box-shadow:0 0 24px rgba(232,184,74,.2)}
+.cgw-verdict.is-blessing .cgw-v-medal{color:#e8b84a;border-color:rgba(232,184,74,.6);box-shadow:0 0 24px rgba(232,184,74,.22)}
+.cgw-verdict.is-penalty .cgw-v-medal{color:#e0685a;border-color:rgba(224,90,74,.6);box-shadow:0 0 24px rgba(224,90,74,.18)}
+.cgw-v-title,.cgw-s-title{font-family:Cinzel,serif;font-size:24px;margin:0;letter-spacing:.02em}
+.cgw-s-title{color:var(--cgw-gold)}
+.cgw-verdict.is-blessing .cgw-v-title{color:var(--cgw-sage)} .cgw-verdict.is-penalty .cgw-v-title{color:var(--cgw-red)}
+.cgw-v-issue,.cgw-s-sub{font-size:13px;color:var(--cgw-dim);margin:3px 0 0;font-style:italic}
+.cgw-v-stats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.cgw-v-stat{flex:1;min-width:92px;border:1px solid var(--cgw-line);border-radius:10px;padding:7px 10px;text-align:center;background:rgba(0,0,0,.28)}
+.cgw-v-stat b{display:block;font-family:Cinzel,serif;font-size:18px;color:var(--cgw-gold)}
+.cgw-v-stat b.up{color:var(--cgw-sage)} .cgw-v-stat b.down{color:var(--cgw-red)}
+.cgw-v-stat small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--cgw-dim)}
+.cgw-v-rows{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
+.cgw-v-row{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:baseline;border:1px solid var(--cgw-line);border-radius:10px;padding:8px 12px;background:rgba(0,0,0,.28)}
+.cgw-v-row .k{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cgw-gold);opacity:.9}
+.cgw-v-row .t{font-size:14.5px;color:var(--cgw-ink)}
+.cgw-v-row.torah{border-color:rgba(157,187,116,.5)} .cgw-v-row.torah .k{color:var(--cgw-sage);opacity:1}
+.cgw-v-quote{margin:8px 0;padding:9px 14px;border-left:3px solid rgba(157,187,116,.55);background:rgba(157,187,116,.07);border-radius:0 10px 10px 0;font-style:italic;font-size:13.5px;color:#e8dcc4}
+.cgw-v-weigh{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.cgw-v-weigh em{font-style:normal;font-size:11.5px;color:var(--cgw-dim);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px 10px;background:rgba(0,0,0,.25)}
+.cgw-s-cases{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.cgw-s-case{display:flex;align-items:center;gap:10px;border:1px solid var(--cgw-line);border-radius:10px;padding:8px 12px;background:rgba(0,0,0,.28)}
+.cgw-s-case .t{flex:1;font-size:14px;color:var(--cgw-ink)}
+.cgw-s-case .t small{display:block;font-size:10px;color:var(--cgw-dim);letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+.cgw-s-case .pill{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 11px;border-radius:999px;border:1px solid;white-space:nowrap}
+.cgw-s-case .pill.ok{color:var(--cgw-sage);border-color:rgba(157,187,116,.55);background:rgba(157,187,116,.1)}
+.cgw-s-case .pill.bad{color:var(--cgw-red);border-color:rgba(224,90,74,.55);background:rgba(224,90,74,.1)}
+.cgw-s-case .d{font-weight:700;min-width:40px;text-align:right}
 .cgw-up{color:var(--cgw-sage);font-weight:700} .cgw-down{color:var(--cgw-red);font-weight:700}
 .cgw-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
-.cgw-stat{border:1px solid var(--cgw-line);border-radius:10px;padding:8px 10px;text-align:center}
+.cgw-stat{border:1px solid var(--cgw-line);border-radius:10px;padding:8px 10px;text-align:center;background:rgba(0,0,0,.28)}
 .cgw-stat b{display:block;font-size:19px;color:var(--cgw-gold);font-family:Cinzel,serif}
-.cgw-stat span{font-size:11px;color:var(--cgw-dim)}
+.cgw-stat b.cgw-up{color:var(--cgw-sage)} .cgw-stat b.cgw-down{color:var(--cgw-red)}
+.cgw-stat span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--cgw-dim)}
 .cgw-foot{flex:0 0 auto;display:flex;gap:10px;align-items:center;padding-top:9px;margin-top:8px;border-top:1px solid rgba(255,255,255,.08)}
 .cgw-foot .cgw-spacer{flex:1}`;
 
@@ -118,22 +154,11 @@
   <span class="cgw-chip" data-w="hud-petition"></span>
 </header>
 <nav class="cgw-rail" data-w="rail">
-  <span data-step="1">1 · Assemble</span><span data-step="2">2 · Petition</span><span data-step="3">3 · Verdict</span><span data-step="4">4 · Adjourn</span>
+  <span data-step="1">1 · Petition</span><span data-step="2">2 · Verdict</span><span data-step="3">3 · Adjourn</span>
 </nav>
 <main class="cgw-stage" data-w="stage">
 
   <section data-step-block="1" class="is-hidden">
-    <p class="cgw-kicker">Step 1 · Assemble the court</p>
-    <h3>The Gate Awaits</h3>
-    <p class="cgw-muted" data-w="intro-text"></p>
-    <div class="cgw-foot">
-      <span class="cgw-small cgw-muted" data-w="band-note"></span>
-      <span class="cgw-spacer"></span>
-      <button class="cgw-btn-gold" data-w="begin">Hear today's petitions</button>
-    </div>
-  </section>
-
-  <section data-step-block="2" class="is-hidden">
     <div class="cgw-row" style="justify-content:space-between">
       <p class="cgw-kicker" data-w="p-kicker" style="margin:0 0 6px"></p>
       <span class="cgw-timer is-hidden" data-w="p-timer"></span>
@@ -169,16 +194,9 @@
     </div>
   </section>
 
-  <section data-step-block="3" class="is-hidden">
-    <p class="cgw-kicker">Step 3 · The verdict</p>
-    <div class="cgw-verdict" data-w="v-panel">
-      <h4 data-w="v-head"></h4>
-      <p data-w="v-deltas"></p>
-      <p data-w="v-issue"></p>
-      <p data-w="v-chosen"></p>
-      <div data-w="v-torah"></div>
-      <p class="cgw-small cgw-muted" data-w="v-breakdown"></p>
-    </div>
+  <section data-step-block="2" class="is-hidden">
+    <p class="cgw-kicker">Step 2 · The verdict</p>
+    <div class="cgw-verdict" data-w="v-panel"></div>
     <div class="cgw-foot">
       <span class="cgw-small cgw-muted" data-w="v-note"></span>
       <span class="cgw-spacer"></span>
@@ -186,13 +204,14 @@
     </div>
   </section>
 
-  <section data-step-block="4" class="is-hidden">
-    <p class="cgw-kicker">Step 4 · Court adjourned</p>
-    <h3>Court Adjourned</h3>
-    <p class="cgw-muted" data-w="s-line"></p>
+  <section data-step-block="3" class="is-hidden">
+    <p class="cgw-kicker">Step 3 · Court adjourned</p>
+    <div class="cgw-s-hero"><span class="cgw-s-medal" data-w="s-medal"></span><div>
+      <h3 class="cgw-s-title">Court Adjourned</h3>
+      <p class="cgw-s-sub" data-w="s-line"></p></div></div>
     <div class="cgw-stat-grid" data-w="s-grid"></div>
-    <p class="cgw-small cgw-muted" data-w="s-cases"></p>
-    <p class="cgw-small" data-w="s-band"></p>
+    <div class="cgw-s-cases" data-w="s-cases"></div>
+    <blockquote class="cgw-v-quote" data-w="s-band"></blockquote>
     <p data-w="s-earned"></p>
     <div class="cgw-foot">
       <span class="cgw-small cgw-muted">This result now feeds the journey.</span>
@@ -213,7 +232,7 @@
     if (footer){
       footer.classList.add('cgw-actions');
       footer.replaceChildren();
-      for (const [step, actions] of [[2,['p-submit','p-next']],[3,['v-continue']]]){
+      for (const [step, actions] of [[1,['p-submit','p-next']],[2,['v-continue']]]){
         const group = document.createElement('div');
         group.hidden = true;
         group.append(...actions.map($));
@@ -237,7 +256,7 @@
          step opens it again (back to the bench, the last verdict, the
          summary of the adjourned court). The listener is delegated at the
          document so it survives span re-renders and the overlay stack. */
-      const railTitles = { 1: 'Assemble the court', 2: 'Open the bench', 3: 'Review the last verdict', 4: 'Review the adjourned court' };
+      const railTitles = { 1: 'Open the bench', 2: 'Review the last verdict', 3: 'Review the adjourned court' };
       const railNav = root.querySelector('[data-w="rail"]');
       stepEls.forEach((el) => {
         const t = Number(el.getAttribute('data-step'));
@@ -248,21 +267,20 @@
         if (!el || !railNav || !railNav.contains(el) || !root.contains(el)) return;
         const t = Number(el.getAttribute('data-step'));
         if (t === step || !railCan(t)) return;
-        if (t === 2) { selected = null; show(2); renderStep2(); }
-        else if (t === 3) { show(3); renderStep3(); }
-        else if (t === 4) { show(4); renderStep4(engine.state.lastSession); }
+        if (t === 1) { selected = null; show(1); renderStep2(); }
+        else if (t === 2) { show(2); renderStep3(); }
+        else if (t === 3) { show(3); renderStep4(engine.state.lastSession); }
       };
       document.addEventListener('click', followRail);
 
       /* Which rail steps open right now: the bench while a hearing sits,
          the verdict once one has been delivered, the adjourned summary
-         once the court has closed. Step 1 is the door of the day and stays
-         a marker of arrival rather than a further door. */
+         once the court has closed. */
       function railCan(target) {
         const s = engine.state.session;
-        if (target === 2) return !!s && step !== 2;
-        if (target === 3) return !!s && s.results.length > 0 && step !== 3;
-        if (target === 4) return !s && !!engine.state.lastSession && step !== 4;
+        if (target === 1) return !!s && step !== 1;
+        if (target === 2) return !!s && s.results.length > 0 && step !== 2;
+        if (target === 3) return !s && !!engine.state.lastSession && step !== 3;
         return false;
       }
       function show(n) {
@@ -298,22 +316,7 @@
         }
       }
 
-      /* ---- step 1 ---- */
-      function renderStep1() {
-        const st = engine.state, cal = engine.calendar(Math.max(1, st.round + 1));
-        const n = engine.cfg.session.casesPerSession;
-        $('intro-text').textContent = `Court sits for Year ${cal.year}, Month ${cal.month}. ${n} petition${n > 1 ? 's' : ''} await your judgement.`;
-        $('band-note').textContent = `Standing ${st.standing} · ${engine.getBand().label}`;
-        hud();
-      }
-      $('begin').onclick = () => {
-        selected = null; wager = 'cautious';
-        syncDifficulty(engine.state.round + 1);
-        engine.startSession({ round: engine.state.round + 1 });
-        show(2); renderStep2();
-      };
-
-      /* ---- step 2 ---- */
+      /* ---- step 1: the petition ---- */
       function renderWager() {
         const w = engine.cfg.scoring.wagers;
         $('p-wager').innerHTML = Object.keys(w).map((k) =>
@@ -338,8 +341,9 @@
         wb.onclick = () => { engine.useWitness(); renderStep2(); };
         const hp = $('p-hint');
         if (u.hintStage >= 1) {
-          let html = `<strong>Torah principle:</strong> ${esc(c.hint)}`;
-          if (u.hintStage >= 2) html += `<br><strong>Elders point you to:</strong> ${c.citations.map(esc).join('; ')}`;
+          let html = `<span class="cgw-h-label">Torah principle</span>${esc(c.hint)}`;
+          if (u.hintStage >= 2) html += `<span class="cgw-h-label cites">Elders point you to</span>` +
+            c.citations.map((x) => `<span class="cgw-h-cite">${esc(x)}</span>`).join('');
           hp.innerHTML = html; hp.classList.remove('is-hidden');
         } else hp.classList.add('is-hidden');
       }
@@ -364,7 +368,7 @@
         chip.classList.remove('is-hidden');
         const tick = () => {
           const left = u.deadline - Date.now();
-          if (left <= 0) { stopTimer(); engine.timeout(); show(3); renderStep3(); return; }
+          if (left <= 0) { stopTimer(); engine.timeout(); show(2); renderStep3(); return; }
           const s = Math.ceil(left / 1000);
           chip.textContent = '⏳ ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
           chip.classList.toggle('urgent', left < 10000);
@@ -395,7 +399,7 @@
         $('p-submit').disabled = !selected;
         $('p-next').textContent = s.index < s.cases.length - 1 ? 'Next Petition' : 'Close the Session';
         $('p-status').textContent = u.done ? 'Ruling delivered — see the verdict.' : (selected ? '' : 'Choose a ruling to continue.');
-        if (u.done) { stopTimer(); show(3); renderStep3(); return; }
+        if (u.done) { stopTimer(); show(2); renderStep3(); return; }
         renderTimer(u);
       }
       $('p-submit').onclick = () => {
@@ -408,11 +412,21 @@
       $('p-appeal-no').onclick = () => { engine.declineAppeal(); renderStep2(); };
       $('p-next').onclick = () => {
         const r = engine.next();
-        if (r && r.status === 'complete') { show(4); renderStep4(r.result); }
+        if (r && r.status === 'complete') { show(3); renderStep4(r.result); }
         else { selected = null; wager = 'cautious'; renderStep2(); }
       };
 
-      /* ---- step 3 ---- */
+      /* ---- step 2: the verdict ---- */
+      /* Duotone scales of justice: halo and pans in a soft tone, the frame
+         in full colour. The medal takes its hue from the panel class. */
+      const verdictIcon = '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+        '<g fill="currentColor" opacity=".35"><circle cx="24" cy="24" r="21"/>' +
+        '<path d="M3.5 26.5a7.5 6.5 0 0 0 15 0Z"/><path d="M29.5 26.5a7.5 6.5 0 0 0 15 0Z"/></g>' +
+        '<g fill="currentColor"><circle cx="24" cy="8" r="2.6"/>' +
+        '<rect x="22.8" y="10" width="2.4" height="25" rx="1.2"/>' +
+        '<rect x="9" y="13.4" width="30" height="2.4" rx="1.2"/>' +
+        '<rect x="9.7" y="15.4" width="1.3" height="10.6"/><rect x="37" y="15.4" width="1.3" height="10.6"/>' +
+        '<path d="M16 35h16l3 5H13l3-5Z"/></g></svg>';
       function renderStep3() {
         stopTimer(); hud();
         const s = engine.state.session; if (!s) return;
@@ -422,37 +436,60 @@
         else if (v.accurate) head = 'Righteous Ruling';
         else if (v.appealed && v.rawCorrect) head = 'Appeal Granted';
         else head = 'Flawed Ruling';
-        $('v-panel').className = 'cgw-verdict ' + (v.accurate ? 'is-blessing' : 'is-penalty');
-        $('v-head').textContent = head;
-        $('v-deltas').innerHTML = `<span class="${v.standingDelta >= 0 ? 'cgw-up' : 'cgw-down'}">Standing ${sign(v.standingDelta)}</span> · <span class="cgw-up">Renown +${v.renown}</span>` +
-          (v.streak ? ` · <span class="cgw-muted" style="font-weight:400">righteous run ${v.streak}</span>` : '');
-        $('v-issue').innerHTML = `<strong>The issue:</strong> ${esc(v.title)}`;
-        $('v-chosen').innerHTML = `<strong>Your ruling:</strong> ${esc(v.chosenLabel || 'No ruling given')}`;
-        $('v-torah').innerHTML = (!v.rawCorrect || v.timedOut)
-          ? `<p><strong>The Torah’s ruling:</strong> ${esc(v.correctLabel)}</p><p class="cgw-small cgw-muted">${esc(engine.currentCase().rationale)}</p>` : '';
-        $('v-breakdown').innerHTML = v.breakdown && v.breakdown.length ? '<strong>How it was weighed:</strong> ' + v.breakdown.map(esc).join(' · ') : '';
+        const panel = $('v-panel');
+        panel.className = 'cgw-verdict ' + (v.accurate ? 'is-blessing' : 'is-penalty');
+        const shownTorah = !v.rawCorrect || v.timedOut;
+        panel.innerHTML =
+          `<div class="cgw-v-hero"><span class="cgw-v-medal">${verdictIcon}</span><div>` +
+            `<h4 class="cgw-v-title">${esc(head)}</h4>` +
+            `<p class="cgw-v-issue">The issue: ${esc(v.title)}</p></div></div>` +
+          `<div class="cgw-v-stats">` +
+            `<span class="cgw-v-stat"><b class="${v.standingDelta >= 0 ? 'up' : 'down'}">${sign(v.standingDelta)}</b><small>Standing</small></span>` +
+            `<span class="cgw-v-stat"><b class="up">+${v.renown}</b><small>Renown</small></span>` +
+            (v.streak ? `<span class="cgw-v-stat"><b>${v.streak}</b><small>Righteous run</small></span>` : '') +
+          `</div>` +
+          `<div class="cgw-v-rows">` +
+            `<div class="cgw-v-row"><span class="k">Your ruling</span><span class="t">${esc(v.chosenLabel || 'No ruling given')}</span></div>` +
+            (shownTorah ? `<div class="cgw-v-row torah"><span class="k">The Torah’s ruling</span><span class="t">${esc(v.correctLabel)}</span></div>` : '') +
+          `</div>` +
+          (shownTorah ? `<blockquote class="cgw-v-quote">${esc(engine.currentCase().rationale)}</blockquote>` : '') +
+          (v.breakdown && v.breakdown.length ? `<p class="cgw-v-weigh">${v.breakdown.map((b) => `<em>${esc(b)}</em>`).join('')}</p>` : '');
         const more = s.index < s.cases.length - 1;
         $('v-note').textContent = more ? `Petition ${s.index + 2} of ${s.cases.length} awaits.` : 'That was the last petition — the court will adjourn.';
         $('v-continue').textContent = more ? 'Back to the bench' : 'Adjourn the court';
         $('v-continue').onclick = () => {
           /* advance the session from here, whichever petition this was */
           const r = engine.next();
-          if (r && r.status === 'complete') { show(4); renderStep4(r.result); }
-          else { selected = null; wager = 'cautious'; show(2); renderStep2(); }
+          if (r && r.status === 'complete') { show(3); renderStep4(r.result); }
+          else { selected = null; wager = 'cautious'; show(1); renderStep2(); }
         };
       }
 
-      /* ---- step 4 ---- */
+      /* ---- step 3: adjourned ---- */
+      /* Duotone of the setting sun: the day's sitting is done. */
+      const adjournIcon = '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+        '<g fill="currentColor" opacity=".35"><circle cx="24" cy="24" r="21"/></g>' +
+        '<g fill="currentColor"><path d="M24 13a9 9 0 0 1 9 9H15a9 9 0 0 1 9-9Z"/>' +
+        '<rect x="22.8" y="4.5" width="2.4" height="5" rx="1.2"/>' +
+        '<rect x="10.2" y="9.6" width="2.4" height="5" rx="1.2" transform="rotate(-45 11.4 12.1)"/>' +
+        '<rect x="35.4" y="9.6" width="2.4" height="5" rx="1.2" transform="rotate(45 36.6 12.1)"/>' +
+        '<rect x="7" y="25.5" width="34" height="2.6" rx="1.3" opacity=".85"/>' +
+        '<rect x="12" y="31.5" width="24" height="2.6" rx="1.3" opacity=".6"/>' +
+        '<rect x="17" y="37.5" width="14" height="2.6" rx="1.3" opacity=".4"/></g></svg>';
       function renderStep4(r) {
         hud();
-        $('s-line').innerHTML = `Year ${r.calendar.year}, Month ${r.calendar.month} (round ${r.round}): <b>${r.correctCount} of ${r.total}</b> rulings upheld the Torah${r.flawless ? ' — <span class="cgw-badge ok">Flawless session</span>' : ''}.`;
+        $('s-medal').innerHTML = adjournIcon;
+        $('s-line').innerHTML = `Year ${r.calendar.year}, Month ${r.calendar.month} · round ${r.round} — <b style="font-style:normal;color:var(--cgw-ink)">${r.correctCount} of ${r.total}</b> rulings upheld the Torah`;
         $('s-grid').innerHTML = `
           <div class="cgw-stat"><b class="${cls(r.standingDelta)}">${sign(r.standingDelta)}</b><span>Standing (${r.standingBefore} → ${r.standingAfter})</span></div>
-          <div class="cgw-stat"><b>+${r.renownGained}</b><span>Renown earned</span></div>
+          <div class="cgw-stat"><b class="cgw-up">+${r.renownGained}</b><span>Renown earned</span></div>
           <div class="cgw-stat"><b>${r.streak}</b><span>Righteous run</span></div>
           <div class="cgw-stat"><b>${esc(r.rank.title)}</b><span>Current rank</span></div>`;
         $('s-cases').innerHTML = r.cases.map((c) =>
-          `${esc(c.title)} <small>(${esc(c.category)})</small> — <span class="${c.correct ? 'cgw-up' : 'cgw-down'}">${c.timedOut ? 'Timed out' : c.correct ? 'Righteous' : 'Flawed'} ${sign(c.standingDelta)}</span>`).join('<br>');
+          `<div class="cgw-s-case"><span class="t">${esc(c.title)}<small>${esc(c.category)}</small></span>` +
+          `<span class="pill ${c.correct ? 'ok' : 'bad'}">${c.timedOut ? 'Timed out' : c.correct ? 'Righteous' : 'Flawed'}</span>` +
+          `<span class="d ${cls(c.standingDelta)}">${sign(c.standingDelta)}</span></div>`).join('') +
+          (r.flawless ? '<p><span class="cgw-badge ok">Flawless session</span></p>' : '');
         $('s-band').innerHTML = `<strong>${esc(r.band.label)}.</strong> <span class="cgw-muted">${esc(engine.getBand().narrative)}</span>`;
         $('s-earned').innerHTML = (r.newBadges.length || r.powerupsEarned.length)
           ? r.newBadges.map((b) => `<span class="cgw-badge ok">★ ${esc(b.label || b)} of ${esc(b.category || '')}</span>`).join('') +
@@ -463,7 +500,7 @@
 
       engine.on('verdict', (v) => { if (options.onVerdict) options.onVerdict(v); });
       syncDifficulty();
-      show(1); renderStep1();
+      show(1); hud();
 
       return {
         engine: engine,
@@ -472,14 +509,14 @@
           selected = null; wager = 'cautious';
           syncDifficulty(o && o.round);
           engine.startSession(o || {});
-          show(2); renderStep2();
+          show(1); renderStep2();
         },
         render: hud,
         getState: () => JSON.parse(JSON.stringify(engine.state)),
         getStanding: () => engine.state.standing,
         getBand: () => engine.getBand(),
         getRank: () => engine.getRank(),
-        setDifficulty: (d) => { engine.setDifficulty(d); hud(); if (step === 1) renderStep1(); },
+        setDifficulty: (d) => { engine.setDifficulty(d); hud(); },
         hasSessionInProgress: () => !!engine.state.session,
         on: engine.on
       };

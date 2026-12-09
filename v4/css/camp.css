@@ -107,12 +107,11 @@
   #campTribeRail .rail-item{width:calc(33% - 4px)}
 }
 
-#campOverlay .camp-return{
-  position:sticky;bottom:0;z-index:3;margin-top:14px;padding-top:1px;
-  background:#21160e;
-  box-shadow:0 -8px 18px rgba(16,10,5,.65);
-}
-#campOverlay .sheet{padding-bottom:16px}
+/* The camp sheet fits the screen: the body scrolls, and the Return footer
+   is pinned below it — nothing scrolls behind the button any more. */
+#campOverlay .sheet{display:flex;flex-direction:column;overflow:hidden;padding-bottom:16px}
+#campOverlay .camp-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e8b84a55 transparent;padding-right:2px}
+#campOverlay .camp-return{flex:none;margin-top:10px;padding-top:1px;background:none}
 
 .app-version{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:35;
   font-family:Cinzel,serif;font-size:9px;letter-spacing:.12em;color:rgba(232,220,196,.42);
