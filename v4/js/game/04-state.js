@@ -93,19 +93,19 @@ function campLegMode(site){
 
 /* Daily march on dry ground (called at dawn from endDay). */
 function marchCampDaily(){
-  if (state.mode !== 'playing') return false;
+  if (state.mode !== 'playing') return { ok: false };
   const st = currentStation();
-  if (!st) return false;
-  if (campLegMode() === 'oasis') return false;   // an oasis holds the camp
-  if (dist(CAMP, st) <= MARCH_STOP + DAY_MARCH) return false;
+  if (!st) return { ok: false };
+  if (campLegMode() === 'oasis') return { ok: false, day: state.day };   // an oasis holds the camp
+  if (dist(CAMP, st) <= MARCH_STOP + DAY_MARCH) return { ok: false, day: state.day };
   const site = marchSite();
-  if (!site) return false;
+  if (!site) return { ok: false };
   const day = state.day;
   if (migrateCamp(site)){
     say(`There is no water here for the flocks. Israel decamps and marches a day toward ${st.name}.`);
-    return true;
+    return { ok: true, day };
   }
-  return false;
+  return { ok: false, day };
 }
 
 function stationRequirements(index = state.stationIndex){

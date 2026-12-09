@@ -626,6 +626,7 @@ async function openGateCourt(){
   }
 }
 function closeGateCourt(){
+  state.gatePending = false;
   $('gateOverlay').classList.remove('open');
   if (state.mode === 'gate') state.mode = 'playing';
   saveGame();
@@ -835,7 +836,12 @@ function endDay(){
 
   state.day += 1;
   state.dayTracking = { manna:0, water:0, wood:0, stone:0 };
-  marchCampDaily();
+  const dayHit = marchCampDaily();
+  if (dayHit && dayHit.ok && state.mode === 'playing') {
+    // A day's march completed: the city gate court sits at day's end, before
+    // the camp settles into the new week-month.
+    try { openGateCourt(); return; } catch (e) { console.warn('Gate court failed to open', e); }
+  }
   state.duskDone = false;
   state.nightDone = false;
   state.mannaSpawned = false;
