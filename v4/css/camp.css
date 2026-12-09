@@ -323,3 +323,29 @@
 .defend-tools span,#defendSummary{color:#e8dcc4;line-height:1.4}
 .defend-tools button[aria-pressed="true"]{border-color:#f2cc6b;background:#553c1c}
 .defend-placement{color:#cbb894;font-size:13px;line-height:1.4}
+
+
+#campOverlay .camp-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  margin:0 0 14px;
+}
+#campOverlay .camp-tabs button{
+  border:1px solid #e8b84a55;
+  background:#1e150e;
+  color:#e8dcc4;
+}
+#campOverlay .camp-tabs button:hover,
+#campOverlay .camp-tabs button[aria-selected="true"]{
+  border-color:#e8b84a;
+  background:linear-gradient(#e8b84a35,#e8b84a1a);
+  color:#ffe197;
+}
+#campOverlay .camp-tabs button:focus-visible{
+  outline:2px solid #ffe197;
+  outline-offset:2px;
+}
+#campOverlay .camp-workshop{margin-top:0}
+#campOverlay [role="tabpanel"][hidden]{display:none}

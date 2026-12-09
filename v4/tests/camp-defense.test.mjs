@@ -25,3 +25,28 @@ test('raid damage carries back to defenses and repairs charge only for a damaged
   assert.equal(runInContext('defenseCondition(structures[0])', context), 1);
   assert.deepEqual(context.state, { wood:0, stone:0 });
 });
+
+test('a monthly raid deploys the standing watch and carries placed defenses straight into the battlefield', () => {
+  const battles = [];
+  const context = createContext({
+    state:{ mode:'playing', stationIndex:0, raidSeed:42, manna:30, pendingSiegeRaid:true },
+    CAMP:{ x:14,y:14 },
+    structures:[{ kind:'sentry', x:16,y:14 },{ kind:'tower', x:12,y:14, integrity:.5 }],
+    CAMP_DEFENSE_RANGE:{ tower:5.5,sentry:5 },
+    defenseCondition:st => st.integrity ?? 1,
+    totalLivestock:() => 100, totalPopulation:() => 600,
+    siegeSquadCount:() => 4, yearOfMonth:() => 1, monthName:() => 'Nisan', monthOfYear:() => 1,
+    musterDraftFor:kind => { assert.equal(kind,'defend'); return { Judah:75 }; },
+    musterDraftTotal:row => row.Judah,
+    siegeReserveForMen:men => men * 2,
+    startBattle:cfg => battles.push(cfg)
+  });
+  runInContext(readFileSync(new URL('../js/game/06-encounters.js', import.meta.url), 'utf8'), context);
+  runInContext('beginSiege = startBattle; launchSiegeRaid();', context);
+  assert.equal(battles.length,1);
+  assert.equal(context.state.pendingSiegeRaid,false);
+  assert.equal(battles[0].mode,'defend');
+  assert.equal(battles[0].reserve,150);
+  assert.equal(battles[0].layout.find(b => b.t === 'tower').integrity,.5);
+  assert.equal(battles[0].layout.find(b => b.t === 'sentry').defenseIndex,0);
+});

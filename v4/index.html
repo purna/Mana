@@ -213,7 +213,7 @@
     <div class="kicker">The camp of Israel</div>
     <h2 id="defendTitle">Camp defenses</h2>
     <p id="defendSummary"></p>
-    <p class="defend-placement">Choose a watchtower, sentry post, grain store, pen or tent, then select clear ground near camp. Towers and posts return to storage each week and can be set out again for free.</p>
+    <p class="defend-placement">Place sentry posts to spot raiders and watchtowers to fire on them. Set the watch to choose which tribes will respond. When raiders arrive, deploy the watch around your defenses and sound the horn.</p>
     <div class="defend-tools" id="defendTools">
       <button type="button" data-defense-tool="tower"><b>Place watchtower</b><span id="defendTowerNote"></span></button>
       <button type="button" data-defense-tool="sentry"><b>Place sentry post</b><span id="defendSentryNote"></span></button>
@@ -276,7 +276,7 @@
     <div class="return-divider" aria-hidden="true"></div>
     <div class="modal-actions">
       <button class="primary" id="musterGo"><span id="musterGoLabel">March</span></button>
-      <button class="ghost" id="musterNo">Stand down</button>
+      <button class="ghost" id="musterNo">Back</button>
     </div>
   </div>
 </div>
@@ -426,9 +426,14 @@
 <!-- Camp / colony -->
 <div class="overlay" id="campOverlay">
   <div class="sheet wide">
-    <div class="camp-scroll">
     <div class="kicker">The Camp</div>
     <h2>Israel in the Wilderness</h2>
+    <div class="camp-tabs" id="campTabs" role="tablist" aria-label="Camp management">
+      <button type="button" id="campOverviewTab" role="tab" aria-selected="true" aria-controls="campOverview">Overview</button>
+      <button type="button" id="campBuildTab" role="tab" aria-selected="false" aria-controls="campWorkshop" tabindex="-1">Build and organise</button>
+    </div>
+    <div class="camp-scroll">
+    <section id="campOverview" role="tabpanel" aria-labelledby="campOverviewTab" tabindex="0">
     <div id="campSummary" class="camp-summary"></div>
     <div class="camp-layout">
       <aside class="muster-rail" id="campTribeRail" aria-label="The twelve tribes"></aside>
@@ -438,7 +443,8 @@
         <div id="campAllTribes" class="camp-all-tribes"></div>
       </section>
     </div>
-    <section class="camp-workshop" aria-labelledby="campBuildTitle">
+    </section>
+    <section class="camp-workshop" id="campWorkshop" role="tabpanel" aria-labelledby="campBuildTab" tabindex="0" hidden>
       <h3 id="campBuildTitle">Build and organise the camp</h3>
       <div class="camp-workshop-intro">
         <p id="campBuildNote"></p>

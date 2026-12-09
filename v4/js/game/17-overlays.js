@@ -264,6 +264,26 @@ document.querySelectorAll('[data-camp-gather]').forEach(button => {
     closeCamp();
   });
 });
+$('campTabs').addEventListener('click', event => {
+  const tab = event.target.closest('[role="tab"]');
+  if (tab) selectCampTab(tab);
+});
+$('campTabs').addEventListener('keydown', event => {
+  const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+  const current = tabs.indexOf(event.target);
+  if (current < 0) return;
+  const next = {
+    ArrowLeft: (current + tabs.length - 1) % tabs.length,
+    ArrowRight: (current + 1) % tabs.length,
+    Home: 0,
+    End: tabs.length - 1
+  }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  selectCampTab(tabs[next]);
+  tabs[next].focus();
+});
+
 document.querySelectorAll('#buildButtons button').forEach(btn => {
   btn.addEventListener('click', () => startBuild(btn.dataset.build, $('campBuildTribe').value));
 });

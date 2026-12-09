@@ -54,13 +54,13 @@ function musterStepFor(cap){
 }
 
 /* The draft the modal opens with: for a defence, the standing watch set by
-   the player (then the last muster); for an attack, the last muster the
+   the player; for an attack, the last muster the
    tribes fielded — each trimmed to what the tribes still have. Otherwise a
    fighting share. */
 function musterDraftFor(kind, foe){
   const prev = (kind === 'attack'
     ? state.lastMuster?.byTribe
-    : (state.watchOrder?.byTribe || state.lastMuster?.byTribe)) || null;
+    : state.watchOrder?.byTribe) || null;
   const draft = {};
   for (const t of TRIBES){
     const cap = tribeFightingMen(t.name);
@@ -143,7 +143,7 @@ function openSetWatch(){
     title: 'Set the watch',
     kicker: 'Defend · the camp of Israel',
     goLabel: 'Set the watch',
-    intro: 'The camp is quiet, but the watch never sleeps. Choose tribe by tribe how many stand ready against the night raiders; the watch you set here opens ready-made whenever raiders come.',
+    intro: 'The camp is quiet, but the watch never sleeps. Choose tribe by tribe how many stand ready against the night raiders; these troops will be ready to deploy when raiders reach the camp.',
     onConfirm(muster){
       say(`The watch is set: ${muster.total.toLocaleString()} men stand tribe by tribe against the raiders.`);
       saveGame();

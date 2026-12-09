@@ -1176,6 +1176,16 @@ function counselCitizen(c){
   updateHud(true);
 }
 
+function selectCampTab(activeTab){
+  for (const tab of $('campTabs').querySelectorAll('[role="tab"]')){
+    const active = tab === activeTab;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  $('campOverlay').querySelector('.camp-scroll').scrollTop = 0;
+}
+
 function openCamp(){
   if (state.mode !== 'playing') return;
   if (state.layoutEdit) closeLayoutEditor();
@@ -1184,6 +1194,7 @@ function openCamp(){
   $('buildBanner').hidden = true;
   updateCampUI();
   $('campOverlay').classList.add('open');
+  selectCampTab($('campOverviewTab'));
   updateStageMenu();
 }
 function closeCamp(){

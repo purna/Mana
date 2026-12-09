@@ -1,6 +1,8 @@
 # MANNA — Improvements
 
 ## Completed in the Exodus overhaul
+
+- [x] **Camp tabs** separate the overview from building and layout tools.
 - [x] **Exodus journey overview** with isometric Egypt and Red Sea Crossing close-ups and selectable wilderness locations.
 - [x] **PWA update prompt**: updated builds wait behind a “Reload” banner instead of silently swapping the shell (`sw.js` + registration).
 - [x] **Resource-flight feedback**: gathered manna and wood arc to the camp stores, with arrival sparkles and basket pops; reduced motion falls back to text pops.

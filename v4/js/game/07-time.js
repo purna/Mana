@@ -56,30 +56,9 @@ function dawn(){
     openDailyRoles();
     return;
   }
-  // A new week begins: the watch is struck, and setting the watchtowers and
-  // sentry posts anew is the player's first task of the week.
-  if (dayOfMonth() === 1) strikeDefenses();
   spawnManna();
   openDailyRoles();
   if (state.judgesYear !== yearOfMonth()) state.pendingJudges = true;
-}
-
-/* At the start of each week the watch is struck: watchtowers and sentry posts
-   are packed into the camp store, and the player must set them out again.
-   They are re-placed free from the store; blueprints make the task quick. */
-function strikeDefenses(){
-  let towers = 0, sentries = 0;
-  structures = structures.filter(st => {
-    if (st.kind === 'tower'){ towers++; state.defenseStore.tower = (state.defenseStore.tower||0) + 1; return false; }
-    if (st.kind === 'sentry'){ sentries++; state.defenseStore.sentry = (state.defenseStore.sentry||0) + 1; return false; }
-    return true;
-  });
-  markRebuild();
-  if (towers || sentries){
-    say(`A new week: the watch is struck. ${towers} watchtower${towers===1?'':'s'} and ${sentries} sentry post${sentries===1?'':'s'} wait in the camp store — set them out again from Defend.`);
-    updateCampUI();
-  }
-  saveGame();
 }
 
 function spawnManna(){

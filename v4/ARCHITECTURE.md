@@ -2,11 +2,13 @@
 
 ## Runtime
 
+Camp’s Overview and Build and organise tabs share the existing camp state, actions and scroll area.
+
 The Attack map resolves Moses’ inquiry on the target card. Recommended deployment and custom muster both enter the same tactical engine. Battlefields sample the encounter’s terrain tiles and elevations. The deployment overlay uses the same tile checks as placement, and troop cards render previews from the tactical models.
 
 Crew plans pool food and water. Wood and stone are split at dusk between the shared camp store and each tribe’s reserve using the contribution set at muster. Tribal reserve materials fund monthly household projects, and repeated heavy levies can stall growth. Placed pens and grain stores supply the locations used on the tactical raid board.
 
-The Defend panel drives the field placement, repair and coverage tools. Monthly raids exchange each defense’s condition with the tactical board, using its index in the frozen camp layout to return damage to the original structure.
+The Defend panel drives the field placement, repair and coverage tools. Monthly raids use the saved watch (or a default share) and open in deployment. The available reserve is split between ready squads and reinforcements released on first sighting. Defenses keep their placements across weeks. Monthly raids exchange each defense’s condition with the tactical board, using its index in the frozen camp layout to return damage to the original structure.
 
 A Vite + Three.js browser game. The source lives in `js/` and is bundled by Vite. Root `index.html` is the development entry; `npm run build` writes `dist/`.
 

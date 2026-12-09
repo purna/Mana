@@ -257,7 +257,7 @@ function campaignBattleField(){
   (structures || []).forEach((st, defenseIndex) => {
     if (st.kind === 'tent') lay.push({ t:'tent', x:Math.round(st.x), y:Math.round(st.y), lv:1 });
     else if (CAMP_DEFENSE_RANGE[st.kind]) lay.push({
-      t:st.kind === 'sentry' ? 'wall' : 'tower', x:Math.round(st.x), y:Math.round(st.y),
+      t:st.kind, x:Math.round(st.x), y:Math.round(st.y),
       defenseIndex, integrity:defenseCondition(st)
     });
   });
@@ -327,31 +327,13 @@ function launchSiegeRaid(){
   const level = Math.min(2, Math.floor(state.stationIndex/3));
   const menPerSquad = Math.max(8, Math.min(900, Math.round(totalPopulation()/Math.max(1,squads))));
   const title = `Year ${yearOfMonth()} · ${monthName()} — raid on the camp`;
-  Siege.briefing({
-    title:'Raiders at the camp',
-    subtitle:title,
-    body:'Raiders come for the grain stores and the flock pens. Choose the defenders from the tribes, deploy squads, hold the stores, and drive them off. Watchtowers give warning time; spike trenches slow them. ' + (state.raiderCamp ? 'Their camp still holds plunder from last month.' : ''),
-    goLabel:'Choose the defenders'
-  }, go => {
-    if (!go){ say('The raid is met unready — the defenses still hold as they stand.'); state.pendingSiegeRaid = true; return; }
-    // The watch is chosen tribe by tribe: what the tribes commit is what
-    // stands between the raiders and the stores.
-    openMusterModal({
-      kind:'defend',
-      title:'Set the watch',
-      kicker:'Defense of the camp',
-      goLabel:'Sound the horn',
-      intro:'Choose how many fighting men <b>each tribe</b> sends to hold the grain, the flocks and the tents. What the tribes commit is what fields against the raid.',
-      onConfirm: muster => {
-        beginSiege({
-          mode:'defend', title:'Raid on the camp', subtitle: title, level,
-          layout: field.layout, reserve: siegeReserveForMen(muster.total, scale), menPerSquad,
-          day: (yearOfMonth()-1)*12+monthOfYear(), site: CAMP,
-          seed: state.raidSeed, muster
-        }, res => applyRaidResult(res, field));
-      }
-    });
-  });
+  const byTribe = musterDraftFor('defend');
+  const muster = { byTribe, total:musterDraftTotal(byTribe) };
+  beginSiege({
+    mode:'defend', title:'Raid on the camp', subtitle:title, level,
+    layout:field.layout, reserve:siegeReserveForMen(muster.total, scale), menPerSquad,
+    day:(yearOfMonth()-1)*12+monthOfYear(), site:CAMP, seed:state.raidSeed, muster
+  }, res => applyRaidResult(res, field));
 }
 
 function applyRaidDefenseDamage(results){

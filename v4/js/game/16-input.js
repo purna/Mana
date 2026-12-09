@@ -188,6 +188,7 @@ document.addEventListener('keydown', e => {
       return;
     }
   }
+  if (state.mode === 'camp' && key !== 'Escape' && e.target.closest?.('#campOverlay')) return;
   if (state.mode === 'map' && key !== 'Escape' && e.target.closest?.('#mapOverlay button, #mapOverlay select, #mapLegend')) return;
   if (key !== 'Escape' && e.target.closest?.('#defendOverlay button, #btnPan')) return;
   if (state.mode === 'siege' && e.target.closest?.('#siegeOverlay button')) return;
