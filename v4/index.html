@@ -77,6 +77,8 @@
     <div class="dh-title">Gathered today</div>
     <div class="dh-row"><span class="dh-dot manna"></span><span>Manna</span><b id="dhManna">0</b></div>
     <div class="dh-row"><span class="dh-dot water"></span><span>Water</span><b id="dhWater">0</b></div>
+    <div class="dh-row"><span class="dh-dot wood"></span><span>Wood</span><b id="dhWood">0</b></div>
+    <div class="dh-row"><span class="dh-dot stone"></span><span>Stone</span><b id="dhStone">0</b></div>
   </div>
 
   <div id="journeyHud" aria-label="Pillar guidance">
@@ -211,10 +213,13 @@
     <div class="kicker">The camp of Israel</div>
     <h2 id="defendTitle">Camp defenses</h2>
     <p id="defendSummary"></p>
-    <p class="defend-placement">Choose a watchtower or sentry post, then select clear ground near camp. Defenses return to storage each week and can be set out again for free.</p>
+    <p class="defend-placement">Choose a watchtower, sentry post, grain store, pen or tent, then select clear ground near camp. Towers and posts return to storage each week and can be set out again for free.</p>
     <div class="defend-tools" id="defendTools">
       <button type="button" data-defense-tool="tower"><b>Place watchtower</b><span id="defendTowerNote"></span></button>
       <button type="button" data-defense-tool="sentry"><b>Place sentry post</b><span id="defendSentryNote"></span></button>
+      <button type="button" data-defense-tool="granary"><b>Place grain store</b><span id="defendGranaryNote"></span></button>
+      <button type="button" data-defense-tool="pen"><b>Place flock pen</b><span id="defendPenNote"></span></button>
+      <button type="button" data-defense-tool="tent"><b>Place tent</b><span id="defendTentNote"></span></button>
       <button type="button" data-defense-tool="repair"><b>Repair defenses</b><span id="defendRepairNote"></span></button>
       <button type="button" data-defense-tool="protection" aria-pressed="false"><b>Show protection</b><span>See the reach of each defense on the map.</span></button>
       <button type="button" data-defense-tool="watch"><b>Set the watch</b><span>Choose who stands ready from each tribe.</span></button>
@@ -332,7 +337,10 @@
           <button type="button" data-region="crossing" aria-pressed="false">Red Sea Crossing</button>
           <button type="button" data-region="wilderness" aria-pressed="false">Wilderness</button>
         </nav>
-        <label id="mapStopsLabel" hidden><span id="mapStopsTitle">Wilderness location</span><select id="mapStops"></select></label>
+        <div id="mapStopsLabel" hidden>
+          <span id="mapStopsTitle">Places you have reached</span>
+          <div id="mapStopList" role="listbox" aria-label="Places on the map"></div>
+        </div>
         <div id="mapInfo" class="map-info" aria-live="polite"></div>
         <section id="mapRouteStations" hidden aria-labelledby="mapRouteHeading">
           <h3 class="jm-heading" id="mapRouteHeading">Stations of the journey</h3>

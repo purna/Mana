@@ -1,7 +1,10 @@
 /* MANNA offline shell. Navigations are network-first so a new release is seen
    immediately; static assets are cached after first use. Updated workers wait
    behind the in-game banner and only swap when the player accepts. */
-const CACHE = 'manna-iso-v2';
+/* v3: the judgement court's walkthrough styles were rebuilt (button text was
+   nearly invisible against the dark sheet); a fresh cache name forces every
+   returning player's browser past the stale cached city-gate scripts. */
+const CACHE = 'manna-iso-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.ico', './js/iso-core.js', './js/location-map.js', './plugins/three.min.js'];
 
 self.addEventListener('install', (event) => {

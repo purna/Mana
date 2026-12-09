@@ -647,7 +647,8 @@ function openDefendMenu(){
     ` Deployed: ${cover.towers} watchtowers and ${cover.sentries} sentry posts. ` +
     `In store: ${state.wood} wood, ${state.stone} stone. Army: ${armySize().toLocaleString()} fighting men.`;
   const tools = $('defendTools');
-  for (const [kind,id] of [['tower','defendTowerNote'],['sentry','defendSentryNote']]){
+  for (const [kind,id] of [['tower','defendTowerNote'],['sentry','defendSentryNote'],
+    ['granary','defendGranaryNote'],['pen','defendPenNote'],['tent','defendTentNote']]){
     const stored = state.defenseStore[kind] || 0;
     const button = tools.querySelector(`[data-defense-tool="${kind}"]`);
     button.querySelector('b').textContent = `${stored ? 'Set out' : 'Place'} ${BUILD_LABELS[kind].toLowerCase()}`;
@@ -692,7 +693,7 @@ function selectDefenseTool(tool){
     state.clickMode = 'build';
     showBuildBanner();
   }
-  if (tool === 'tower' || tool === 'sentry') startBuild(tool);
+  if (['tower','sentry','granary','pen','tent'].includes(tool)) startBuild(tool);
   if (tool !== 'protection' || showCampProtection){
     camX = CAMP.x-state.player.x; camY = CAMP.y-state.player.y;
     if (state.clickMode === 'walk') state.clickMode = 'pan';

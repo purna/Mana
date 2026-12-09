@@ -130,14 +130,15 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 #pauseBtns button{padding:12px}
 /* The wilderness map: relief chart left, station story right, so a pin's
    dossier needs no scroll on a normal desktop. Narrow screens stack. */
-.map-sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.map-sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);width:min(1180px,100%)}
 .map-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:14px;align-items:start;margin-top:10px;flex:1 1 auto;min-height:0}
 .map-chart{min-width:0}
-#mapWrap{position:relative;margin:0;width:100%}
+#mapWrap{position:relative;margin:0 auto;width:100%;max-width:calc((100dvh - 250px) * 720 / 520)}
 #mapCanvas{width:100%;height:auto;display:block;border-radius:10px;border:1px solid #e8b84a44;background:#cdb07a;cursor:pointer}
 /* The story card beside the relief chart: whatever pin the reader taps. */
 .map-info{width:100%;min-height:58px;text-align:left;border:1px solid rgba(232,184,74,.4);border-radius:10px;background:rgba(0,0,0,.26);padding:10px 14px;box-sizing:border-box}
-.map-body .map-info{margin:0;max-height:min(42dvh,360px);overflow:auto;overscroll-behavior:contain}
+.map-body .map-info{margin:0;max-height:min(40dvh,340px);overflow:auto;overscroll-behavior:contain}
+.map-sidebar{display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 210px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e8b84a55 transparent}
 .map-info .mi-hint{font-size:12.5px;color:#cbb894;font-style:italic}
 .map-info .mi-kicker{font-family:Cinzel,serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#a8916a}
 .map-info h4{font-family:Cinzel,serif;color:#f2cc6b;font-size:17px;margin:3px 0 0;letter-spacing:.04em}
@@ -162,9 +163,20 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 #mapRegions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 #mapRegions button{margin:0;padding:8px 6px;font-size:12px}
 #mapRegions button[aria-pressed="true"]{border-color:#e8b84a;color:#f2cc6b;background:#62441e}
-#mapRegions button:focus-visible,#mapStops:focus-visible{outline:2px solid #f2cc6b;outline-offset:2px}
+#mapRegions button:focus-visible,#mapStopList .map-stop:focus-visible{outline:2px solid #f2cc6b;outline-offset:2px}
 #mapStopsLabel:not([hidden]){display:grid;gap:5px;margin-bottom:10px;color:#e8dcc4;font-size:12px;text-align:left}
-#mapStops{width:100%;padding:6px;color:#f2cc6b;background:#2b1d12;border:1px solid #e8b84a66;border-radius:6px}
+#mapStopList{display:flex;flex-direction:column;gap:3px;max-height:min(30dvh,250px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e8b84a55 transparent}
+.map-stop{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;padding:5px 9px;border-radius:7px;
+  background:rgba(38,29,16,.7);border:1px solid rgba(224,173,79,.28);color:#e8dcc4;font:inherit;font-size:12.5px;cursor:pointer}
+.map-stop b{font-family:Cinzel,serif;font-size:12.5px;color:#f2cc6b;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-stop small{color:#a8916a;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
+.map-stop .map-stop-more{font-style:normal;font-size:9.5px;color:#9dbb74;text-transform:uppercase;letter-spacing:.08em}
+.map-stop:hover,.map-stop.hov{border-color:#e8b84a;background:rgba(60,44,22,.85)}
+.map-stop.sel{border-color:#f2cc6b;background:rgba(74,53,26,.95);box-shadow:inset 0 0 0 1px rgba(242,204,107,.35)}
+.mi-more,.mi-back{margin:6px 0 2px;padding:6px 12px;border-radius:8px;background:rgba(157,187,116,.14);
+  border:1px solid rgba(157,187,116,.5);color:#cfe3ab;font:inherit;font-size:12px;cursor:pointer}
+.mi-more:hover,.mi-back:hover{border-color:#9dbb74;background:rgba(157,187,116,.22)}
+.lore-article p{font-size:13px;line-height:1.55;color:#e8dcc4}
 .map-sheet #mapClose{display:block;width:auto;margin:14px auto 0;padding:10px 44px}
 @media (max-width:860px){
   .map-body{grid-template-columns:1fr}

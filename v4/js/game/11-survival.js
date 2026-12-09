@@ -532,11 +532,25 @@ function closeCredits(){
 function openMap(purpose = 'journey'){
   if (state.mode !== 'playing') return;
   if (purpose === 'attack' && preparePracticeRaiderCamps()) saveGame();
-  state.mode = 'map';
+  if (typeof playSfx === 'function') playSfx('ui');
+  // Re-opening with the same purpose keeps the reader's place; changing
+  // purpose (map button -> Attack) jumps to the matching folder.
+  const keepSelection = mapPurpose === purpose && mapSelection &&
+    (purpose === 'journey' ? mapRegion === 'route' : mapRegion === 'wilderness');
   mapPurpose = purpose;
+  state.mode = 'map';
   mapPassageInquiry = null;
-  selectMapRegion(purpose === 'attack' ? 'wilderness' : 'route', false);
+  mapLoreOpen = null;
   $('mapOverlay').classList.add('open');
+  if (!keepSelection && mapPurpose !== 'attack' && mapRegion !== 'wilderness'){ selectMapRegion('wilderness'); return; }
+  if (!keepSelection && mapPurpose === 'attack'){
+    selectMapRegion('wilderness');
+    const camp = foeCamps[0];
+    mapSelection = camp ? {kind:'foe', i:0, id:camp.id} : null;
+    renderMapNavigation(); renderMapInfo(); drawMap();
+    return;
+  }
+  renderMapNavigation(); renderMapInfo(); drawMap();
 }
 function closeMap(){
   $('mapOverlay').classList.remove('open');

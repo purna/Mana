@@ -149,6 +149,42 @@ const ISO_WATER = .8;                 // codes at or below this depth sit at sea
 const BLESSING_NAMES = { faith:'Faith', health:'Strength', stamina:'Vigour', hydration:'Water', warmth:'Warmth', manna:'Manna', campWater:'Camp water' };
 let mapHotspots = [];                 // {x,y,r,kind,i,d} tap targets, rebuilt each draw
 let mapSelection = null;              // wilderness station, camp or foe
+let mapHotStop = null;                // hovered list item — echoed on the chart
+let mapLoreOpen = null;               // lore article currently being read
+
+/* The reader's gazetteer: js/lore/locations.json and foes.json. Loaded once
+   in the background; every map item offers Read more from these docs. */
+const LORE = { intro:'', locations:[], foes:[], byStation:{}, byFoe:{}, byId:{} };
+(async function loadLore(){
+  try {
+    const [l, f] = await Promise.all([
+      fetch('js/lore/locations.json').then(r => r.json()),
+      fetch('js/lore/foes.json').then(r => r.json())
+    ]);
+    LORE.intro = l.intro || '';
+    LORE.locations = l.locations || [];
+    LORE.foes = f.foes || [];
+    for (const loc of LORE.locations){
+      LORE.byId['loc:'+loc.id] = loc;
+      if (loc.game) LORE.byStation[loc.game] = loc;
+    }
+    for (const foe of LORE.foes) LORE.byFoe[foe.id] = foe;
+    if (document.getElementById('mapOverlay')?.classList.contains('open')){
+      renderMapNavigation(); renderMapInfo();
+    }
+  } catch (e){ console.warn('lore documents failed to load', e); }
+})();
+function loreKeyFor(sel){
+  if (!sel) return null;
+  if (sel.kind === 'station'){ const st = STATIONS[sel.i]; return st && LORE.byStation[st.id] ? 'loc:'+st.id : null; }
+  if (sel.kind === 'foe'){ const c = foeCamps[sel.i]; const foe = c && FOES[c.id]; return foe && LORE.byFoe[foe.id] ? 'foe:'+foe.id : null; }
+  if (sel.kind === 'camp'){
+    const cs = sel.i >= 0 ? (state.campSites||[])[sel.i] : null;
+    const near = cs && STATIONS.find(st => state.visited.has(STATIONS.indexOf(st)) && Math.hypot(st.x-cs.x, st.y-cs.y) < 14);
+    return near && LORE.byStation[near.id] ? 'loc:'+near.id : 'halts';
+  }
+  return null;
+}
 
 const MAP_REGIONS = {
   egypt: {
@@ -359,33 +395,38 @@ function renderMapNavigation(){
     : route ? 'Wilderness route and station progress'
     : mapRegion === 'overview' ? 'Isometric route from Egypt to the Red Sea Crossing and the Wilderness'
     : `Isometric view of ${MAP_REGIONS[mapRegion].name}`);
-  $('mapStopsLabel').hidden = !local;
-  if (!local) return;
+  const list = $('mapStopList');
+  if (!local){ $('mapStopsLabel').hidden = true; return; }
+  $('mapStopsLabel').hidden = false;
   const attack = mapPurpose === 'attack';
-  $('mapStopsTitle').textContent = attack ? 'Foes and passage' : 'Wilderness location';
-  const options = [new Option(attack ? 'All locations' : 'Whole wilderness', '')];
+  $('mapStopsTitle').textContent = attack ? 'Foes and passage' : 'Places you have reached';
+  const items = [];
   if (!attack){
-    options.push(new Option('Current camp', 'camp:-1'));
+    items.push({key:'camp:-1', name:'The camp of Israel', tag:'camp'});
     STATIONS.forEach((station,i) => {
       if (state.visited.has(i) || i === state.stationIndex){
-        options.push(new Option(station.name, `station:${i}`));
+        items.push({key:`station:${i}`, name:station.name, tag: i === state.stationIndex ? 'pillar' : 'reached'});
       }
     });
     (state.campSites || []).forEach((camp,i) => {
-      options.push(new Option(`Earlier camp · ${isoVisitText(camp.d)}`, `camp:${i}`));
+      items.push({key:`camp:${i}`, name:`Earlier camp`, tag:isoVisitText(camp.d)});
     });
   }
   foeCamps.forEach((camp,i) => {
     const foe = FOES[camp.id];
-    if (foe) options.push(new Option(`${foeTargetName(foe)} · ${FOE_CITY_NAME[foe.id] ? 'city' : 'foe camp'}`, `foe:${i}`));
+    if (foe) items.push({key:`foe:${i}`, name:foeTargetName(foe), tag:FOE_CITY_NAME[foe.id] ? 'city' : 'foe camp'});
   });
   if (attack) MAP_PASSAGES.forEach((passage,i) => {
-    if (mapPassagePoint(passage)) options.push(new Option(`${passage.name} · passage`, `passage:${i}`));
+    if (mapPassagePoint(passage)) items.push({key:`passage:${i}`, name:passage.name, tag:'passage'});
   });
-  const stops = $('mapStops');
-  stops.replaceChildren(...options);
-  stops.disabled = attack && options.length === 1;
-  stops.value = mapSelection && (!attack || ['foe','passage'].includes(mapSelection.kind)) ? `${mapSelection.kind}:${mapSelection.i}` : '';
+  const selKey = mapSelection ? `${mapSelection.kind}:${mapSelection.i}` : '';
+  list.innerHTML = items.map(it =>
+    `<button type="button" class="map-stop${it.key === selKey ? ' sel' : ''}" data-stop="${it.key}" aria-selected="${it.key === selKey}">` +
+      `<b>${it.name}</b><small>${it.tag}</small>` +
+      (loreKeyFor(stopSelection(it.key)) ? '<i class="map-stop-more">read more</i>' : '') +
+    `</button>`).join('') || '<p class="mi-hint">Nothing marked here yet.</p>';
+  const sel = list.querySelector('.map-stop.sel');
+  if (sel) sel.scrollIntoView({block:'nearest'});
 }
 
 function selectMapRegion(region, sound=true, selection=null){
@@ -408,11 +449,45 @@ $('mapStationList').addEventListener('click', event => {
   selectMapRegion('route', true, {kind:'station',i});
   $('mapStationList').querySelector(`[data-route-station="${i}"]`)?.focus();
 });
-$('mapStops').addEventListener('change', event => {
-  const [kind,index] = event.target.value.split(':');
+function stopSelection(key){
+  const [kind,index] = key.split(':');
   const i = Number(index);
-  const selection = kind ? {kind,i,d:state.campSites?.[i]?.d} : null;
-  selectMapRegion('wilderness', true, selection);
+  return {kind,i,d:state.campSites?.[i]?.d};
+}
+$('mapStopList').addEventListener('click', event => {
+  const btn = event.target.closest('.map-stop');
+  if (!btn) return;
+  selectMapRegion('wilderness', true, stopSelection(btn.dataset.stop));
+});
+/* Hovering a list item rings its marker on the chart; hovering a marker
+   lights the list item. */
+$('mapStopList').addEventListener('pointerover', event => {
+  const btn = event.target.closest('.map-stop');
+  const key = btn ? btn.dataset.stop : null;
+  const next = key ? stopSelection(key) : null;
+  const same = (!next && !mapHotStop) || (next && mapHotStop && next.kind === mapHotStop.kind && next.i === mapHotStop.i);
+  if (same) return;
+  mapHotStop = next;
+  drawMap();
+});
+$('mapStopList').addEventListener('pointerleave', () => {
+  if (mapHotStop){ mapHotStop = null; drawMap(); }
+});
+$('mapCanvas').addEventListener('pointermove', event => {
+  if (mapPurpose !== 'attack' && mapRegion !== 'wilderness') return;
+  const c = $('mapCanvas'), r = c.getBoundingClientRect();
+  const x = (event.clientX - r.left) * (c.width/Math.max(1, r.width));
+  const y = (event.clientY - r.top) * (c.height/Math.max(1, r.height));
+  let best = null, bd = 1e9;
+  for (const h of mapHotspots){
+    if (!h.kind) continue;
+    const d = Math.hypot(h.x-x, h.y-y);
+    if (d < h.r+6 && d < bd){ bd = d; best = h; }
+  }
+  const key = best ? `${best.kind}:${best.i}` : '';
+  const list = $('mapStopList');
+  list.querySelectorAll('.map-stop').forEach(b => b.classList.toggle('hov', b.dataset.stop === key));
+  c.style.cursor = best ? 'pointer' : '';
 });
 
 function isoHash(a,b){
@@ -722,6 +797,22 @@ function drawMap(){
     mg.strokeStyle = '#f2cc6b'; mg.lineWidth = 2.2;
     mg.beginPath(); mg.ellipse(q.x,q.y,14,6.6,0,0,6.28); mg.stroke();
   }
+  // Hover from the sidebar list: a lighter ring echoes the same marker.
+  if (mapHotStop && !(mapSelection && mapSelection.kind === mapHotStop.kind && mapSelection.i === mapHotStop.i)){
+    let ha = null, hb = null;
+    if (mapHotStop.kind === 'station'){ const st = STATIONS[mapHotStop.i]; if (st){ ha = st.ax; hb = st.ay; } }
+    else if (mapHotStop.kind === 'foe'){ const c = foeCamps[mapHotStop.i]; if (c){ ha = absOf(c.x, windowGX); hb = absOf(c.y, windowGZ); } }
+    else if (mapHotStop.kind === 'camp'){
+      const cs = mapHotStop.i >= 0 ? (state.campSites||[])[mapHotStop.i] : null;
+      ha = cs ? absOf(cs.x, windowGX) : campAX; hb = cs ? absOf(cs.y, windowGZ) : campAY;
+    }
+    else if (mapHotStop.kind === 'passage'){ const p = mapPassagePoint(MAP_PASSAGES[mapHotStop.i]); if (p){ ha = p.ax; hb = p.ay; } }
+    if (ha !== null){
+      const q = pt(ha, hb, isoCellElev(ha, hb));
+      mg.strokeStyle = 'rgba(246,233,208,.8)'; mg.lineWidth = 1.6; mg.setLineDash([4,3]);
+      mg.beginPath(); mg.ellipse(q.x,q.y,15,7,0,0,6.28); mg.stroke(); mg.setLineDash([]);
+    }
+  }
 
   // Foe camps: a red tents pin warning of the foe — tap one to read its
   // story and muster the army against it.
@@ -802,9 +893,25 @@ function drawMap(){
 }
 
 /* Tap a pin: the card beneath the chart retells that place's story. */
+function loreArticleHTML(key){
+  const art = key === 'halts'
+    ? { name:'The halts of Israel', scripture:'Numbers 33:1-49',
+        summary:LORE.intro, history:'The roll of the journeys is the plainest record in the Bible: station after station, forty years measured in place names. The places you have reached gather their own accounts here as the pillar leads the camp through them.' }
+    : LORE.byId[key] || null;
+  if (!art) return '';
+  return `<div class="lore-article">` +
+    `<div class="mi-kicker">${art.scripture || 'The wilderness'}</div>` +
+    `<h4>${art.name}</h4>` +
+    (art.also ? `<div class="mi-title">${art.also}</div>` : '') +
+    (art.summary ? `<p><b>${art.summary}</b></p>` : '') +
+    `<p>${art.history || ''}</p>` +
+    `<button class="mi-back" data-lore-back="1">Back to the map card</button>` +
+  `</div>`;
+}
 function renderMapInfo(){
   const box = $('mapInfo');
   if (!box) return;
+  if (mapLoreOpen){ box.innerHTML = loreArticleHTML(mapLoreOpen); return; }
   if (mapRegion === 'overview'){
     box.innerHTML = '<h4>From Egypt to the Wilderness</h4><p>Follow the route from the Nile Delta through the Red Sea. Select a region to see it up close, or open the wilderness chart to revisit the stations and camps you have reached.</p>';
     return;
@@ -858,6 +965,7 @@ function renderMapInfo(){
       `<span class="mi-chip"><b>Army of Israel</b> ${army.toLocaleString()}</span>` +
       `<span class="mi-chip"><b>If won</b> ${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver</span></div>` +
       `<button class="mi-action" id="mapWarCounsel">Open war council</button>` +
+      (loreKeyFor(mapSelection) ? `<button class="mi-more" data-lore="${loreKeyFor(mapSelection)}">Read more</button>` : '') +
       `<div class="mi-visit">${ready ? 'The host is able. Seek counsel before mustering.' : `${(foe.required-army).toLocaleString()} fighting men short of the need.`}</div>`;
     return;
   }
@@ -877,11 +985,13 @@ function renderMapInfo(){
       `<p>${st.text}</p>` +
       (st.trial ? `<p class="mi-trial">The trial: ${st.trial}</p>` : '') +
       (chips ? `<div class="mi-chips">${chips}</div>` : '') +
+      (loreKeyFor(mapSelection) ? `<button class="mi-more" data-lore="${loreKeyFor(mapSelection)}">Read more</button>` : '') +
       `<div class="mi-visit">${active ? 'The pillar of cloud stands here now' : `Reached · ${when}`}</div>`;
   } else if (mapSelection.i >= 0){
     box.innerHTML =
       '<div class="mi-kicker">A halt of Israel</div><h4>An earlier camp</h4>' +
-      `<div class="mi-visit">Pitched · ${isoVisitText(mapSelection.d)}</div>`;
+      `<div class="mi-visit">Pitched · ${isoVisitText(mapSelection.d)}</div>` +
+      (loreKeyFor(mapSelection) ? `<button class="mi-more" data-lore="${loreKeyFor(mapSelection)}">Read more</button>` : '');
   } else {
     const souls = TRIBES.reduce((s,t) => s + ((state.tribeStats[t.name]||{}).population || t.population), 0);
     const flocks = totalLivestock();
@@ -893,6 +1003,7 @@ function renderMapInfo(){
       `<span class="mi-chip"><b>Flocks</b> ${Math.round(flocks).toLocaleString()}</span>` +
       `<span class="mi-chip"><b>Manna</b> ${Math.floor(state.manna)}</span>` +
       `<span class="mi-chip"><b>Water</b> ${Math.round(state.campWater)}</span></div>` +
+      `<button class="mi-more" data-lore="halts">Read more</button>` +
       `<div class="mi-visit">The camp rests here now</div>`;
   }
 }
@@ -946,6 +1057,9 @@ function stackDailyHud(){
 
 /* Passage inquiries stay on the map. Foe inquiries continue at the war council. */
 $('mapInfo').addEventListener('click', e => {
+  const more = e.target.closest('[data-lore]');
+  if (more){ mapLoreOpen = more.dataset.lore; renderMapInfo(); return; }
+  if (e.target.closest('[data-lore-back]')){ mapLoreOpen = null; renderMapInfo(); return; }
   if (e.target.closest('#mapInquirePassage') && mapSelection?.kind === 'passage'){
     mapPassageInquiry = mapSelection.i;
     renderMapInfo();
@@ -955,7 +1069,27 @@ $('mapInfo').addEventListener('click', e => {
   if (!e.target.closest('#mapWarCounsel')) return;
   const camp = mapSelection?.kind === 'foe' ? foeCamps[mapSelection.i] : null;
   if (!camp) return;
+  mapLoreOpen = null;
+  // Israel marches out first: Moses rides to the ground before the foe's
+  // tents, and the war council opens on the spot (Desert Siege-17 flow).
+  marchHostTo(camp);
   closeMap();
   openBattle(camp);
 });
+function marchHostTo(camp){
+  try {
+    for (let a = 0; a < 12; a++){
+      const ang = a/12*Math.PI*2;
+      const x = camp.x + Math.cos(ang)*7, y = camp.y + Math.sin(ang)*7;
+      if (x > 3 && y > 3 && x < N-4 && y < N-4 && !blocked(Math.floor(x), Math.floor(y))){
+        state.player.x = x; state.player.y = y;
+        state.player.tx = null; state.player.ty = null; state.player.moving = false;
+        state.keys = {};
+        camX = x - CAMP.x; camY = y - CAMP.y;
+        say('The host moves out and stands before the foe\u2019s tents.');
+        return;
+      }
+    }
+  } catch (_) {}
+}
 
