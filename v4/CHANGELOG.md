@@ -1,5 +1,7 @@
 # MANNA — Changelog
 
+- Morning Muster uses a compact overview and a fixed confirmation footer. Siege squads route toward the actual objective and avoid impassable steps.
+
 - Morning Muster links red case counts to the elders’ actions and uses current cases even when an earlier monthly report exists.
 
 - Raid muster shows what provisions are missing and offers the free Moses defense directly.

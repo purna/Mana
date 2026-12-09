@@ -282,6 +282,7 @@ function openDailyRoles(force = false, tribe = null){
   $('pauseOverlay').classList.remove('open');
   renderRoleMuster();
   $('rolesOverlay').classList.add('open');
+  $('rolesOverlay').querySelector('.roles-body').scrollTop = 0;
 }
 
 function confirmDailyRoles(){

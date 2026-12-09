@@ -171,7 +171,7 @@ $('rolesOverlay').addEventListener('click', e => {
         $('musterDetail')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       });
     } else {
-      document.querySelector('#rolesOverlay .sheet')?.scrollTo({ top: 0, behavior: 'smooth' });
+      document.querySelector('#rolesOverlay .roles-body')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
     playSfx('click', 0.1);
     return;

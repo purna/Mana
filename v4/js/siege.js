@@ -146,11 +146,22 @@ let WA=.4,WS=1;function newWind(){WA=Math.random()*PI*2;WS=.6+Math.random()*1.1;
 let snd=()=>{},ev=()=>{};
 const tentSum=(s,A)=>s.bl.reduce((a,b)=>a+(b.t=="tent"&&b.hp>0?A[b.lv]:0),0);
 function rg(s){s.g=[];s.fb=[];s.lad=[];s.bl.forEach(b=>{if(b.hp>0&&S[b.t].blk&&!(b.ladder>0))s.g[b.x+b.y*N]=b;if(b.ladder>0&&b.hp>0)s.lad[b.x+b.y*N]=b.bridge?2:1;if(b.t=="firebreak"&&!b.dead)s.fb[b.x+b.y*N]=1})}
-function newSim(bl,sq,mode,res){G.sim={bl,sq,arr:[],dust:[],t:0,go:mode=="defend",paused:false,over:false,mode,res,log:[],waves:[],dirty:1,np:0,alert:0,txt:"",warn:null,stolen:0,contact:0,ai:0,k:0,total:bl.reduce((a,b)=>a+(b.loot||0),0)};rg(G.sim);G.sel=null}
+function newSim(bl,sq,mode,res){G.sim={bl,sq,arr:[],dust:[],t:0,go:mode=="defend",paused:false,over:false,mode,res,log:[],waves:[],dirty:1,np:0,alert:0,txt:"",warn:null,stolen:0,contact:0,ai:0,k:0,total:bl.reduce((a,b)=>a+(b.loot||0),0)};rg(G.sim);G.sel=null;
+ if(mode==="attack"){
+  const objective=bl.find(b=>b.t==="palace");
+  G.sim.pf=fld(G.sim,objective?.x??C,objective?.y??C);
+ }
+}
 const noEmo=t=>String(t).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu,"").replace(/\s{2,}/g," ").trim();
 const say=m=>{const s=G.sim;s.log.unshift(s.t.toFixed(0)+"s "+noEmo(m));s.log.length=Math.min(s.log.length,40)};
+function routeStep(x,y,a,b){
+  if (!cellOK(a,b) || !stepOK(x,y,a,b)) return false;
+  return x===a || y===b ||
+    (cellOK(a,y) && cellOK(x,b) && stepOK(x,y,a,y) && stepOK(x,y,x,b) &&
+      stepOK(a,y,a,b) && stepOK(x,b,a,b));
+}
 function fld(s,tx,ty){const D=new Float32Array(N*N).fill(1e9),T0=tx+ty*N,q=[T0];D[T0]=0;
- while(q.length){const i=q.shift(),x=i%N,y=i/N|0,pen=s.g[i]&&i!=T0?(s.g[i].t=="gate"?8:s.g[i].stone?28:18):0;for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++){const a=x+dx,b=y+dy;if((!dx&&!dy)||a<0||b<0||a>=N||b>=N||!stepOK(x,y,a,b))continue;const j=a+b*N,nd=D[i]+(dx&&dy?1.41:1)+pen+(SOFT[j]?.8:0);if(nd<D[j]){D[j]=nd;q.push(j)}}}return D}
+ while(q.length){const i=q.shift(),x=i%N,y=i/N|0,pen=s.g[i]&&i!=T0?(s.g[i].t=="gate"?8:s.g[i].stone?28:18):0;for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++){const a=x+dx,b=y+dy;if((!dx&&!dy)||a<0||b<0||a>=N||b>=N||!cellOK(a,b)||!routeStep(a,b,x,y))continue;const j=a+b*N,nd=D[i]+(dx&&dy?1.41:1)+pen+(SOFT[j]?.8:0);if(nd<D[j]){D[j]=nd;q.push(j)}}}return D}
 const arrow=(s,x,y,z,x2,y2,f)=>{snd("arrow");s.arr.push({a:[x,y,z],b:[x2,y2,.25],l:.55,m:.55,f})};
 const puff=(s,x,y,c,l,z=.1)=>s.dust.push({x,y,z,l,m:l,c});
 function mv(s,q,tx,ty,dt,sd=.1){const d=Math.hypot(tx-q.x,ty-q.y);if(d<=sd)return 0;q.fa=Math.atan2(tx-q.x,ty-q.y);const ux=(tx-q.x)/d,uy=(ty-q.y)/d,gr=CUR?(hgs(q.x+ux*.3,q.y+uy*.3)-hgs(q.x,q.y))/.3:0,
@@ -159,13 +170,26 @@ function mv(s,q,tx,ty,dt,sd=.1){const d=Math.hypot(tx-q.x,ty-q.y);if(d<=sd)retur
  if((c1x!=c0x||c1y!=c0y)&&!stepOK(c0x,c0y,c1x,c1y)){const yx=q.y+Math.sign(ty-q.y)*Math.min(Math.abs(ty-q.y),sp),xx=q.x+Math.sign(tx-q.x)*Math.min(Math.abs(tx-q.x),sp);
   if(Math.abs(ty-q.y)>.01&&stepOK(c0x,c0y,c0x,Math.floor(yx))){nx=q.x;ny=yx}else if(Math.abs(tx-q.x)>.01&&stepOK(c0x,c0y,Math.floor(xx),c0y)){nx=xx;ny=q.y}else return 0}
  q.x=nx;q.y=ny;return 1}
-function march(s,q,dt){if(q.docked)return 2;const D=q.ot?q.of:(q.adv?s.pf:null);if(!D)return 0;if(q.x<.5||q.y<.5||q.x>N-.5||q.y>N-.5)return mv(s,q,Math.min(N-.6,Math.max(.6,q.x)),Math.min(N-.6,Math.max(.6,q.y)),dt,.05);const x=q.x|0,y=q.y|0;let bi=x+y*N,bv=D[bi];
- for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++){const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N)continue;const j=a+b*N;if(D[j]<bv-1e-6){bv=D[j];bi=j}}
+function march(s,q,dt){if(q.docked)return 2;const D=q.ot?q.of:(q.adv?s.pf:null);if(!D)return 0;if(q.x<.5||q.y<.5||q.x>N-.5||q.y>N-.5)return mv(s,q,Math.min(N-.6,Math.max(.6,q.x)),Math.min(N-.6,Math.max(.6,q.y)),dt,.05);if(q.pathField===D&&q.pathTile!=null&&!s.g[q.pathTile]){
+  const px=q.pathTile%N+.5,py=(q.pathTile/N|0)+.5;
+  if(Math.hypot(px-q.x,py-q.y)>.06&&mv(s,q,px,py,dt,.05))return 1;
+ }
+ q.pathTile=null;
+ const x=q.x|0,y=q.y|0,here=x+y*N;let bi=here,best=Infinity;
+ for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++){
+  const a=x+dx,b=y+dy,j=a+b*N;
+  if(!inG(a,b)||D[j]>=D[here]||!routeStep(x,y,a,b))continue;
+  const wall=s.g[j],penalty=wall&&D[j]>0?(wall.t==="gate"?8:wall.stone?28:18):0;
+  const cost=D[j]+(dx&&dy?1.41:1)+penalty+(SOFT[here]?.8:0);
+  if(cost<best){best=cost;bi=j}
+ }
+
  const bd=s.g[bi];if(bd&&bi!=x+y*N){q.fa=Math.atan2(bd.x+.5-q.x,bd.y+.5-q.y);if(q.t=="siege"&&bd.t=="wall"){q.fa=Math.atan2(bd.x+.5-q.x,bd.y+.5-q.y);q.pl=(q.pl||0)+dt;if(q.pl>=3){q.docked=1;bd.ladder=30;bd.bridge=1;bd.bq=q;bd.ld=[q.x-bd.x-.5,q.y-bd.y-.5];s.dirty=1;
   const dx=bd.x+.5-q.x,dy=bd.y+.5-q.y,sx=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)],tr=mkq("A","sword",bd.x+sx[0]+.5,bd.y+sx[1]+.5);tr.hp=tr.max=SQ*30*.85;tr.adv=true;s.sq.push(tr);s.dockN=(s.dockN||0)+1;say("🏰 A siege tower docks, troops pour over the wall!")}return 2}
- if(q.t=="ladder"&&bd.t=="wall"){q.pl=(q.pl||0)+dt;if(q.pl>=2){q.pl=0;bd.ladder=14;bd.ld=[q.x-bd.x-.5,q.y-bd.y-.5];s.dirty=1;say("🪜 Ladders are up against the wall!")}return 2}bd.hp-=nn(q)*T[q.t].d*BM[q.t]*dt;if(bd.t=="tent"&&!(bd.fire>0)&&q.side=="A"&&Math.random()<.8*dt){bd.fire=12;say("🔥 Raiders torch a tent!")}return 2}return mv(s,q,bi%N+.5,(bi/N|0)+.5,dt,.05)}
+ if(q.t=="ladder"&&bd.t=="wall"){q.pl=(q.pl||0)+dt;if(q.pl>=2){q.pl=0;bd.ladder=14;bd.ld=[q.x-bd.x-.5,q.y-bd.y-.5];s.dirty=1;say("🪜 Ladders are up against the wall!")}return 2}bd.hp-=nn(q)*T[q.t].d*BM[q.t]*dt;if(bd.t=="tent"&&!(bd.fire>0)&&q.side=="A"&&Math.random()<.8*dt){bd.fire=12;say("🔥 Raiders torch a tent!")}return 2}q.pathTile=bi;q.pathField=D;return mv(s,q,bi%N+.5,(bi/N|0)+.5,dt,.05)}
 function step(dt){const s=G.sim;if(!s||s.over||!s.go||s.paused)return;s.t+=dt;s.alert=Math.max(0,s.alert-dt);rg(s);WA+=(Math.random()-.5)*.5*dt;WS=Math.max(.4,Math.min(1.8,WS+(Math.random()-.5)*.3*dt));WINDV[0]=Math.cos(WA);WINDV[1]=Math.sin(WA);
- if(s.dirty){s.pf=fld(s,C,C);s.dirty=0;s.sq.forEach(q=>{if(q.ot)q.of=fld(s,q.ot[0],q.ot[1])})}
+ const pal=s.bl.find(b=>b.t=="palace");
+ if(s.dirty){s.pf=fld(s,pal?.x ?? C,pal?.y ?? C);s.dirty=0;s.sq.forEach(q=>{if(q.ot)q.of=fld(s,q.ot[0],q.ot[1])})}
  while(s.waves.length&&s.waves[0].t<=s.t){const w=s.waves.shift();w.u.forEach((t,k)=>{const[ee,u]=pickSpawn(w.e,Math.max(3,Math.min(N-3,w.p+(k-1)*1.5))),p=[[u,-6],[-6,u],[N+6,u],[u,N+6]][ee];const q=mkq("A",t,p[0],p[1],(opts&&opts.menPerSquad)||SQ);if(G.lv>=1&&k==0&&w.t>0)q.role="decoy";else if(Math.random()<[.15,.3,.45][G.lv])q.role="arson";s.sq.push(q)})}
  const A=s.sq.filter(q=>q.side=="A"&&q.hp>0),D=s.sq.filter(q=>q.side=="D"&&q.hp>0);
  s.bl.forEach(b=>{if(b.hp<=0||b.t!="tower")return;const r=FR(b.stone?2:b.lv);b.cd-=dt;let t=null,m=1e9;A.forEach(q=>{const k=Math.hypot(q.x-b.x-.5,q.y-b.y-.5);if(k<=r&&k<m){m=k;t=q}});
@@ -183,7 +207,7 @@ function step(dt){const s=G.sim;if(!s||s.over||!s.go||s.paused)return;s.t+=dt;s.
   else if(q.side=="D"&&q.t=="water"&&waterAI(s,q,dt)){}
   else if(q.side=="D"){const ag=q.st=="hold"||q.st=="back"||q.t=="water"?0:q.st=="charge"?16:(q.t=="archer"?7:6),ch=foe&&m<=ag&&Math.hypot(q.x-q.hx,q.y-q.hy)<(q.st=="charge"?99:9);q.mvg=mv(s,q,ch?foe.x:q.hx,ch?foe.y:q.hy,dt,ch?d.r*.8:.1)}
   else if(s.mode=="defend")lootAI(s,q,dt);
-  else{let tb=null;if(q.t=="archer"&&q.fire)tb=s.bl.find(b=>b.hp>0&&(b.t=="tent"||b.t=="house")&&!(b.fire>0)&&Math.hypot(b.x+.5-q.x,b.y+.5-q.y)<=d.r);if(!tb&&q.t=="archer")tb=s.bl.find(b=>b.hp>0&&b.t=="tower"&&Math.hypot(b.x+.5-q.x,b.y+.5-q.y)<=d.r)||(Math.hypot(pal.x+.5-q.x,pal.y+.5-q.y)<=d.r?pal:null);
+  else{let tb=null;if(q.t=="archer"&&q.fire)tb=s.bl.find(b=>b.hp>0&&(b.t=="tent"||b.t=="house")&&!(b.fire>0)&&Math.hypot(b.x+.5-q.x,b.y+.5-q.y)<=d.r);if(!tb&&q.t=="archer")tb=s.bl.find(b=>b.hp>0&&b.t=="tower"&&Math.hypot(b.x+.5-q.x,b.y+.5-q.y)<=d.r)||(pal?.hp>0&&Math.hypot(pal.x+.5-q.x,pal.y+.5-q.y)<=d.r?pal:null);
    if(tb){q.fa=Math.atan2(tb.x+.5-q.x,tb.y+.5-q.y);tb.hp-=nn(q)*d.d*BM.archer*dt;q.busy=1;if(q.ac<=0){q.ac=.5;const fa=q.fire&&(tb.t=="tent"||tb.t=="house");for(let i=0;i<4;i++)arrow(s,q.x,q.y,.3,tb.x+.5,tb.y+.5,fa);if(fa&&Math.random()<.55&&!(tb.fire>0)){tb.fire=12;say("🔥 Fire arrows ignite an enemy tent!")}}}
    else{if(q.fire&&q.t=="archer"&&q.adv&&!(q.hunt>s.t)){let nt=null,mm=1e9;s.bl.forEach(b=>{if(b.hp>0&&(b.t=="tent"||b.t=="house")&&!(b.fire>0)){const k=Math.hypot(b.x+.5-q.x,b.y+.5-q.y);if(k<mm){mm=k;nt=b}}});if(nt){if(!q.ot||q.ot[0]!=nt.x||q.ot[1]!=nt.y){const f=fld(s,nt.x,nt.y);if(f[Math.floor(q.x)+Math.floor(q.y)*N]<26){q.ot=[nt.x,nt.y];q.of=f;q.autoT=1}else{q.ot=null;q.autoT=0;q.hunt=s.t+3}}}else if(q.autoT){q.ot=null;q.autoT=0}}
     const r=march(s,q,dt);q.busy=r==2;q.mvg=r==1}}
@@ -204,7 +228,6 @@ function step(dt){const s=G.sim;if(!s||s.over||!s.go||s.paused)return;s.t+=dt;s.
  s.sq.forEach(q=>{if(q.hp<=0&&!q.dead){q.dead=1;if(q.side=="A")s.lostA=(s.lostA||0)+1;else s.lostD=(s.lostD||0)+1;if(q.gone)return;if(q.carry>0&&q.site){q.site.loot=Math.min(q.site.lootMax,q.site.loot+q.carry);say("🐑 Loot recovered!")}say("☠ "+(q.side=="A"?"Raider ":"Friendly ")+T[q.t].n+" routed");for(let i=0;i<8;i++)puff(s,q.x+Math.random()-.5,q.y+Math.random()-.5,0xd6b076,1.2,.2)}});
  s.sq=s.sq.filter(q=>q.hp>0);s.arr.forEach(a=>a.l-=dt);s.arr=s.arr.filter(a=>a.l>0);s.dust.forEach(p=>{p.l-=dt;p.z+=dt*.35});s.dust=s.dust.filter(p=>p.l>0);
  const al=s.sq.filter(q=>q.side=="A").length;
- const pal=s.bl.find(b=>b.t=="palace");
  if(s.mode=="attack"&&pal&&pal.dead)endBattle("The hall tent lies in ruins.");
  else if(s.mode=="defend"&&!al&&!s.waves.length)endBattle("");
  else if(s.mode=="attack"&&!al&&s.res<70)endBattle("assault-broken");
@@ -717,7 +740,7 @@ const okTile=(x,y)=>{
   if(!s||s.over||!inG(x,y)||!cellOK(x,y)||!reachOK(x,y)||CUR?.occ[x][y]) return false;
   if(s.bl.some(b=>!b.dead&&b.x===x&&b.y===y) ||
     s.sq.some(q=>q.hp>0&&Math.floor(q.x)===x&&Math.floor(q.y)===y)) return false;
-  if(s.mode==="attack") return attackEntry(x,y);
+  if(s.mode==="attack") return attackEntry(x,y) && s.pf[x+y*N]<1e9;
   return Math.hypot(x-C,y-C)<=6 || s.bl.some(b=>b.hp>0&&(b.sentry||b.t==="tower")&&Math.hypot(x-b.x,y-b.y)<=4);
 };
 /* ---------- loop ---------- */
