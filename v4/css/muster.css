@@ -140,6 +140,9 @@
 .crime-btn.counsel{border-color:#f2cc6b66;color:#f2cc6b}
 .crime-btn.assign{border-color:#c9a45e88;color:#e8d5a8}
 .crime-btn.mercy{border-color:#9dbb7488;color:#c9e0a4}
+/* Cases before the elders inside the tribe detail. */
+.tribe-cases{display:flex;flex-direction:column;gap:8px;margin-top:8px;text-align:left}
+.tribe-cases .raid-label{margin:0 0 2px}
 /* Tribe editor. */
 .tribe-head .tribe-badge{width:58px;height:65px}
 .tribe-head{display:flex;align-items:center;gap:11px;padding:8px 10px;border:1px solid rgba(232,184,74,.22);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.16))}

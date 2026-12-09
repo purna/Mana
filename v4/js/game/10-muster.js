@@ -128,8 +128,9 @@ function renderRoleMuster(){
   const view = musterView || 'overview';
   const idle = totalCap - assigned;
   /* Tribes with cases before the judges are flagged in the summary. */
+  const caseOffenders = buildOffenders(9999);
   const caseCounts = {};
-  for (const o of buildOffenders(9999)) caseCounts[o.tribe] = (caseCounts[o.tribe] || 0) + 1;
+  for (const o of caseOffenders) caseCounts[o.tribe] = (caseCounts[o.tribe] || 0) + 1;
   const caseChip = (name) => caseCounts[name]
     ? `<span class="ov-cases" title="${caseCounts[name]} case${caseCounts[name] > 1 ? 's' : ''} before the judges — open ${name} to act">${caseCounts[name]}</span>`
     : '';
@@ -254,7 +255,13 @@ function renderRoleMuster(){
         `<input class="deploy-slider" type="range" min="0" max="${cap}" step="1" value="${used}" data-deploy-tribe="${t.name}" aria-label="Crews deployed by ${t.name}" ${musterCopyFrom ? 'disabled' : ''}>` +
         `<span class="deploy-pct">${Math.round(used/cap*100)}%</span>` +
       `</div>` +
-      `<div class="tribe-cells">${cells}</div>` + household;
+      `<div class="tribe-cells">${cells}</div>` +
+      (() => {
+        const mine = caseOffenders.filter(o => o.tribe === t.name);
+        if (!mine.length) return '';
+        return `<div class="tribe-cases"><div class="raid-label">Before the elders · ${mine.length} case${mine.length > 1 ? 's' : ''}</div>` +
+          mine.map(o => trialEventHTML(o)).join('') + `</div>`;
+      })() + household;
     $('roleHint').textContent = idle > 0
       ? `${idle} crews stand idle. Idle tribes grow resentful; camp crews calm unrest and watch crews improve raid defense.`
       : 'All crews are assigned. Hard labour without camp or watch crews slowly breeds resentment.';
