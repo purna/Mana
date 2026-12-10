@@ -99,11 +99,11 @@ function aidTribe(name, kind){
     say(`Provisions shared with ${name}. Resentment eases.`);
     playSfx('coins', 0.2);
   } else if (kind === 'flocks'){
-    if (state.silver < 12) return;
-    state.silver -= 12;
+    if ((row.silver || 0) < 12) return;
+    row.silver -= 12;
     row.livestock = Math.max(0, Math.round((row.livestock || 0))) + 2;
     row.goodwill = Math.min(10, (row.goodwill || 0) + 1);
-    say(`Two flocks join ${name}. Their herds grow.`);
+    say(`${name} pays 12 silver from its own treasury. Two flocks join their herds.`);
     playSfx('coins', 0.25);
   } else if (kind === 'blessing'){
     if (state.leviBlessDay === state.day) return;
@@ -115,6 +115,39 @@ function aidTribe(name, kind){
     playSfx('coins', 0.3);
   } else return;
   updateHud(true);
+  renderTribeStats();
+}
+
+/* Representatives are named kinsmen walking with the column (the `people`
+   roster). The tribe dossier can send one home or fund another to join —
+   both paid and settled from the tribe's own silver. */
+function recallRepresentative(tribeName, personName){
+  const idx = people.findIndex(p => p.tribe === tribeName && p.name === personName);
+  if (idx < 0) return;
+  const p = people[idx];
+  people.splice(idx, 1);
+  const row = state.tribeStats[tribeName];
+  if (row && p.trait === 'faithful') row.unrest = clamp((row.unrest || 0) + 2, 0, 100);
+  say(`${p.name} leaves the column and returns to the tents of ${tribeName}.`);
+  renderTribeStats();
+}
+function summonRepresentative(tribeName){
+  const row = state.tribeStats[tribeName];
+  if (!row || (row.silver || 0) < 6) return;
+  row.silver -= 6;
+  const a = Math.random()*Math.PI*2, r = 2 + Math.random()*3;
+  const x = CAMP.x + Math.cos(a)*r, y = CAMP.y + Math.sin(a)*r;
+  const used = new Set(people.map(q => q.name));
+  const robes = ['#d8c9a8','#b9805a','#a9a07a','#c7b08a','#8f7a5c','#7f8fae','#b07a72'];
+  const pool = ['ordinary','ordinary','faithful','greedy','lazy','murmurer'];
+  const trait = pool[Math.floor(Math.random()*pool.length)];
+  const nm = HEBREW_NAMES.find(n => !used.has(n)) || `Kinsman of ${tribeName}`;
+  people.push({ name:nm, x, y, hx:x, hy:y, wx:x, wy:y, t:Math.random()*3,
+    col:robes[Math.floor(Math.random()*robes.length)], phase:Math.random()*6.28,
+    trait, baseTrait:trait, tribe:tribeName,
+    carry:0, hoard:0, woodCarry:0, task:'idle', target:null, work:0, stuck:0,
+    counselCd:0, sick:false, murmurCd:2+Math.random()*6, deposited:false, gatheredMonth:0 });
+  say(`${nm} joins the column, sent by ${tribeName} to stand before Moses.`);
   renderTribeStats();
 }
 
@@ -202,9 +235,11 @@ function renderTribeStats(){
           const notes = [tr.label];
           if (p.sick) notes.push('sick');
           if (p.hoard) notes.push(`hoarding ${p.hoard} manna`);
-          return `<div class="tribe-person"><b style="color:${tr.color}">${p.name}</b><span>${notes.join(' · ')}</span></div>`;
+          return `<div class="tribe-person"><b style="color:${tr.color}">${p.name}</b><span>${notes.join(' · ')}</span>` +
+            `<button type="button" class="rep-btn" data-rep-recall="${t.name}" data-rep-name="${escapeHtml(p.name)}">Send back to the tents</button></div>`;
         }).join('')
       : '<div class="report-empty">No representative from this tribe walks with the camp.</div>';
+    const canSummon = (st.silver || 0) >= 6;
     return `<section class="about-panel" role="tabpanel" id="aboutPanel-tribe-${i}" aria-labelledby="aboutTab-tribe-${i}" tabindex="0" hidden>` +
       `<div class="tribe-report">` +
         `<div class="tribe-report-head">` +
@@ -221,6 +256,7 @@ function renderTribeStats(){
           `<div><span>Souls per flock</span><b>${perFlock ? perFlock.toLocaleString() : '—'}</b></div>` +
           `<div><span>Unrest</span><b style="color:${unrestColor(st.unrest || 0)}">${Math.round(st.unrest || 0)}%</b></div>` +
           `<div><span>Goodwill</span><b>${st.goodwill || 0}/10</b></div>` +
+          `<div><span title="Silver carried out of Egypt, plus this tribe's share of raid spoils">Tribe silver</span><b>${(st.silver || 0).toLocaleString()}</b></div>` +
         `</div>` +
         `<div class="tribe-report-meta"><span>Encampment <b>${t.camp}</b></span><span>Share of flocks <b>${flockShare.toFixed(1)}%</b></span><span>Today's work <b>${roleSummaryForTribe(t.name)}</b></span></div>` +
         `<div class="tribe-report-status" style="border-color:${tribeStatus.color}55;color:${tribeStatus.color}">` +
@@ -239,12 +275,15 @@ function renderTribeStats(){
         `</p>` +
         `<h4>Aid this tribe</h4>` +
         `<div class="aid-list">` +
-          `<button data-tribe-aid="${t.name}" data-aid="provisions" ${state.manna >= 5 ? '' : 'disabled'}>Share provisions<small>5 manna · unrest −10 · goodwill +1</small>${state.manna < 5 ? `<span class="aid-shortfall">Need ${5-state.manna} more manna</span>` : ''}</button>` +
-          `<button data-tribe-aid="${t.name}" data-aid="flocks" ${state.silver >= 12 ? '' : 'disabled'}>Buy flocks<small>12 silver · +2 flocks · goodwill +1</small>${state.silver < 12 ? `<span class="aid-shortfall">Need ${12-state.silver} more silver</span>` : ''}</button>` +
-          `<button data-tribe-aid="${t.name}" data-aid="blessing" ${state.leviBlessDay === state.day ? 'disabled' : ''}>Levi's blessing<small>Unrest −12 · goodwill +2 · faith +1</small>${state.leviBlessDay === state.day ? '<span class="aid-shortfall">Available tomorrow</span>' : '<small>Once a day</small>'}</button>` +
+          `<button data-tribe-aid="${t.name}" data-aid="provisions" ${state.manna >= 5 ? '' : 'disabled'}>Share provisions<small class="aid-source">From your manna basket — ${state.manna} gathered today</small><small>5 manna → their people. Unrest −10 · goodwill +1</small>${state.manna < 5 ? `<span class="aid-shortfall">Basket holds ${state.manna} — gather ${5-state.manna} more manna</span>` : ''}</button>` +
+          `<button data-tribe-aid="${t.name}" data-aid="flocks" ${(st.silver || 0) >= 12 ? '' : 'disabled'}>Buy flocks<small class="aid-source">From ${t.name}'s own treasury — ${st.silver || 0} silver (Egypt's spoils + raid shares)</small><small>12 silver → +2 flocks for their herds. Goodwill +1</small>${(st.silver || 0) < 12 ? `<span class="aid-shortfall">Treasury holds ${st.silver || 0} — win raids to add silver</span>` : ''}</button>` +
+          `<button data-tribe-aid="${t.name}" data-aid="blessing" ${state.leviBlessDay === state.day ? 'disabled' : ''}>Levi's blessing<small class="aid-source">Paid by Levi's house — costs you nothing</small><small>Unrest −12 · goodwill +2 · faith +1</small>${state.leviBlessDay === state.day ? '<span class="aid-shortfall">Available tomorrow</span>' : '<small>Once a day</small>'}</button>` +
         `</div>` +
         `<h4>Representatives in camp</h4>` +
+        `<p class="rep-note">Kinsmen of ${t.name} who travel with the column and carry the tribe's mood to Moses. Find them in the camp and press E to counsel them — a counselled kinsman turns faithful and steadies the tribe. Send the troublesome home, or call another up for 6 of the tribe's silver.</p>` +
         `<div class="tribe-people">${roster}</div>` +
+        `<button type="button" class="rep-btn rep-summon" data-rep-summon="${t.name}" ${canSummon ? '' : 'disabled'}>Call a kinsman to the column · 6 tribe silver</button>` +
+        (canSummon ? '' : `<span class="aid-shortfall">The treasury holds ${st.silver || 0} — raid spoils fill it</span>`) +
         `<blockquote class="tribe-verse">“${t.verse}”<span>${t.verseRef}</span></blockquote>` +
       `</div>` +
     `</section>`;

@@ -105,7 +105,7 @@ function renderBattle(){
   $('battleStats').innerHTML =
     `<div><b>Army of Israel</b>${army.toLocaleString()} fighting men${(state.armyCasualties||0) ? ` · ${(state.armyCasualties||0).toLocaleString()} fallen` : ''}</div>` +
     `<div><b>Foe strength</b>${ready ? 'matched' : `${foe.required.toLocaleString()} men needed — ${(foe.required-army).toLocaleString()} short`}</div>` +
-    `<div><b>If won</b>${foe.spoils.livestock} flocks · ${foe.spoils.silver} silver · faith +${foe.spoils.faith}</div>`;
+    `<div><b>If won</b>${foe.spoils.livestock} flocks to the tribes · ${foe.spoils.silver} silver (half to the camp treasury, half shared among the tribes) · faith +${foe.spoils.faith}</div>`;
   // The muster modal decides the size of the host: any fighting men at all
   // can march, and the muster shows the odds for exactly what is committed.
   $('battleInquiry').textContent = battleInquiryComplete
@@ -151,15 +151,18 @@ function resolveBattle(action){
 function applyBattleVictory(foe, fallen){
   const camp = state.foeCamp;
   applyCasualties(fallen);
-  // Spoils: flocks spread across the tribes by population share.
+  // Spoils: flocks and half the silver spread across the tribes by
+  // population share; the other half goes to the camp treasury.
   const total = totalPopulation();
+  const tribeSpoils = Math.round(foe.spoils.silver * 0.5);
   for (const t of TRIBES){
     const row = state.tribeStats[t.name];
     if (!row) continue;
     const share = (row.population||0) / Math.max(1, total);
     row.livestock = Math.max(0, Math.round((row.livestock||0) + foe.spoils.livestock*share));
+    row.silver = Math.round((row.silver||0) + tribeSpoils*share);
   }
-  state.silver += foe.spoils.silver;
+  state.silver += foe.spoils.silver - tribeSpoils;
   state.faith = clamp(state.faith + foe.spoils.faith, 0, 100);
   state.score += foe.spoils.score;
   if (state.monthTracking){

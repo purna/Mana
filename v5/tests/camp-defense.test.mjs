@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createContext, runInContext } from 'node:vm';
+
+test('raid damage carries back to defenses and repairs charge only for a damaged target', () => {
+  const tower = { kind:'tower', x:4, y:4 };
+  const post = { kind:'sentry', x:8, y:4 };
+  const tent = { kind:'tent', x:10, y:4 };
+  const context = createContext({
+    $:() => null,
+    structures:[tower, post, tent],
+    state:{ wood:1, stone:1 },
+    BUILD_LABELS:{ tower:'Watchtower', sentry:'Sentry post' },
+    dist:(a,b) => Math.hypot(a.x-b.x,a.y-b.y),
+    clamp:(v,min,max) => Math.max(min,Math.min(max,v)),
+    markRebuild(){}, playSfx(){}, say(){}, saveGame(){}
+  });
+  for (const file of ['06-encounters.js','10-muster.js']){
+    runInContext(readFileSync(new URL('../js/game/' + file, import.meta.url), 'utf8'), context);
+  }
+  runInContext('cancelBuild = () => {}; applyRaidDefenseDamage([{index:0,integrity:.5},{index:1,integrity:0}]);', context);
+  assert.equal(tower.integrity, .5);
+  assert.deepEqual([...context.structures], [tower,tent]);
+  runInContext('repairCampDefense(4,4); repairCampDefense(4,4);', context);
+  assert.equal(runInContext('defenseCondition(structures[0])', context), 1);
+  assert.deepEqual(context.state, { wood:0, stone:0 });
+});
+
+test('a monthly raid deploys the standing watch and carries placed defenses straight into the battlefield', () => {
+  const battles = [];
+  const context = createContext({
+    state:{ mode:'playing', stationIndex:0, raidSeed:42, manna:30, pendingSiegeRaid:true },
+    CAMP:{ x:14,y:14 },
+    structures:[{ kind:'sentry', x:16,y:14 },{ kind:'tower', x:12,y:14, integrity:.5 }],
+    CAMP_DEFENSE_RANGE:{ tower:5.5,sentry:5 },
+    defenseCondition:st => st.integrity ?? 1,
+    totalLivestock:() => 100, totalPopulation:() => 600,
+    siegeSquadCount:() => 4, yearOfMonth:() => 1, monthName:() => 'Nisan', monthOfYear:() => 1,
+    musterDraftFor:kind => { assert.equal(kind,'defend'); return { Judah:75 }; },
+    musterDraftTotal:row => row.Judah,
+    siegeReserveForMen:men => men * 2,
+    startBattle:cfg => battles.push(cfg)
+  });
+  runInContext(readFileSync(new URL('../js/game/06-encounters.js', import.meta.url), 'utf8'), context);
+  runInContext('beginSiege = startBattle; launchSiegeRaid();', context);
+  assert.equal(battles.length,1);
+  assert.equal(context.state.pendingSiegeRaid,false);
+  assert.equal(battles[0].mode,'defend');
+  assert.equal(battles[0].reserve,150);
+  assert.equal(battles[0].layout.find(b => b.t === 'tower').integrity,.5);
+  assert.equal(battles[0].layout.find(b => b.t === 'sentry').defenseIndex,0);
+});

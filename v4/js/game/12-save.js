@@ -181,6 +181,7 @@ function applySaveData(data){
   state.tribeStats = data.tribeStats && typeof data.tribeStats === 'object' ? data.tribeStats : seedTribeStats();
   for (const t of TRIBES){
     const row = state.tribeStats[t.name] || (state.tribeStats[t.name] = { population:t.population, livestock:Math.max(8, Math.round(t.population/2000)) });
+    if (row.silver == null) row.silver = t.silver || 0;
     row.population = Math.max(50, Number(row.population) || t.population);
     row.livestock = Math.max(0, Number(row.livestock) || 0);
     row.unrest = clamp(Number(row.unrest) || 0, 0, 100);

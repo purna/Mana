@@ -58,7 +58,11 @@ $('aboutPanel-all').addEventListener('keydown', e => {
 });
 $('aboutTribePanels').addEventListener('click', e => {
   const btn = e.target.closest('[data-tribe-aid]');
-  if (btn && !btn.disabled) aidTribe(btn.dataset.tribeAid, btn.dataset.aid);
+  if (btn && !btn.disabled) { aidTribe(btn.dataset.tribeAid, btn.dataset.aid); return; }
+  const recall = e.target.closest('[data-rep-recall]');
+  if (recall && !recall.disabled) { recallRepresentative(recall.dataset.repRecall, recall.dataset.repName); return; }
+  const summon = e.target.closest('[data-rep-summon]');
+  if (summon && !summon.disabled) summonRepresentative(summon.dataset.repSummon);
 });
 $('aboutClose').addEventListener('click', closeAbout);
 $('creditsClose').addEventListener('click', closeCredits);
