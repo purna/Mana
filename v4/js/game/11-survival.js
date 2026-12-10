@@ -338,8 +338,13 @@ function openAbout(){
 function renderJourneyMap(c = $('aboutMapCanvas'), inset = 0, selected = null){
   if (!c) return [];
   const pins = [];
+  /* The about panel draws the map at double resolution so the parchment
+     work stays crisp when it is stretched to the column's width; the map
+     overlay keeps its own size. Everything decorative scales with u. */
+  if (c.id !== 'mapCanvas' && c.width < 1200){ c.width = 1280; c.height = 660; }
   const mg = c.getContext('2d');
   const mw = c.width, mh = c.height;
+  const u = mw / (c.id === 'mapCanvas' ? 720 : 640);
   mg.clearRect(0,0,mw,mh);
   const absOf = (v, w) => v + w*GSIZE;   // window-local -> absolute tiles
 
@@ -349,19 +354,20 @@ function renderJourneyMap(c = $('aboutMapCanvas'), inset = 0, selected = null){
   let minX = Math.min(campX, px), maxX = Math.max(campX, px);
   let minY = Math.min(campY, py), maxY = Math.max(campY, py);
   STATIONS.forEach(st => { minX = Math.min(minX, st.ax); maxX = Math.max(maxX, st.ax); minY = Math.min(minY, st.ay); maxY = Math.max(maxY, st.ay); });
-  const padX = 78, padY = 46;
+  const padX = 78*u, padY = 46*u;
   const scale = Math.min((mw - inset - padX*2) / Math.max(1, maxX - minX), (mh - padY*2) / Math.max(1, maxY - minY));
   const startX = inset + (mw-inset-(maxX-minX)*scale)/2;
   const startY = (mh-(maxY-minY)*scale)/2;
   const mx = ax => startX + (ax-minX)*scale;
   const my = ay => startY + (ay-minY)*scale;
 
-  // Parchment ground.
+  // Parchment ground: warm light in the middle, age darkening to the edges.
   const bg = mg.createLinearGradient(0,0,0,mh);
-  bg.addColorStop(0,'#d8bd8a'); bg.addColorStop(1,'#b9955e');
+  bg.addColorStop(0,'#dcbf8d'); bg.addColorStop(.55,'#cfae77'); bg.addColorStop(1,'#b3905a');
   mg.fillStyle = bg; mg.fillRect(0,0,mw,mh);
-  mg.fillStyle = 'rgba(120,80,40,.07)';
-  for (let i=0;i<420;i++) mg.fillRect((i*97)%mw, (i*53)%mh, 1.3, 1.3);
+  const glow = mg.createRadialGradient(mw*.42,mh*.4,10,mw*.42,mh*.4,mw*.72);
+  glow.addColorStop(0,'rgba(255,236,190,.34)'); glow.addColorStop(.6,'rgba(255,236,190,0)');
+  mg.fillStyle = glow; mg.fillRect(0,0,mw,mh);
 
   // Geography, if the location map is loaded: faint land colouring under the route.
   if (GEO_GRID.length){
@@ -373,79 +379,157 @@ function renderJourneyMap(c = $('aboutMapCanvas'), inset = 0, selected = null){
       mg.fillRect(mx(cx*GEO_CELL), my(cz*GEO_CELL), cellPx+.6, cellPx+.6);
     }
     mg.globalAlpha = 1;
+    // wash the colours back into the parchment so they read as ink, not tiles
+    mg.fillStyle = 'rgba(211,174,119,.22)'; mg.fillRect(0,0,mw,mh);
   }
+
+  // Speckle and fibre, then the aged vignette.
+  for (let i=0;i<560;i++){
+    const x=(i*97)%mw, y=(i*53)%mh;
+    mg.fillStyle = i%3 ? 'rgba(120,80,40,.07)' : 'rgba(255,240,205,.10)';
+    mg.fillRect(x, y, 1.3*u, 1.3*u);
+  }
+  mg.strokeStyle = 'rgba(120,80,40,.05)'; mg.lineWidth = 1;
+  for (let i=0;i<16;i++){ const x0=(i*113)%mw, y0=(i*67)%(mh-20*u)+10*u;
+    mg.beginPath(); mg.moveTo(x0,y0); mg.lineTo(x0+(40+(i*29)%90)*u,y0); mg.stroke(); }
+  const vig = mg.createRadialGradient(mw/2,mh/2,Math.min(mw,mh)*.35,mw/2,mh/2,Math.max(mw,mh)*.72);
+  vig.addColorStop(0,'rgba(70,44,20,0)'); vig.addColorStop(1,'rgba(70,44,20,.30)');
+  mg.fillStyle = vig; mg.fillRect(0,0,mw,mh);
 
   if (inset){
     mg.fillStyle = '#c6a571';
     mg.fillRect(0,0,inset,mh);
+    mg.strokeStyle = 'rgba(90,60,30,.4)'; mg.lineWidth = 1;
+    mg.beginPath(); mg.moveTo(inset,0); mg.lineTo(inset,mh); mg.stroke();
   }
 
-  // Compass rose.
-  mg.strokeStyle = 'rgba(60,40,20,.5)'; mg.fillStyle = 'rgba(60,40,20,.7)'; mg.lineWidth = 1;
-  mg.beginPath(); mg.arc(mw-30,28,15,0,6.28); mg.stroke();
-  mg.beginPath(); mg.moveTo(mw-30,13); mg.lineTo(mw-25.5,28); mg.lineTo(mw-30,23.5); mg.lineTo(mw-34.5,28); mg.closePath(); mg.fill();
-  mg.font = '9px Georgia, serif'; mg.textAlign = 'center';
-  mg.fillText('N', mw-30, 10);
+  // Decorative ink frame with corner ticks.
+  mg.strokeStyle = 'rgba(90,60,30,.55)'; mg.lineWidth = 1.6*u;
+  mg.strokeRect(3*u,3*u,mw-6*u,mh-6*u);
+  mg.strokeStyle = 'rgba(90,60,30,.3)'; mg.lineWidth = 1*u;
+  mg.strokeRect(8*u,8*u,mw-16*u,mh-16*u);
+  mg.strokeStyle = 'rgba(90,60,30,.5)'; mg.lineWidth = 1.4*u;
+  [[8*u,8*u,1,1],[mw-8*u,8*u,-1,1],[8*u,mh-8*u,1,-1],[mw-8*u,mh-8*u,-1,-1]].forEach(([x,y,sx,sy]) => {
+    mg.beginPath(); mg.moveTo(x+9*u*sx,y); mg.lineTo(x,y); mg.lineTo(x,y+9*u*sy); mg.stroke();
+  });
 
-  // Journey line: dotted legs through every halt, then the open leg toward the pillar.
+  // Compass rose: twin rings, ticks, and an eight-point star with a north flame.
+  const crx = mw-34*u, cry = 36*u, crr = 17*u;
+  mg.strokeStyle = 'rgba(60,40,20,.55)'; mg.lineWidth = 1.2*u;
+  mg.beginPath(); mg.arc(crx,cry,crr,0,6.28); mg.stroke();
+  mg.strokeStyle = 'rgba(60,40,20,.3)'; mg.lineWidth = 1*u;
+  mg.beginPath(); mg.arc(crx,cry,crr*.68,0,6.28); mg.stroke();
+  for (let k=0;k<8;k++){ const a=k*Math.PI/4;
+    mg.beginPath(); mg.moveTo(crx+Math.sin(a)*crr, cry-Math.cos(a)*crr);
+    mg.lineTo(crx+Math.sin(a)*(crr-3.5*u), cry-Math.cos(a)*(crr-3.5*u));
+    mg.strokeStyle = 'rgba(60,40,20,.5)'; mg.lineWidth = 1*u; mg.stroke(); }
+  const petal = (a, fill, len) => { mg.beginPath(); mg.moveTo(crx,cry);
+    mg.lineTo(crx+Math.sin(a-.3)*crr*.55, cry-Math.cos(a-.3)*crr*.55);
+    mg.lineTo(crx+Math.sin(a)*crr*len, cry-Math.cos(a)*crr*len);
+    mg.lineTo(crx+Math.sin(a+.3)*crr*.55, cry-Math.cos(a+.3)*crr*.55);
+    mg.closePath(); mg.fillStyle = fill; mg.fill(); };
+  [Math.PI/2, Math.PI, -Math.PI/2].forEach(a => petal(a,'rgba(93,65,40,.7)',.8));
+  [Math.PI*.25, Math.PI*.75, -Math.PI*.25, -Math.PI*.75].forEach(a => petal(a,'rgba(93,65,40,.4)',.55));
+  petal(0,'#8a2f22',.95);
+  mg.fillStyle = '#332112'; mg.font = `700 ${10*u}px Cinzel, Georgia, serif`; mg.textAlign = 'center';
+  mg.fillText('N', crx, cry-crr-4*u);
+
+  // Journey line: a worn trail through every halt, then the open leg toward the pillar.
   const route = (state.routeLog||[]).map(id => STATIONS.findIndex(st => st.id === id)).filter(i => i >= 0);
   const dest = currentStation();
-  mg.strokeStyle = 'rgba(58,36,16,.55)'; mg.lineWidth = 1.5; mg.setLineDash([4,4]);
-  mg.beginPath();
-  route.forEach((i,k) => k ? mg.lineTo(mx(STATIONS[i].ax),my(STATIONS[i].ay)) : mg.moveTo(mx(STATIONS[i].ax),my(STATIONS[i].ay)));
-  if (dest){
-    const fromSt = route.length ? STATIONS[route[route.length-1]] : null;
-    mg.moveTo(fromSt ? mx(fromSt.ax) : mx(campX), fromSt ? my(fromSt.ay) : my(campY));
-    mg.lineTo(mx(dest.ax), my(dest.ay));
+  const pts = route.map(i => [mx(STATIONS[i].ax), my(STATIONS[i].ay)]);
+  const from = pts.length ? pts[pts.length-1] : [mx(campX), my(campY)];
+  if (pts.length > 1){
+    mg.strokeStyle = 'rgba(90,60,30,.20)'; mg.lineWidth = 6*u; mg.lineCap = 'round';
+    mg.beginPath(); pts.forEach((pt,k) => k ? mg.lineTo(pt[0],pt[1]) : mg.moveTo(pt[0],pt[1])); mg.stroke();
   }
-  mg.stroke(); mg.setLineDash([]);
+  mg.setLineDash([4.5*u,4.5*u]); mg.lineWidth = 1.6*u; mg.strokeStyle = 'rgba(58,36,16,.6)';
+  mg.beginPath(); pts.forEach((pt,k) => k ? mg.lineTo(pt[0],pt[1]) : mg.moveTo(pt[0],pt[1])); mg.stroke();
+  if (dest){
+    mg.beginPath(); mg.moveTo(from[0],from[1]); mg.lineTo(mx(dest.ax),my(dest.ay)); mg.stroke();
+    // the open leg glows: the pillar waits at its end
+    mg.save(); mg.setLineDash([]); mg.strokeStyle = 'rgba(232,184,74,.55)'; mg.lineWidth = 2*u;
+    mg.shadowColor = 'rgba(232,184,74,.8)'; mg.shadowBlur = 9*u;
+    mg.beginPath(); mg.moveTo(from[0],from[1]); mg.lineTo(mx(dest.ax),my(dest.ay)); mg.stroke(); mg.restore();
+  }
+  mg.setLineDash([]);
 
   // Camps pitched along the way.
   const tent = (ax, ay) => {
-    const x = mx(ax), y = my(ay);
+    const x = mx(ax), y = my(ay), w = 5.5*u, h = 4.8*u;
+    mg.save(); mg.shadowColor = 'rgba(40,24,12,.5)'; mg.shadowBlur = 3*u; mg.shadowOffsetY = 1.5*u;
     mg.fillStyle = '#cfb98d';
-    mg.beginPath(); mg.moveTo(x-4.5,y+3); mg.lineTo(x,y-3.5); mg.lineTo(x+4.5,y+3); mg.closePath(); mg.fill();
-    mg.strokeStyle = 'rgba(42,26,16,.85)'; mg.lineWidth = 1.2; mg.stroke();
+    mg.beginPath(); mg.moveTo(x-w,y+h); mg.lineTo(x,y-h); mg.lineTo(x+w,y+h); mg.closePath(); mg.fill();
+    mg.restore();
+    mg.fillStyle = 'rgba(90,60,30,.35)';
+    mg.beginPath(); mg.moveTo(x,y-h); mg.lineTo(x+w,y+h); mg.lineTo(x+w*.2,y+h); mg.closePath(); mg.fill();
+    mg.strokeStyle = 'rgba(42,26,16,.85)'; mg.lineWidth = 1.2*u;
+    mg.beginPath(); mg.moveTo(x-w,y+h); mg.lineTo(x,y-h); mg.lineTo(x+w,y+h); mg.closePath(); mg.stroke();
   };
   (state.campSites||[]).forEach(cs => tent(absOf(cs.x, windowGX), absOf(cs.y, windowGZ)));
   tent(campX, campY);
-  mg.fillStyle = '#332112'; mg.font = '600 9px Cinzel, Georgia, serif'; mg.textAlign = 'center';
-  mg.fillText('Camp', mx(campX), my(campY)-7);
+  mg.fillStyle = '#332112'; mg.font = `600 ${9*u}px Cinzel, Georgia, serif`; mg.textAlign = 'center';
+  mg.fillText('Camp', mx(campX), my(campY)-8*u);
 
   // Stations: visited halts, the pillar's next stop, and the halts still ahead.
   STATIONS.forEach((st,i) => {
     const visited = state.visited.has(i);
     const active = state.stationIndex === i;
     const x = mx(st.ax), y = my(st.ay);
-    pins.push({x,y,r:11,kind:'station',i});
-    mg.beginPath(); mg.arc(x,y,visited ? 4.5 : 3.5,0,6.28);
-    mg.fillStyle = visited ? '#9dbb74' : active ? '#e8b84a' : '#cdb07a';
-    if (!visited && !active) mg.fillStyle = '#d8bd8a';
-    mg.fill();
-    mg.strokeStyle = (!visited && !active) ? '#6d5330' : '#2a1a10';
-    mg.lineWidth = visited || active ? 1.4 : 1.6; mg.stroke();
-    if (active || selected === i){
-      mg.strokeStyle = 'rgba(232,184,74,.65)'; mg.lineWidth = 1.8;
-      mg.beginPath(); mg.arc(x,y,8.5,0,6.28); mg.stroke();
+    pins.push({x,y,r:11*u,kind:'station',i});
+    if (visited){
+      mg.save(); mg.shadowColor = 'rgba(40,24,12,.45)'; mg.shadowBlur = 4*u; mg.shadowOffsetY = 1.5*u;
+      mg.beginPath(); mg.arc(x,y,4.8*u,0,6.28); mg.fillStyle = '#9dbb74'; mg.fill(); mg.restore();
+      mg.strokeStyle = '#2a1a10'; mg.lineWidth = 1.5*u; mg.stroke();
+      mg.beginPath(); mg.arc(x-1.4*u,y-1.6*u,1.4*u,0,6.28); mg.fillStyle = 'rgba(255,250,230,.7)'; mg.fill();
+    } else if (active){
+      // the pillar of fire waits here
+      mg.save();
+      const fl = mg.createRadialGradient(x,y-6*u,1,x,y-6*u,13*u);
+      fl.addColorStop(0,'rgba(255,214,120,.9)'); fl.addColorStop(.5,'rgba(232,184,74,.35)'); fl.addColorStop(1,'rgba(232,184,74,0)');
+      mg.fillStyle = fl; mg.beginPath(); mg.arc(x,y-6*u,13*u,0,6.28); mg.fill();
+      mg.fillStyle = '#f4d489';
+      mg.beginPath(); mg.moveTo(x,y-13*u);
+      mg.quadraticCurveTo(x+4.2*u,y-6*u,x+2.6*u,y-1*u);
+      mg.quadraticCurveTo(x,y+1.8*u,x-2.6*u,y-1*u);
+      mg.quadraticCurveTo(x-4.2*u,y-6*u,x,y-13*u); mg.fill();
+      mg.strokeStyle = 'rgba(120,70,20,.6)'; mg.lineWidth = 1*u; mg.stroke();
+      mg.restore();
+      mg.strokeStyle = 'rgba(232,184,74,.65)'; mg.lineWidth = 1.8*u;
+      mg.beginPath(); mg.arc(x,y+2*u,8.5*u,0,6.28); mg.stroke();
+    } else {
+      mg.beginPath(); mg.arc(x,y,3.6*u,0,6.28); mg.fillStyle = '#d8bd8a'; mg.fill();
+      mg.strokeStyle = '#6d5330'; mg.lineWidth = 1.6*u; mg.stroke();
+      mg.beginPath(); mg.arc(x,y,6.2*u,0,6.28); mg.strokeStyle = 'rgba(109,83,48,.35)'; mg.lineWidth = 1*u; mg.stroke();
     }
-    mg.font = visited || active || selected === i ? '700 11px Georgia, serif' : 'italic 10px Georgia, serif';
+    if (selected === i){
+      mg.strokeStyle = 'rgba(232,184,74,.8)'; mg.lineWidth = 1.8*u;
+      mg.beginPath(); mg.arc(x,y,10.5*u,0,6.28); mg.stroke();
+    }
+    mg.font = visited || active || selected === i ? `700 ${11*u}px Georgia, serif` : `italic ${10*u}px Georgia, serif`;
     mg.fillStyle = '#332112';
-    const left = x+8+mg.measureText(st.name).width > mw-8;
+    const left = x+(8+mg.measureText(st.name).width/u)*u+8*u > mw-10*u;
     mg.textAlign = left ? 'right' : 'left';
-    const tx = left ? x-8 : x+8;
-    mg.strokeStyle = '#e9d2a3'; mg.lineWidth = 2.4; mg.lineJoin = 'round';
-    mg.strokeText(st.name,tx,y+3);
-    mg.fillText(st.name,tx,y+3);
+    const tx = left ? x-8*u : x+8*u;
+    mg.strokeStyle = '#e9d2a3'; mg.lineWidth = 2.4*u; mg.lineJoin = 'round';
+    mg.strokeText(st.name,tx,y+3*u);
+    mg.fillText(st.name,tx,y+3*u);
   });
 
-  // Moses.
-  mg.fillStyle = '#f6e9d0';
-  mg.beginPath(); mg.arc(mx(px),my(py),3.5,0,6.28); mg.fill();
-  mg.strokeStyle = '#2a1a10'; mg.lineWidth = 1.4; mg.stroke();
+  // Moses: a lamp walking the map.
+  mg.save(); mg.shadowColor = 'rgba(255,250,230,.9)'; mg.shadowBlur = 6*u;
+  mg.fillStyle = '#f6e9d0'; mg.beginPath(); mg.arc(mx(px),my(py),3.8*u,0,6.28); mg.fill(); mg.restore();
+  mg.strokeStyle = '#2a1a10'; mg.lineWidth = 1.4*u; mg.stroke();
 
-  // Progress note, bottom-left.
-  mg.fillStyle = 'rgba(42,26,16,.8)'; mg.font = '600 9.5px Cinzel, Georgia, serif'; mg.textAlign = 'left';
-  mg.fillText(state.visited.size + ' of ' + STATIONS.length + ' stations reached', inset+12, mh-12);
+  // Progress, bottom-left, set in an ink pill.
+  const plabel = state.visited.size + ' of ' + STATIONS.length + ' stations reached';
+  mg.font = `600 ${10*u}px Cinzel, Georgia, serif`; mg.textAlign = 'left';
+  const tw = mg.measureText(plabel).width, bx = inset+12*u, by = mh-28*u;
+  mg.fillStyle = 'rgba(42,26,16,.78)';
+  if (mg.roundRect){ mg.beginPath(); mg.roundRect(bx,by,tw+22*u,18*u,9*u); mg.fill();
+    mg.strokeStyle = 'rgba(232,184,74,.4)'; mg.lineWidth = 1*u; mg.stroke(); }
+  else mg.fillRect(bx,by,tw+22*u,18*u);
+  mg.fillStyle = '#e8c87a'; mg.fillText(plabel, bx+11*u, by+13*u);
   return pins;
 }
 
