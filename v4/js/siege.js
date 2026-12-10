@@ -17,7 +17,7 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
 #siegeOverlay.open{display:block}
 #sgStage{position:absolute;inset:0 var(--sg-panel) 0 0}
 #sgStage canvas{display:block;touch-action:none}
-#siegeOverlay #pn{position:absolute;inset:0 0 0 auto;width:var(--sg-panel);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:clamp(12px,1.5vw,22px);background:linear-gradient(160deg,#2a1b11,#150e09);border-left:1px solid #9e783d;z-index:3}
+#siegeOverlay #pn{position:absolute;inset:0 0 0 auto;width:var(--sg-panel);display:flex;flex-direction:column;overflow:hidden;padding:clamp(12px,1.5vw,22px);background:linear-gradient(160deg,#2a1b11,#150e09);border-left:1px solid #9e783d;z-index:3}
 #siegeOverlay #pn h3{margin:0 0 8px;font:700 clamp(18px,1.5vw,24px) Cinzel,Georgia,serif;color:#f2cc6b}
 #siegeOverlay button:not(:where(.sg-view-control)){color:#f6e9d0;background:linear-gradient(#3c2919,#23170f);border:1px solid #8d6b39;border-radius:8px;padding:7px 10px;cursor:pointer;font:600 14px 'EB Garamond',Georgia,serif}
 #siegeOverlay button:not(:where(.sg-view-control)):hover:not(:disabled){background:#513719;border-color:#e8b84a}
@@ -55,7 +55,10 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
 #siegeOverlay .sg-unit span{color:#e8b84a}
 #siegeOverlay .sg-instruction{margin:8px 0;padding:8px;border-left:3px solid #e8b84a;background:#e8b84a14}
 #siegeOverlay .sg-kicker{color:#ccaa68;font:700 11px Cinzel,Georgia,serif;letter-spacing:.09em}
-#siegeOverlay .sg-actions{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:6px;padding:9px 0;background:#1d130c;border-top:1px solid #785a31}
+#siegeOverlay .sg-orders-body{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#siegeOverlay .sg-orders-header,#siegeOverlay .sg-actions{flex:none}
+#siegeOverlay .sg-actions:empty{display:none}
+#siegeOverlay .sg-actions{display:flex;flex-wrap:wrap;gap:6px;padding:9px 0;background:#1d130c;border-top:1px solid #785a31}
 #siegeOverlay.panel-closed #pn{display:none}
 #siegeOverlay.panel-closed #sgStage{inset:0}
 #siegeOverlay.panel-closed #pt{right:12px}
@@ -638,10 +641,10 @@ function renderBattleOrders(panel,s){
       ${defending ? '<button data-s2="back">Fall back</button>' : G.sel.t === 'archer' ? `<button data-s2="fire">Squad fire arrows: ${G.sel.fire ? 'on' : 'off'}</button>` : ''}</div>`
     : '';
   const focus = panel.contains(document.activeElement) ? document.activeElement.dataset.t || document.activeElement.dataset.a : '';
-  const scroll = panel.scrollTop;
-  panel.innerHTML = `<div class="sg-kicker">${defending ? 'Camp defense' : 'War council'} · ${s.go ? 'Battle' : 'Deployment'}</div>
-    <h3>${opts.title || NAMES[G.city]}</h3><small>${opts.subtitle || ''}</small>
-    <p class="sg-instruction">${defending ? (s.go
+  const scroll = panel.querySelector(".sg-orders-body")?.scrollTop || 0;
+  panel.innerHTML = `<header class="sg-orders-header"><div class="sg-kicker">${defending ? 'Camp defense' : 'War council'} · ${s.go ? 'Battle' : 'Deployment'}</div>
+    <h3>${opts.title || NAMES[G.city]}</h3><small>${opts.subtitle || ''}</small></header>
+    <div class="sg-orders-body"><p class="sg-instruction">${defending ? (s.go
       ? 'Hold the grain stores and flock pens. Send reserves when the watch spots raiders.'
       : 'Choose a squad, then click a gold tile near the camp or a defense. Sound the horn when ready.')
       : s.go ? `Destroy the ${objective}. Select a squad to issue orders.` :
@@ -653,7 +656,7 @@ function renderBattleOrders(panel,s){
     <small>${selected ? selected.i : 'Select a gold entry tile after choosing a unit.'}</small>
     ${orders}
     <div class="row">${s.go ? `<button data-a="pause">${s.paused ? 'Resume' : 'Pause'}</button><button data-a="speed">Speed ×${G.spd}</button>
-     ${defending ? '' : `<button data-a="fireall">Fire arrows: ${s.fireAll ? 'on' : 'off'}</button>`}${warningButton}` : defending ? warningButton : ''}</div>
+     ${defending ? '' : `<button data-a="fireall">Fire arrows: ${s.fireAll ? 'on' : 'off'}</button>`}${warningButton}` : defending ? warningButton : ''}</div></div>
     <div class="sg-actions">${defending
       ? (s.go ? '' : '<button class="go" data-a="launch">Sound the horn</button>')
       : s.go ? '<button class="go" data-a="adv">Advance all</button>' :
@@ -662,7 +665,7 @@ function renderBattleOrders(panel,s){
   panel.querySelectorAll('[data-t] canvas').forEach(canvas => {
     canvas.getContext('2d').drawImage(unitPreview(canvas.parentElement.dataset.t),0,0);
   });
-  panel.scrollTop = scroll;
+  panel.querySelector(".sg-orders-body").scrollTop = scroll;
   if (focus) panel.querySelector(`[data-t="${focus}"],[data-a="${focus}"]`)?.focus({preventScroll:true});
 }
 
@@ -670,7 +673,8 @@ function ui(){
  const p=$("pn"),s=G.sim,tb=(k,l)=>`<button data-t="${k}" class="${G.tool==k?"on":""}">${l}</button>`;
  if (s && !s.over){renderBattleOrders(p,s);return}
  if (s?.over){
-   p.innerHTML=`<div class="sg-defeat" role="alert"><h3>Battle lost</h3><p></p></div>
+   p.innerHTML=`<header class="sg-orders-header"><h3>Battle lost</h3></header>
+     <div class="sg-orders-body"><div class="sg-defeat" role="alert"><p></p></div></div>
      <div class="sg-actions"><button class="go" data-a="done">Return to camp</button></div>`;
    p.querySelector('.sg-defeat p').textContent = noEmo(s.txt || "Your forces were defeated.");
    return;
@@ -680,7 +684,7 @@ function ui(){
   (G.tool=="tower"?`<div class="row">${[1,2,3,4].map(l=>`<button data-l="${l}" class="${G.tl==l?"on":""}">Height ${l} · $${TCOST[l]} · warns ${WR(l)} tiles</button>`).join("")}</div>`:"")+(G.tool=="tent"?`<div class="row">${[1,2,3].map(l=>`<button data-ts="${l}" class="${G.ts==l?"on":""}">${TENTN[l]} $${TENTC[l]} · +${TENTR[l]}/s</button>`).join("")}</div>`:"")+`<small>${S[G.tool]?S[G.tool].i:"Click a building or ruin to clear it."}</small>
 
   <small><b>Goal:</b> your camp is just tents, sentry posts, watch towers, grain stores and flock pens. Stop raiders stealing flocks and grain. The wind arrow (top right) shows today’s wind: fire spreads downwind, so leave a gap between tents and fill it with a firebreak, and bring water carriers. tents come in three sizes and house your troops (bigger tents = faster muster and a bigger reserve). With the tower tool: gold ring = early-warning radius, red ring = arrow range. Troops only muster once a tower spots raiders, so earlier warning means more troops at contact, and more keep arriving the longer the fight lasts.</small>`}
- p.innerHTML=h;}
+ p.innerHTML=`<div class="sg-orders-body">${h}</div>`;}
 $("pn").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,s=G.sim;
  if(d.t){G.tool=d.t;G.sel=null}
  if(d.s2&&G.sel){const q=G.sel;if(q.side=="D"){q.st=d.s2;if(d.s2=="back"){q.hx=C+.5+(Math.random()-.5)*3;q.hy=C+1.5+Math.random()*2}if(d.s2=="hold"){q.hx=q.x;q.hy=q.y}}else if(d.s2=="fire")q.fire=!q.fire;else{q.adv=d.s2=="charge";q.ot=null}}if(d.l)G.tl=+d.l;if(d.ts)G.ts=+d.ts;

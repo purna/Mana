@@ -175,8 +175,6 @@
 .role-name .unrest-bar u{display:block;height:100%;background:var(--uc,#9dbb74);border-radius:3px}
 .unrest-pct{font-size:8.5px;color:#a8916a;margin-left:3px}
 .deploy{display:flex;align-items:center;gap:6px;width:118px;flex:none}
-.deploy-slider{flex:1;min-width:0;height:14px;accent-color:#f2cc6b;cursor:pointer;margin:0}
-.deploy-slider:disabled{opacity:.35;cursor:default}
 .deploy-pct{flex:none;min-width:32px;text-align:right;font-size:11px;color:#f2cc6b;font-weight:700}
 .role-mini{display:flex;gap:5px;flex:1;justify-content:flex-end;flex-wrap:wrap}
 .unit-cell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 7px 9px;border:1px solid rgba(232,184,74,.18);border-radius:10px;background:rgba(0,0,0,.24);min-width:62px}
@@ -185,12 +183,6 @@
 .unit-cell .u-name{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#cbb894;font-weight:700}
 .unit-cell .u-count{font-size:20px;line-height:1;color:#f7e8bf;min-height:20px;font-family:Cinzel,serif}
 .unit-cell .u-btns{display:flex;gap:4px;width:100%}
-.unit-cell .u-add{flex:1;height:28px;padding:0;border-radius:7px;font-size:16px;line-height:1;font-weight:700;
-  border-color:#f2cc6b;color:#1b1206;background:linear-gradient(180deg,#f7dc93,#d8a83f)}
-.unit-cell .u-add:hover:not(:disabled){filter:brightness(1.12)}
-.unit-cell .u-add:disabled{opacity:.25;cursor:default}
-.unit-cell .u-sub{flex:1;height:28px;padding:0;border-radius:7px;font-size:15px;line-height:1}
-.unit-cell .u-sub:disabled{opacity:.22;cursor:default}
 .unit-cell.locked{opacity:.6;background:rgba(0,0,0,.32)}
 .unit-cell.locked .u-lock{width:10px;height:10px}
 .unit-cell.locked .u-lock svg{width:10px;height:10px;display:block}
@@ -242,7 +234,7 @@
 #musterSupplies{margin:5px 0;padding:6px 9px}
 #musterSupplies p,#musterSupplies small{font-size:11px;line-height:1.3}
 #musterSupplies .role-summary{margin:4px 0}
-.roles-body > .role-summary{margin:4px 0}
+#musterOverviewTribes > .role-summary{margin:4px 0}
 .roles-body .need-chip{padding:4px 7px;gap:2px 5px}
 .roles-body .need-chip b{font-size:11px}
 .roles-body .need-chip button{padding:3px 6px}
@@ -256,3 +248,24 @@
   .roles-body .need-chip.met span:last-child{grid-column:auto}
   .roles-body .need-chip.met{grid-template-columns:auto minmax(0,1fr);align-items:baseline}
 }
+
+.muster-tribe-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
+.muster-tribe-tabs button[aria-selected="true"]{border-color:#e8b84a;background:linear-gradient(#513a1f,#322315);color:#ffe097}
+#musterDetail [role="tabpanel"][hidden]{display:none}
+
+.deploy-progress{appearance:none;flex:1;min-width:0;height:9px;border:1px solid #ad834455;border-radius:999px;background:#130d08;overflow:hidden}
+.deploy-progress::-webkit-progress-bar{background:#130d08}
+.deploy-progress::-webkit-progress-value{background:linear-gradient(#f2cd75,#c78e30);border-radius:999px}
+.deploy-progress::-moz-progress-bar{background:linear-gradient(#f2cd75,#c78e30);border-radius:999px}
+.u-btns,.levy-stepper{display:flex;align-items:center;justify-content:center;gap:6px}
+#musterDetail .muster-stepper{display:grid;place-items:center;width:32px;max-width:46%;height:30px;flex:none;padding:0;border:1px solid #98713d;border-radius:8px;background:linear-gradient(#533b21,#2b1d12);color:#ffe8ad}
+#musterDetail .muster-stepper svg{width:17px;height:17px}
+#musterDetail .muster-stepper:hover:not(:disabled){background:#694b27;border-color:#f2cc6b}
+#musterDetail .muster-stepper:disabled{background:#23180f;color:#ad9873;border-color:#5c452a;opacity:.55}
+#musterDetail .muster-stepper:focus-visible{outline:2px solid #ffe097;outline-offset:2px}
+.levy-row{display:grid;grid-template-columns:minmax(3rem,.4fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #e8b84a20;font-size:12px}
+.levy-row output{min-width:2.4rem;text-align:center;color:#ffe097;font-variant-numeric:tabular-nums}
+.levy-row span{color:#d3bc96}
+
+.muster-overview-tabs{flex:none;justify-content:center;margin:4px 0 10px}
+.muster-overview-tabs[hidden],.roles-body > [role="tabpanel"][hidden]{display:none}

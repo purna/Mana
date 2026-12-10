@@ -1,0 +1,122 @@
+[
+  {
+    "id": "lost-property",
+    "reference": "Deuteronomy 22:1–3",
+    "title": "Return lost property",
+    "ruling": "Return the animal",
+    "alternative": "Keep it as a finder’s reward",
+    "reason": "Finding another person’s animal does not make it yours.",
+    "examples": [
+      "A herder recognises a neighbour’s stray ox near the tents. He asks to keep it because he found it.",
+      "A shepherd finds a lost sheep marked with her neighbour’s sign. She has already led it safely into her pen."
+    ]
+  },
+  {
+    "id": "unknown-owner",
+    "reference": "Deuteronomy 22:2–3",
+    "title": "Safeguard a lost item",
+    "ruling": "Keep it safe until the owner claims it",
+    "alternative": "Award it to the finder immediately",
+    "reason": "Safeguard a lost item when immediate return is impossible.",
+    "examples": [
+      "The owner of a stray donkey is unknown. The finder asks the elders to give it to him outright.",
+      "A traveller finds a fallen cloak on the road. Nobody at the nearest camp recognises it."
+    ]
+  },
+  {
+    "id": "wages",
+    "reference": "Deuteronomy 24:14–15",
+    "title": "Pay wages on time",
+    "ruling": "Pay the agreed wage that day",
+    "alternative": "Delay until the next market",
+    "reason": "The rule applies to a poor hired worker, including a resident foreigner.",
+    "examples": [
+      "A poor labourer finishes before sundown. The employer has the agreed wage but wants to wait until market day.",
+      "A resident foreigner finishes a day’s work carrying water. The employer asks to hold the wage overnight."
+    ]
+  },
+  {
+    "id": "gleanings",
+    "reference": "Leviticus 19:9–10",
+    "title": "Leave gleanings",
+    "ruling": "Leave the gleanings for the poor and the foreigner",
+    "alternative": "Give the gleanings to the landowner’s crew",
+    "reason": "Harvest remnants are reserved for the poor and foreigners.",
+    "examples": [
+      "Reapers drop some grain during harvest. The steward orders a second pass to collect it all for the owner.",
+      "A vineyard owner notices fallen grapes and asks whether the hired crew should gather them for sale."
+    ]
+  },
+  {
+    "id": "weights",
+    "reference": "Leviticus 19:35–36",
+    "title": "Use honest measures",
+    "ruling": "Require an accurate measure",
+    "alternative": "Allow the smaller measure for sales",
+    "reason": "The command requires honest weights and measures.",
+    "examples": [
+      "A merchant uses a smaller measure to sell grain than to buy it. Both measures appear to carry the same mark.",
+      "A trader’s marked weight is lighter than the camp standard. The court is asked whether they may keep using it."
+    ]
+  },
+  {
+    "id": "bribe",
+    "reference": "Exodus 23:8",
+    "title": "Refuse bribes",
+    "ruling": "Refuse the gift and hear the case fairly",
+    "alternative": "Accept the gift before hearing the parties",
+    "reason": "A gift intended to influence judgement corrupts the hearing.",
+    "examples": [
+      "A claimant privately offers silver to the judge before a dispute is heard.",
+      "A wealthy family offers a judge grain in exchange for a favourable ruling."
+    ]
+  },
+  {
+    "id": "pledge",
+    "reference": "Deuteronomy 24:12–13",
+    "title": "Return a sleeping cloak by sunset",
+    "ruling": "Return the cloak by sunset",
+    "alternative": "Hold the cloak overnight",
+    "reason": "A poor borrower’s pledge must be returned in time to sleep in it.",
+    "examples": [
+      "A poor borrower offered his only cloak as a pledge. Sunset approaches and the lender still has it.",
+      "A lender intends to keep a poor neighbour’s sleeping garment overnight to secure tomorrow’s payment."
+    ]
+  },
+  {
+    "id": "parapet",
+    "reference": "Deuteronomy 22:8",
+    "title": "Make a roof safe",
+    "ruling": "Require a protective barrier",
+    "alternative": "Leave the new roof as built",
+    "reason": "The new house must have a parapet to prevent falls.",
+    "examples": [
+      "Visitors gather on an accessible new flat roof with no edge barrier. The builder asks whether work is complete.",
+      "A household asks to use the roof of its new house while postponing its parapet."
+    ]
+  },
+  {
+    "id": "witnesses",
+    "reference": "Deuteronomy 19:15",
+    "title": "Require adequate witnesses",
+    "ruling": "Withhold a finding based on one witness alone",
+    "alternative": "Treat the single accusation as conclusive",
+    "reason": "A single witness does not establish the charge on their testimony alone.",
+    "examples": [
+      "One witness accuses a neighbour of wrongdoing and there is no corroborating witness.",
+      "One traveller claims a disputed offence occurred. The judges have heard no second witness."
+    ]
+  },
+  {
+    "id": "impartiality",
+    "reference": "Leviticus 19:15",
+    "title": "Judge impartially",
+    "ruling": "Decide on the evidence",
+    "alternative": "Favour the party because of social standing",
+    "reason": "Neither poverty nor rank should decide the verdict.",
+    "examples": [
+      "A prominent elder asks for a favourable finding because his family is important.",
+      "A claimant asks that the judges rule in her favour without proof because she is poor."
+    ]
+  }
+]

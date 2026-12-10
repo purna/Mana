@@ -9,14 +9,14 @@ const state = {
   health:100, hunger:100, hydration:100, warmth:100, stamina:100, faith:68,
   manna:0, waterskin:0, campWater:34, silver:18,
   score:0, speed:1, muted:false, musicOn:true, sfxOn:true, reducedMotion:false,
-  wood:0, stone:0, sick:0, rot:0, calf:0, raidSpawned:false, order:'Optimal',
+  wood:0, stone:0, wool:0, sick:0, rot:0, calf:0, raidSpawned:false, order:'Optimal',
   campFed:false, lastFoodShort:0, lastWaterShort:0, stationWarnCd:0,
   defenseStore:{ sentry:0, tower:0 }, areaHarvest:0, campSites:[], armyCasualties:0, foeCamp:null, foesDefeated:[],
   stationVisits:{},
   raiderCamp:null, pendingSiegeRaid:false,
   lastMuster:null,   // the last tribal muster the player drafted { byTribe }
   watchOrder:null,   // the standing watch: defenders tribe by tribe { byTribe }
-  gateBand:null, harvestMod:1,
+  gateBand:null, harvestMod:1, courtNeglect:0, courtNeglectDay:0,
   tribeStats: seedTribeStats(),
   monthTracking:null, yearTracking:null, dayTracking:null, lastReport:null,
   events:{ rock:false, law:false, calf:false, jordan:false },
@@ -129,13 +129,14 @@ function resetState(){
   state.health = 100; state.hunger = 100; state.hydration = 100; state.warmth = 100;
   state.stamina = 100; state.faith = 68;
   state.manna = 0; state.waterskin = 0; state.campWater = 34; state.silver = 18;
-  state.wood = 0; state.stone = 0; state.sick = 0; state.rot = 0; state.calf = 0;
+  state.wood = BUILD_COSTS.tower.wood; state.stone = BUILD_COSTS.tower.stone; state.wool = 0; state.sick = 0; state.rot = 0; state.calf = 0;
   state.dayTracking = { manna:0, water:0, wood:0, stone:0 };
   felled = new Set();
   state.defenseStore = { sentry:0, tower:0 }; state.areaHarvest = 0; state.campSites = [];
   state.stationVisits = {};
   state.armyCasualties = 0; state.foeCamp = null; state.foesDefeated = [];
   state.raiderCamp = null; state.pendingSiegeRaid = false; state.lastMuster = null; state.watchOrder = null;
+  state.courtNeglect = 0; state.courtNeglectDay = 0;
   state.campFed = false; state.lastFoodShort = 0; state.lastWaterShort = 0; state.stationWarnCd = 0;
   state.tribeStats = seedTribeStats();
   state.events = { rock:false, law:false, calf:false, jordan:false };

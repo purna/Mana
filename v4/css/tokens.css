@@ -95,6 +95,22 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 .overlay{position:fixed;inset:0;background:rgba(14,9,5,.84);display:none;align-items:center;justify-content:center;padding:18px;z-index:20;backdrop-filter:blur(2px)}
 .overlay.open{display:flex}
 .sheet{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:linear-gradient(180deg,#2b1d12,#1d130c);border:1px solid #e8b84a66;border-radius:14px;padding:22px 24px;box-shadow:0 20px 60px #000a;text-align:center}
+/* Campaign sheets reserve space for their title and actions before sizing the body. */
+.overlay > .sheet:has(> .panel-body){display:flex;flex-direction:column;overflow:hidden}
+.sheet > .panel-body{
+  flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#e8b84a55 transparent;
+}
+.sheet:has(> .panel-body) > :not(.panel-body){flex:none}
+.sheet > .panel-footer{padding-top:6px;text-align:center}
+.panel-footer > .return-divider:first-child{margin-top:0}
+.panel-footer > .event-choices:empty{display:none}
+@media (max-height:600px){
+  .overlay > .sheet:has(> .panel-body){padding-block:10px}
+  .sheet:has(> .panel-body) > .kicker{margin-bottom:3px}
+  .sheet:has(> .panel-body) > h2::after{margin-top:3px}
+  .sheet > .panel-footer{padding-top:3px}
+}
 .sheet.wide{width:min(980px,100%)}
 .gate-sheet{width:min(1100px,100%);max-height:calc(100dvh - 30px);display:flex;flex-direction:column}
 #cityGateRoot{flex:1 1 auto;min-height:0;height:auto;max-height:none;overflow:hidden;margin-top:10px;display:flex}
@@ -134,7 +150,6 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
    the body, and the Return button stays fixed in the footer. */
 .map-sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);width:min(1180px,100%);overflow:hidden}
 .map-sheet .map-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e8b84a55 transparent;padding-right:2px}
-.map-sheet > .return-divider,.map-sheet > #mapClose{flex:none}
 .map-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:14px;align-items:start;margin-top:10px;flex:1 1 auto;min-height:0}
 .map-chart{min-width:0}
 #mapWrap{position:relative;margin:0 auto;width:100%;max-width:calc((100dvh - 250px) * 720 / 520)}

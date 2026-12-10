@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 export default defineConfig({
   base: './',
@@ -19,6 +19,10 @@ export default defineConfig({
     const revision = createHash('sha256').update(html);
     for (const [, , src] of html.matchAll(classicScripts)){
       revision.update(src).update(readFileSync(`dist/${src}`));
+    }
+    const lawsDir = 'dist/city-gate/data/laws';
+    for (const file of readdirSync(lawsDir).filter(name => name.endsWith('.json')).sort()){
+      revision.update(file).update(readFileSync(`${lawsDir}/${file}`));
     }
     const hash = revision.digest('hex').slice(0, 12);
     writeFileSync(indexPath, html.replace(classicScripts, `$1$2?v=${hash}$3`));

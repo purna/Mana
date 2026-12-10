@@ -69,7 +69,9 @@ const ABOUT_TABS = ['journey', 'all', ...ABOUT_TRIBES];
 
 function selectAboutTab(name, focus){
   if (!ABOUT_TABS.includes(name)) name = 'journey';
+  const changed = name !== activeAboutTab;
   activeAboutTab = name;
+  if (changed) $('aboutOverlay').querySelector('.panel-body').scrollTop = 0;
   for (const id of ABOUT_TABS){
     const tab = $('aboutTab-' + id);
     const panel = $('aboutPanel-' + id);
@@ -82,7 +84,7 @@ function selectAboutTab(name, focus){
   }
   if (focus){
     const tab = $('aboutTab-' + name);
-    if (tab) tab.focus();
+    if (tab) tab.focus({preventScroll:true});
   }
 }
 
@@ -123,9 +125,20 @@ function renderTribeStats(){
   const totalPop = totalPopulation();
   const totalLive = totalLivestock();
   const healthy = state.campFed && state.faith >= 50 && state.campWater > 0;
-  const struggling = !state.campFed || state.campWater <= 0 || state.faith < 25;
+  const setbacks = [];
+  if (state.lastFoodShort > 0) setbacks.push('the last meal ran short of manna');
+  if (state.lastWaterShort > 0 || state.campWater <= 0) setbacks.push('camp water is short');
+  if (state.faith < 25) setbacks.push('faith is below 25%');
+  const struggling = setbacks.length > 0;
+  const strainedTribes = TRIBES.filter(t => tribeGrowthStrained(state.tribeStats[t.name] || {}));
+  const warning = $('aboutTribeWarning');
+  warning.hidden = !struggling && !strainedTribes.length;
+  warning.textContent = [
+    struggling ? `All tribes are at risk: ${setbacks.join('; ')}. Plan enough manna and water for dusk.` : '',
+    strainedTribes.length ? `Growth may stall for ${strainedTribes.map(t => t.name).join(', ')}. Check their unrest and material levies.` : ''
+  ].filter(Boolean).join(' ');
   const status = struggling
-    ? { label:'Struggling', color:'#ff8a6a', text:'Unfed, unwatered or faithless: this tribe dwindles each month and its flocks scatter.' }
+    ? { label:'Struggling', color:'#ff8a6a', text:`Camp conditions put growth at risk: ${setbacks.join('; ')}.` }
     : healthy
       ? { label:'Thriving', color:'#9dbb74', text:'Fed, watered and faithful: this tribe and its flocks increase month by month.' }
       : { label:'Steady', color:'#f2cc6b', text:'The tribe endures, but growth stays slow while the camp is uneasy.' };
@@ -162,12 +175,21 @@ function renderTribeStats(){
     return `<button class="about-tab about-tribe-tab" role="tab" id="aboutTab-tribe-${i}" aria-controls="aboutPanel-tribe-${i}" aria-selected="false" tabindex="-1" data-about-tab="tribe-${i}">` +
       `${tribeBadge(t.name, 16)}` +
       `<span class="about-tribe-tab-name">${t.name}</span>` +
+      (struggling || strainedTribes.includes(t) ? '<span class="about-tribe-risk">At risk</span>' : '') +
       `<span class="about-tribe-tab-pop">${st.population.toLocaleString()}</span>` +
     `</button>`;
   }).join('');
 
   panels.innerHTML = TRIBES.map((t, i) => {
     const st = state.tribeStats[t.name] || { population:t.population, livestock:0 };
+    const strained = tribeGrowthStrained(st);
+    const tribeStatus = strained && !struggling
+      ? { label:'Growth stalled', color:'#ff8a6a', text:st.unrest >= 55
+          ? 'Unrest is at least 55%. Share provisions, seek Levi’s blessing, or assign camp crews to reduce it.'
+          : 'Three or more heavy levies this month have stalled growth. Leave more materials with the tribe in Morning Muster.' }
+      : status;
+    const populationTrend = strained && popRate > 0 ? 0 : popRate;
+    const flockTrend = strained && flockRate > 0 ? 0 : flockRate;
     const members = byTribe[t.name];
     const motif = TRIBE_EMBLEMS[t.name]?.motif;
     const showMotif = motif && motif.toLowerCase() !== t.epithet.toLowerCase();
@@ -201,8 +223,8 @@ function renderTribeStats(){
           `<div><span>Goodwill</span><b>${st.goodwill || 0}/10</b></div>` +
         `</div>` +
         `<div class="tribe-report-meta"><span>Encampment <b>${t.camp}</b></span><span>Share of flocks <b>${flockShare.toFixed(1)}%</b></span><span>Today's work <b>${roleSummaryForTribe(t.name)}</b></span></div>` +
-        `<div class="tribe-report-status" style="border-color:${status.color}55;color:${status.color}">` +
-          `<b>${status.label}</b><span>${status.text}</span>` +
+        `<div class="tribe-report-status" style="border-color:${tribeStatus.color}55;color:${tribeStatus.color}">` +
+          `<b>${tribeStatus.label}</b><span>${tribeStatus.text}</span>` +
         `</div>` +
         `<h4>Conditions for growth</h4>` +
         `<div class="tribe-conditions">` +
@@ -211,15 +233,15 @@ function renderTribeStats(){
           `<span class="${state.faith >= 50 ? 'ok' : 'bad'}">Faith <b>${Math.round(state.faith)}%</b></span>` +
           `<span class="${state.health >= 50 ? 'ok' : 'bad'}">Wellbeing <b>${Math.round(state.health)}</b></span>` +
         `</div>` +
-        `<p class="tribe-growth">At month's end this tribe trends ` +
-          `<b>${popRate > 0 ? '+' : ''}${popRate}%</b> (${popRate > 0 ? '+' : ''}${Math.round(st.population * popRate / 100).toLocaleString()} souls) · ` +
-          `flocks <b>${flockRate > 0 ? '+' : ''}${flockRate}%</b> (${flockRate > 0 ? '+' : ''}${Math.round(st.livestock * flockRate / 100).toLocaleString()}).` +
+        `<p class="tribe-growth">Under current conditions, the estimated trend is ` +
+          `<b>${populationTrend > 0 ? '+' : ''}${populationTrend}%</b> (${populationTrend > 0 ? '+' : ''}${Math.round(st.population * populationTrend / 100).toLocaleString()} souls) · ` +
+          `flocks <b>${flockTrend > 0 ? '+' : ''}${flockTrend}%</b> (${flockTrend > 0 ? '+' : ''}${Math.round(st.livestock * flockTrend / 100).toLocaleString()}).` +
         `</p>` +
         `<h4>Aid this tribe</h4>` +
         `<div class="aid-list">` +
-          `<button data-tribe-aid="${t.name}" data-aid="provisions" ${state.manna >= 5 ? '' : 'disabled'}>Share provisions<small>5 manna · unrest −10 · goodwill +1</small></button>` +
-          `<button data-tribe-aid="${t.name}" data-aid="flocks" ${state.silver >= 12 ? '' : 'disabled'}>Buy flocks<small>12 silver · +2 flocks · goodwill +1</small></button>` +
-          `<button data-tribe-aid="${t.name}" data-aid="blessing" ${state.leviBlessDay === state.day ? 'disabled' : ''}>Levi's blessing<small>${state.leviBlessDay === state.day ? 'Levi blessed a tribe today' : 'once a day · unrest −12 · faith +1'}</small></button>` +
+          `<button data-tribe-aid="${t.name}" data-aid="provisions" ${state.manna >= 5 ? '' : 'disabled'}>Share provisions<small>5 manna · unrest −10 · goodwill +1</small>${state.manna < 5 ? `<span class="aid-shortfall">Need ${5-state.manna} more manna</span>` : ''}</button>` +
+          `<button data-tribe-aid="${t.name}" data-aid="flocks" ${state.silver >= 12 ? '' : 'disabled'}>Buy flocks<small>12 silver · +2 flocks · goodwill +1</small>${state.silver < 12 ? `<span class="aid-shortfall">Need ${12-state.silver} more silver</span>` : ''}</button>` +
+          `<button data-tribe-aid="${t.name}" data-aid="blessing" ${state.leviBlessDay === state.day ? 'disabled' : ''}>Levi's blessing<small>Unrest −12 · goodwill +2 · faith +1</small>${state.leviBlessDay === state.day ? '<span class="aid-shortfall">Available tomorrow</span>' : '<small>Once a day</small>'}</button>` +
         `</div>` +
         `<h4>Representatives in camp</h4>` +
         `<div class="tribe-people">${roster}</div>` +

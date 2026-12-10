@@ -8,6 +8,7 @@ test('raid damage carries back to defenses and repairs charge only for a damaged
   const post = { kind:'sentry', x:8, y:4 };
   const tent = { kind:'tent', x:10, y:4 };
   const context = createContext({
+    $:() => null,
     structures:[tower, post, tent],
     state:{ wood:1, stone:1 },
     BUILD_LABELS:{ tower:'Watchtower', sentry:'Sentry post' },

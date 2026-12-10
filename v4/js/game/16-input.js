@@ -18,7 +18,6 @@ function stageLeaveMode(){
   switch (state.mode){
     case 'roles':    confirmDailyRoles(); return true;
     case 'camp':     closeCamp(); return true;
-    case 'defend':   closeDefendMenu(); return true;
     case 'map':      closeMap(); return true;
     case 'gate':     closeGateCourt(); return true;
     case 'report':   closeReport(); return true;
@@ -35,6 +34,10 @@ function stageLeaveMode(){
 
 function setStage(stage){
   if (state.mode !== 'playing' && !stageLeaveMode()) return;
+  if (defenseDockOpen()){
+    closeDefendMenu();
+    if (stage === 'raid' && !raiders.length) return;
+  }
   playSfx('click', 0.15);
   if (stage === 'walk'){
     cancelBuild();
@@ -59,15 +62,17 @@ function setStage(stage){
    walks; the camp stage glows while the camp panel is open; attack and
    defend stand ready always and burn urgent when their moment comes. */
 function currentStage(){
+  if (defenseDockOpen() || state.mode === 'raid') return 'raid';
+  if (state.mode === 'map') return mapPurpose === 'attack' ? 'battle' : 'walk';
+  if (state.mode === 'camp') return 'camp';
+  if (state.mode === 'gate') return 'judge';
   if (raiders.length) return 'raid';
   if (state.foeCamp && dist(state.player, state.foeCamp) < 10) return 'battle';
-  if (state.mode === 'camp') return 'camp';
-  if (state.mode === 'defend') return 'raid';
-  if (state.mode === 'gate') return 'judge';
   return 'walk';
 }
 
 function updateStageMenu(){
+  if (state.mode !== 'playing' && defenseDockOpen()) closeDefendMenu();
   const panning = state.clickMode === 'pan';
   $('btnPan').setAttribute('aria-pressed', String(panning));
   cv.classList.toggle('pan-mode', panning);
@@ -79,7 +84,7 @@ function updateStageMenu(){
   const stage = currentStage();
   menu.querySelectorAll('.stage-btn').forEach(b => {
     b.classList.toggle('on', b.dataset.stage === stage);
-    b.classList.toggle('urgent', (b.dataset.stage === 'battle' && !!state.foeCamp) || (b.dataset.stage === 'raid' && raiders.length > 0));
+    b.classList.toggle('urgent', (b.dataset.stage === 'battle' && stage !== 'raid' && !!state.foeCamp) || (b.dataset.stage === 'raid' && raiders.length > 0));
   });
 }
 
@@ -207,7 +212,11 @@ document.addEventListener('keydown', e => {
     // just the popup, and the underlying panel keeps its state.
     if ($('musterOverlay')?.classList.contains('open')){ closeMusterModal(); return; }
     if (state.mode === 'raid'){ closeRaidDefense(); return; }
-    if (state.mode === 'defend'){ closeDefendMenu(); return; }
+    if (defenseDockOpen()){
+      if (state.buildMode) cancelBuild();
+      else closeDefendMenu();
+      return;
+    }
     if (state.mode === 'playing' && state.clickMode === 'pan'){ act('pan'); return; }
     if (state.mode === 'battle'){ closeBattle(); return; }
     if (state.mode === 'report'){ closeReport(); openGateCourt(); return; }

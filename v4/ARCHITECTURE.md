@@ -2,6 +2,8 @@
 
 ## Runtime
 
+Campaign sheets use a shared scroll body and fixed action footer, with titles and navigation outside the scroll area.
+
 The build uses a content revision for classic script URLs and the service worker cache, keeping HTML and its event handlers in sync during updates.
 
 Camp’s Overview and Build and organise tabs share the existing camp state, actions and scroll area.

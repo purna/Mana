@@ -54,6 +54,13 @@
 .cgw-rail span.is-done{color:var(--cgw-sage)}
 .cgw-rail span.can-go{cursor:pointer}
 .cgw-rail span.can-go:hover{border-color:var(--cgw-line);background:rgba(232,184,74,.16)}
+.cgw-guide{flex:none;margin:0 0 8px;padding:7px 10px;border-left:3px solid var(--cgw-gold);background:#e8b84a14;color:var(--cgw-ink);font-size:13px}
+.cgw-root .cgw-disclosure{margin:8px 0;color:var(--cgw-dim)}
+.cgw-root .cgw-disclosure summary{cursor:pointer;color:var(--cgw-gold)}
+.cgw-register-list{max-height:14rem;overflow:auto;padding-left:24px;font-size:12.5px}
+.cgw-register-list li{margin:3px 0}
+.cgw-register-search{padding:4px 8px;background:#2b1d12;color:var(--cgw-ink);border:1px solid var(--cgw-line);border-radius:6px}
+.cgw-ruling-label{margin:12px 0 0;color:var(--cgw-gold);font-family:Cinzel,serif;font-size:13px}
 .cgw-stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:auto;
   border:1px solid var(--cgw-line);border-radius:12px;background:rgba(0,0,0,.25);padding:12px 14px}
 :is(.cgw-root,.cgw-actions) .is-hidden{display:none !important}
@@ -154,8 +161,9 @@
   <span class="cgw-chip" data-w="hud-petition"></span>
 </header>
 <nav class="cgw-rail" data-w="rail">
-  <span data-step="1">1 · Petition</span><span data-step="2">2 · Verdict</span><span data-step="3">3 · Adjourn</span>
+  <span data-step="1">1 · Read and rule</span><span data-step="2">2 · Review verdict</span><span data-step="3">3 · Court summary</span>
 </nav>
+<div class="cgw-guide" data-w="task" aria-live="polite"></div>
 <main class="cgw-stage" data-w="stage">
 
   <section data-step-block="1" class="is-hidden">
@@ -174,10 +182,19 @@
       <button class="cgw-btn-ghost" data-w="p-scroll-btn" style="padding:6px 12px"></button>
       <button class="cgw-btn-ghost" data-w="p-witness-btn" style="padding:6px 12px"></button>
     </div>
-    <div data-w="p-wager-wrap">
-      <p class="cgw-muted" style="margin:2px 0;font-size:12px">How sure are you? <span class="cgw-wager" data-w="p-wager"></span></p>
-    </div>
-    <div class="cgw-options" data-w="p-options" role="radiogroup" aria-label="Rulings"></div>
+    <h4 class="cgw-ruling-label">Choose a ruling</h4>
+    <div class="cgw-options" data-w="p-options" role="group" aria-label="Rulings"></div>
+    <details class="cgw-disclosure" data-w="p-wager-wrap">
+      <summary>Optional · Adjust the stakes</summary>
+      <p class="cgw-muted">Cautious is the default. Higher confidence increases the reward and the penalty.</p>
+      <div class="cgw-wager" data-w="p-wager"></div>
+    </details>
+    ${data.lawRegister ? `<details class="cgw-disclosure" data-w="p-register">
+      <summary>Browse Torah law register</summary>
+      <label>Search by book, citation or entry number <input class="cgw-register-search" data-w="p-register-search" type="search"></label>
+      <p class="cgw-small" data-w="p-register-count" role="status"></p>
+      <ol class="cgw-register-list" data-w="p-register-list"></ol>
+    </details>` : ''}
     <div class="cgw-verdict is-hidden" data-w="p-appeal">
       <h4>The elders shake their heads…</h4>
       <p class="cgw-small">That ruling will not stand. You hold an <strong>Appeal to the Elders</strong>: re-judge at half credit and keep your streak, or accept the penalty.</p>
@@ -189,7 +206,7 @@
     <div class="cgw-foot">
       <span class="cgw-small cgw-muted" data-w="p-status"></span>
       <span class="cgw-spacer"></span>
-      <button class="cgw-btn-gold" data-w="p-submit" disabled>Deliver Judgement</button>
+      <button class="cgw-btn-gold" data-w="p-submit" disabled>Submit ruling</button>
       <button class="cgw-btn-gold is-hidden" data-w="p-next">Next Petition</button>
     </div>
   </section>
@@ -228,6 +245,22 @@
       const selector = '[data-w="' + n + '"]';
       return root.querySelector(selector) || footer?.querySelector(selector);
     };
+    if (data.lawRegister){
+      const register = $('p-register'), search = $('p-register-search');
+      const renderRegister = () => {
+        const value = search.value.trim().toLowerCase();
+        const matches = data.lawRegister.filter(law =>
+          String(law.number) === value || law.reference.toLowerCase().includes(value));
+        $('p-register-count').textContent = matches.length > 30
+          ? `Showing 30 of ${matches.length} entries. Narrow the search to see more.`
+          : `${matches.length} entries`;
+        $('p-register-list').innerHTML = matches.slice(0,30).map(law =>
+          `<li value="${law.number}"><b>${esc(law.reference)}</b>${law.excerpt ? ' · ' + (law.reading !== law.reference ? esc(law.reading) + ' in the KJV · ' : '') + esc(law.excerpt) : ''}</li>`
+        ).join('');
+      };
+      register.addEventListener('toggle', () => { if (register.open) renderRegister(); });
+      search.addEventListener('input', renderRegister);
+    }
     const footerSteps = new Map();
     if (footer){
       footer.classList.add('cgw-actions');
@@ -284,7 +317,14 @@
         return false;
       }
       function show(n) {
+        if (step !== n) $('stage').scrollTop = 0;
         step = n;
+        options.onStep?.(n);
+        $('task').textContent = [
+          '', 'Read the petition and evidence, select a ruling, then press Submit ruling. Leaving cases unheard raises unrest.',
+          'Compare your choice with the verdict, then continue to the next petition or finish the sitting.',
+          'Review the results, then return to camp.'
+        ][n];
         footerSteps.forEach((group, key) => { group.hidden = key !== n; });
         blockEls.forEach((b) => b.classList.toggle('is-hidden', b.getAttribute('data-step-block') !== String(n)));
         stepEls.forEach((el) => {
@@ -355,10 +395,10 @@
           if (u.done) { if (o.id === c.correctId) k += ' is-correct'; else if (v && o.id === v.chosenId) k += ' is-wrong'; else if (removed) k += ' is-removed'; }
           else { if (removed) k += ' is-removed'; if (selected === o.id) k += ' is-selected'; }
           const tag = c.pressure && c.pressure.optionId === o.id && !u.done ? `<small style="color:var(--cgw-amber,#e8a04a)">${esc(c.pressure.tag)}</small>` : '';
-          return `<button type="button" class="${k}" data-opt="${esc(o.id)}" ${u.done || removed || u.pendingWrong ? 'disabled' : ''}>` +
+          return `<button type="button" class="${k}" data-opt="${esc(o.id)}" aria-pressed="${selected === o.id}" ${u.done || removed || u.pendingWrong ? 'disabled' : ''}>` +
             `<span class="cgw-letter">${String.fromCharCode(65 + i)}</span><span><span>${esc(o.label)}</span><small>${esc(o.summary)}</small>${tag}</span></button>`;
         }).join('');
-        list.querySelectorAll('[data-opt]').forEach((b) => b.onclick = () => { selected = b.getAttribute('data-opt'); renderStep2(); });
+        list.querySelectorAll('[data-opt]').forEach((b) => b.onclick = () => { selected = b.getAttribute('data-opt'); renderStep2(); list.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true}); });
       }
       function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
       function renderTimer(u) {
@@ -373,6 +413,7 @@
           chip.textContent = '⏳ ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
           chip.classList.toggle('urgent', left < 10000);
         };
+        if (Date.now() >= u.deadline) { tick(); return; }
         tick(); timerInt = setInterval(tick, 250);
       }
       function renderStep2() {
@@ -456,7 +497,7 @@
           (v.breakdown && v.breakdown.length ? `<p class="cgw-v-weigh">${v.breakdown.map((b) => `<em>${esc(b)}</em>`).join('')}</p>` : '');
         const more = s.index < s.cases.length - 1;
         $('v-note').textContent = more ? `Petition ${s.index + 2} of ${s.cases.length} awaits.` : 'That was the last petition — the court will adjourn.';
-        $('v-continue').textContent = more ? 'Back to the bench' : 'Adjourn the court';
+        $('v-continue').textContent = more ? 'Next petition' : 'Finish the sitting';
         $('v-continue').onclick = () => {
           /* advance the session from here, whichever petition this was */
           const r = engine.next();
@@ -507,6 +548,8 @@
         show: show,
         startSession: (o) => {
           selected = null; wager = 'cautious';
+          $('p-wager-wrap').open = false;
+          $('stage').scrollTop = 0;
           syncDifficulty(o && o.round);
           engine.startSession(o || {});
           show(1); renderStep2();
@@ -517,6 +560,7 @@
         getBand: () => engine.getBand(),
         getRank: () => engine.getRank(),
         setDifficulty: (d) => { engine.setDifficulty(d); hud(); },
+        suspend: stopTimer,
         hasSessionInProgress: () => !!engine.state.session,
         on: engine.on
       };

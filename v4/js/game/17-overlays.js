@@ -139,19 +139,16 @@ $('campAllTribes').addEventListener('click', e => {
 });
 $('campRoles').addEventListener('click', () => openDailyRoles(true));
 $('campDefend').addEventListener('click', () => setStage('raid'));
+wireTablist($('musterOverviewTabs'), 'overviewTab', ['tribes','needs','stores'], (tab,focus) => selectMusterOverviewTab(tab,focus));
+wireTablist($('musterDetail'), 'musterTab', ['work','cases'], tab => selectMusterTribeTab(tab,true));
 $('musterDetail').addEventListener('click', (e) => {
-  if (e.target.closest('[data-review-tribe-cases]')){
-    const cases = $('musterTribeCases');
-    cases?.focus();
-    return;
-  }
   // The narrative event cards use .trial-resp; match any offender action button.
   const btn = e.target.closest('button[data-offender]');
   if (!btn) return;
   disciplineOffender(Number(btn.dataset.offender), btn.dataset.action, true);
   playSfx('click', 0.12);
   renderRoleMuster();
-  ($("musterTribeCases") || $("musterRail").querySelector(".sel"))?.focus();
+  $("muster-panel-cases")?.focus({preventScroll:true});
 });
 $('rolesOverlay').addEventListener('click', e => {
   const need = e.target.closest('[data-muster-need]');
@@ -162,6 +159,7 @@ $('rolesOverlay').addEventListener('click', e => {
   // Left-hand rail and overview rows navigate between the tribes.
   const nav = e.target.closest('[data-muster-nav]');
   if (nav && !e.target.closest('[data-role-tribe],[data-copy-tribe],[data-paste-tribe],[data-paste-idle],[data-copy-cancel]')){
+    if (musterView !== nav.dataset.musterNav) musterTribeTab = 'work';
     musterView = nav.dataset.musterNav;
     renderRoleMuster();
     // Landing on a tribe should show its window, not leave the reader at the
@@ -176,9 +174,27 @@ $('rolesOverlay').addEventListener('click', e => {
     playSfx('click', 0.1);
     return;
   }
+  const levy = e.target.closest('button[data-levy-kind]');
+  if (levy){
+    const { levyTribe:tribe, levyKind:kind, levyDelta:delta } = levy.dataset;
+    const row = state.tribeStats[tribe];
+    if (!row || !TRIBE_RESOURCES.includes(kind) || levy.disabled) return;
+    const plan = tribeMaterialPlan(tribe);
+    (row.materialLevy ||= {})[kind] = clamp(plan.camp[kind] + Number(delta),0,plan.gathered[kind]);
+    renderRoleMuster();
+    const selector = `[data-levy-kind="${kind}"]:not(:disabled)`;
+    ($('musterDetail').querySelector(`${selector}[data-levy-delta="${delta}"]`) ||
+      $('musterDetail').querySelector(selector))?.focus({preventScroll:true});
+    playSfx('click',0.12);
+    return;
+  }
   const btn = e.target.closest('[data-role-tribe]');
   if (btn){
-    adjustRole(btn.dataset.roleTribe, btn.dataset.roleKey, Number(btn.dataset.roleDelta));
+    const { roleTribe:tribe,roleKey:key,roleDelta:delta } = btn.dataset;
+    adjustRole(tribe,key,Number(delta));
+    const selector = `[data-role-key="${key}"]:not(:disabled)`;
+    ($('musterDetail').querySelector(`${selector}[data-role-delta="${delta}"]`) ||
+      $('musterDetail').querySelector(selector))?.focus({preventScroll:true});
     return;
   }
   const copyBtn = e.target.closest('[data-copy-tribe]');
@@ -216,21 +232,6 @@ $('rolesOverlay').addEventListener('input', e => {
   const cap = tribeCrewCap(slider.dataset.deployTribe);
   const pct = slider.parentElement.querySelector('.deploy-pct');
   if (pct) pct.textContent = `${Math.round(slider.value/cap*100)}%`;
-});
-$('rolesOverlay').addEventListener('change', e => {
-  const levy = e.target.closest('select[data-levy-kind]');
-  if (levy){
-    const row = state.tribeStats[levy.dataset.levyTribe];
-    const kind = levy.dataset.levyKind;
-    if (!row || !BUILD_MATERIALS.includes(kind)) return;
-    (row.materialLevy ||= {})[kind] = Number(levy.value);
-    renderRoleMuster();
-    $('musterDetail').querySelector(`[data-levy-kind="${kind}"]`)?.focus();
-    return;
-  }
-  const slider = e.target.closest('[data-deploy-tribe]');
-  if (!slider || musterCopyFrom) return;
-  setTribeDeploy(slider.dataset.deployTribe, slider.value);
 });
 $('rolesConfirm').addEventListener('click', confirmDailyRoles);
 $('mapClose').addEventListener('click', closeMap);

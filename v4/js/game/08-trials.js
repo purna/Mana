@@ -88,7 +88,7 @@ function startTrial(index){
   state.visited = new Set(STATIONS.slice(0, setup.stationIndex).map((s2,i) => i));
   state.health = setup.health; state.hunger = setup.hunger; state.hydration = setup.hydration;
   state.warmth = setup.warmth; state.stamina = setup.stamina; state.faith = setup.faith;
-  state.manna = setup.manna; state.campWater = setup.campWater; state.wood = setup.wood; state.silver = setup.silver;
+  state.manna = setup.manna; state.campWater = setup.campWater; state.wood = setup.wood; state.wool = setup.wool ?? 0; state.silver = setup.silver;
   state.waterskin = 0; state.sick = 0; state.rot = 0; state.calf = 0;
   state.raidSpawned = false; state.raidDefense = null; state.buildMode = null; state.clickMode = 'walk'; state.layoutEdit = null; state.layoutUndo = []; state.layoutRedo = [];
   state.tutorialStep = -1; $('tutorialPanel').hidden = true;
@@ -202,7 +202,7 @@ function buildFixList(){
   if (state.sick > 0) fixes.push(`Tend ${state.sick} sick citizens — warm them at the campfire.`);
   const hoard = totalHoard();
   if (hoard > 0) fixes.push(`Discipline or counsel ${hoard} hoarded manna before it rots at midnight.`);
-  if (state.wood < 10) fixes.push('Gather acacia wood for defenses — a watchtower costs 10.');
+  if (state.wood < costOf('tower').wood) fixes.push(`Gather acacia wood for defenses. A watchtower costs ${costLabel('tower')}.`);
   if (!structures.some(s => s.kind === 'tower')) fixes.push('Build sentry posts or a watchtower before the next night raid (Camp → Build).');
   if (currentStation() && !canEnterStation()) fixes.push(`The next station needs ${req.manna} manna, ${req.water} water and ${req.faith}% faith.`);
   const restless = TRIBES.filter(t => (state.tribeStats[t.name]?.unrest || 0) >= 55);
@@ -540,7 +540,27 @@ function closeReport(){
    standing, which feeds back as faith, renown, harvest and order. */
 let gateApi = null, gateBootPromise = null;
 function courtRound(){ return (yearOfMonth()-1)*12 + monthOfYear(); }
+function recordUnheardPetitions(count){
+  if (!count || state.trial || state.courtNeglectDay === state.day) return;
+  state.courtNeglectDay = state.day;
+  state.courtNeglect = (state.courtNeglect || 0) + 1;
+  const affected = TRIBES.filter(t => state.tribeStats[t.name]);
+  for (const t of affected){
+    const row = state.tribeStats[t.name];
+    row.unrest = clamp((row.unrest || 0) + Math.min(12, count * 4), 0, 100);
+  }
+  if (state.courtNeglect >= 2 && affected.length){
+    const tribe = affected.reduce((a,b) => state.tribeStats[a.name].unrest >= state.tribeStats[b.name].unrest ? a : b);
+    state.courtNeglect = 0;
+    say('Unheard petitions have driven a tribe to rebellion.');
+    tribeRebellion(tribe,state.tribeStats[tribe.name]);
+  } else say('Unheard petitions raise unrest. Leave petitions unheard on another day and a tribe may rebel.');
+}
+
 function applyGateResult(r){
+  const missed = (r.cases || []).filter(c => c.timedOut).length;
+  if (missed) recordUnheardPetitions(missed);
+  else state.courtNeglect = 0;
   const mods = (r.band && r.band.modifiers) || {};
   state.faith = clamp(state.faith + (r.standingDelta || 0) * 0.6, 0, 100);
   state.score += r.renownGained || 0;
@@ -613,23 +633,31 @@ async function openGateCourt(){
     /* Compact walkthrough court: one step on screen at a time (assemble →
        petition → verdict → adjourn); nothing else, so it all fits without
        scrolling. Drives the same engine as the full bench. */
-    gateBootPromise ||= CityGate.Walkthrough.boot(gateRoot, {
-      data: window.CityGateData,
+    gateBootPromise ||= CityGate.Generator.withTorahRegister(window.CityGateData)
+      .catch(error => { console.warn(error); return window.CityGateData; })
+      .then(data => CityGate.Walkthrough.boot(gateRoot, {
+      data,
       casesPerSession: 2,
       difficultyFor: courtDifficulty,
       footerActions: $('gateActions'),
+      onStep(step){ $('gateClose').textContent = step === 3 ? 'Return to camp' : 'Leave hearing'; },
       onSessionComplete: applyGateResult,
       onContinue(){ closeGateCourt(); }
-    });
+    }));
     try { gateApi = await gateBootPromise; }
     catch (e){ console.warn('City Gate failed to load', e); }
   }
-  if (gateApi){
+  if (gateApi && state.mode === 'gate'){
     try { gateApi.startSession({ round: courtRound() }); }
     catch (e){ console.warn('court session failed', e); }
   }
 }
 function closeGateCourt(){
+  if (state.mode === 'gate' && gateApi){
+    const sitting = gateApi.engine.state.session;
+    if (sitting) recordUnheardPetitions(sitting.cases.length - sitting.results.filter(result => !result.timedOut).length);
+    gateApi.suspend();
+  }
   state.gatePending = false;
   $('gateOverlay').classList.remove('open');
   if (state.mode === 'gate') state.mode = 'playing';
@@ -658,6 +686,7 @@ function tribeRebellion(t, row){
 }
 
 function resolveTribeDay(){
+  const newlyStrained = [];
   for (const t of TRIBES){
     const row = state.tribeStats[t.name];
     if (!row) continue;
@@ -690,12 +719,15 @@ function resolveTribeDay(){
     if (state.faith < 50) delta += (50 - state.faith) / 32;
     if (state.sick > 0) delta += Math.min(1.0, state.sick * 0.08);
     delta += (Math.random() - 0.5) * 0.35;
+    const wasStrained = tribeGrowthStrained(row);
     row.unrest = clamp((row.unrest || 0) + delta, 0, 100);
+    if (!wasStrained && tribeGrowthStrained(row)) newlyStrained.push(t.name);
     if (row.unrest >= 68 && state.day - (row.lastRebellion || 0) >= 3){
       const chance = 0.10 + (row.unrest - 68) / 90;
       if (Math.random() < chance) tribeRebellion(t, row);
     }
   }
+  if (newlyStrained.length) say(`Tribe warning: unrest threatens growth for ${newlyStrained.join(', ')}. Open The Journey to see available aid.`);
 }
 
 function endDay(){

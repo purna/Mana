@@ -100,11 +100,10 @@ function duskMeal(){
   const totals = laborTotals();
   const yields = laborYields(totals);
   const yielded = [];
-  if (yields.manna && (state.harvestMod || 1) !== 1) yields.manna = Math.max(1, Math.round(yields.manna * state.harvestMod));
-  if (yields.manna) { state.manna += yields.manna; yielded.push(`+${yields.manna} manna`); }
-  if (yields.water) { state.campWater = clamp(state.campWater + yields.water, 0, 100); yielded.push(`+${yields.water} water`); }
   const materials = collectTribalMaterials();
-  for (const kind of BUILD_MATERIALS) if (materials[kind]) yielded.push(`+${materials[kind]} ${kind} for the camp`);
+  for (const kind of TRIBE_RESOURCES){
+    if (materials[kind]) yielded.push(`+${materials[kind]} ${kind} for the camp`);
+  }
   if (yields.faith > 0.05){ state.faith = clamp(state.faith + yields.faith, 0, 100); yielded.push(`+${yields.faith.toFixed(1)} faith`); }
   if (yielded.length) say(`The tribes finish their assigned work: ${yielded.join(', ')}.`);
   const sabbath = state.day % 7 === 0;
@@ -112,13 +111,15 @@ function duskMeal(){
   if (state.day % 7 === 6) quota *= 2;
   if (sabbath) quota = Math.max(2, Math.round(dailyQuota()*0.6));
 
-  const food = Math.min(quota, state.manna);
+  const campFoodNeed = Math.max(0,quota-materials.householdManna);
+  const food = Math.min(campFoodNeed,state.manna);
   state.manna -= food;
-  const foodShort = quota - food;
+  const foodShort = campFoodNeed - food;
   const waterNeed = dailyWaterNeed();
-  const water = Math.min(waterNeed, state.campWater);
+  const campWaterNeed = Math.max(0,waterNeed-materials.householdWater);
+  const water = Math.min(campWaterNeed,state.campWater);
   state.campWater -= water;
-  const waterShort = waterNeed - water;
+  const waterShort = campWaterNeed - water;
   state.campFed = foodShort === 0 && waterShort === 0;
   state.lastFoodShort = foodShort;
   state.lastWaterShort = waterShort;
@@ -140,7 +141,7 @@ function duskMeal(){
     const bits = [];
     if (foodShort) bits.push(`${foodShort} households hungry`);
     if (waterShort) bits.push('the water is short');
-    say(`Dusk: ${bits.join(', ')}. Faith wavers.`);
+    say(`Dusk warning: ${bits.join(', ')}. Repeated shortages put all tribes at risk. Assign manna and water crews at muster.`);
     playSfx('hurt', 0.25);
   }
   if (state.day % 7 === 0){

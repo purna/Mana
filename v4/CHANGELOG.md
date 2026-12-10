@@ -1,5 +1,15 @@
 # MANNA — Changelog
 
+- Morning Muster separates tribes, camp needs and projected stores. Tribes can split their full harvest with the camp. Defend keeps its tools beside the field, and new journeys start with materials for a watchtower.
+
+- Muster reports actual wood and stone stocks and committed deliveries. Flocks supply wool, and tents require wood and wool. Tribe muster pages separate crew assignments from cases before the elders.
+
+- The City Gate guides players from reading a petition to choosing a ruling and reviewing the verdict. A searchable 613-entry Torah reference index, new disputes and unrest from unheard cases are integrated into the court.
+
+- The Journey flags tribes at risk and spells out the costs, benefits and blockers for each aid action.
+
+- Campaign panels and battlefield orders keep their header and footer visible while the content scrolls.
+
 - Morning Muster uses a compact overview and a fixed confirmation footer. Siege squads route toward the actual objective and avoid impassable steps.
 
 - Morning Muster links red case counts to the elders’ actions and uses current cases even when an earlier monthly report exists.

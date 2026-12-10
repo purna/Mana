@@ -167,19 +167,23 @@
   <div class="sheet">
     <div class="kicker">Exodus 13:21</div>
     <h1>MANNA</h1>
-    <p class="tagline">Forty Years in the Wilderness</p>
-    <p>You are <b>Moses</b>. The Pillar of Cloud goes before the people by day; by night it becomes a Pillar of Fire. Follow it through the wilderness, gather manna, find water, keep the camp alive, and guard the faith of Israel.</p>
-    <p class="center" style="color:var(--dim);font-size:13px">Each month is a turn; twelve months make a year. Reach all eight stations before the fortieth year ends.</p>
-    <div class="keys">
-      <span><b>WASD</b> / arrows — walk</span><span><b>F</b> — eat</span><span><b>R</b> — drink</span>
-      <span><b>E</b> — draw / warm / gather / counsel</span><span><b>C</b> — camp &amp; build</span><span><b>J</b> — judge at the gate</span><span><b>M</b> — map</span><span><b>Esc</b> — pause</span>
+    <div class="panel-body">
+      <p class="tagline">Forty Years in the Wilderness</p>
+      <p>You are <b>Moses</b>. The Pillar of Cloud goes before the people by day; by night it becomes a Pillar of Fire. Follow it through the wilderness, gather manna, find water, keep the camp alive, and guard the faith of Israel.</p>
+      <p class="center" style="color:var(--dim);font-size:13px">Each month is a turn; twelve months make a year. Reach all eight stations before the fortieth year ends.</p>
+      <div class="keys">
+        <span><b>WASD</b> / arrows — walk</span><span><b>F</b> — eat</span><span><b>R</b> — drink</span>
+        <span><b>E</b> — draw / warm / gather / counsel</span><span><b>C</b> — camp &amp; build</span><span><b>J</b> — judge at the gate</span><span><b>M</b> — map</span><span><b>Esc</b> — pause</span>
+      </div>
     </div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <div class="menuBtns">
-      <button class="primary" id="menuBegin">Begin the Exodus</button>
-      <button class="ghost" id="menuContinue" hidden>Continue Year 1</button>
-    </div>
-    <div id="saveHint"></div>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <div class="menuBtns">
+        <button class="primary" id="menuBegin">Begin the Exodus</button>
+        <button class="ghost" id="menuContinue" hidden>Continue Year 1</button>
+      </div>
+      <div id="saveHint"></div>
+    </footer>
   </div>
 </div>
 
@@ -188,11 +192,15 @@
   <div class="sheet">
     <div class="kicker" id="stationKicker"></div>
     <h2 id="stationTitle"></h2>
-    <p id="stationText"></p>
-    <p><b style="color:var(--gold)">Trial.</b> <span id="stationTrial"></span></p>
-    <p style="color:var(--sage)" id="stationBlessing"></p>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button class="primary" id="stationContinue">Continue</button>
+    <div class="panel-body">
+      <p id="stationText"></p>
+      <p><b style="color:var(--gold)">Trial.</b> <span id="stationTrial"></span></p>
+      <p style="color:var(--sage)" id="stationBlessing"></p>
+    </div>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="stationContinue">Continue</button>
+    </footer>
   </div>
 </div>
 
@@ -201,46 +209,58 @@
   <div class="sheet">
     <div class="kicker" id="eventKicker"></div>
     <h2 id="eventTitle"></h2>
-    <p id="eventText"></p>
-    <ol id="eventList" class="event-list"></ol>
-    <div id="eventChoices" class="event-choices"></div>
+    <div class="panel-body">
+      <p id="eventText"></p>
+      <ol id="eventList" class="event-list"></ol>
+    </div>
+    <footer class="panel-footer">
+      <div id="eventChoices" class="event-choices"></div>
+    </footer>
   </div>
 </div>
 
 <!-- Raid defense -->
-<div class="overlay" id="defendOverlay">
-  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="defendTitle">
+<aside class="defend-dock" id="defendOverlay" aria-labelledby="defendTitle">
+  <div class="sheet">
     <div class="kicker">The camp of Israel</div>
     <h2 id="defendTitle">Camp defenses</h2>
-    <p id="defendSummary"></p>
-    <p class="defend-placement">Place sentry posts to spot raiders and watchtowers to fire on them. Set the watch to choose which tribes will respond. When raiders arrive, deploy the watch around your defenses and sound the horn.</p>
-    <div class="defend-tools" id="defendTools">
-      <button type="button" data-defense-tool="tower"><b>Place watchtower</b><span id="defendTowerNote"></span></button>
-      <button type="button" data-defense-tool="sentry"><b>Place sentry post</b><span id="defendSentryNote"></span></button>
-      <button type="button" data-defense-tool="granary"><b>Place grain store</b><span id="defendGranaryNote"></span></button>
-      <button type="button" data-defense-tool="pen"><b>Place flock pen</b><span id="defendPenNote"></span></button>
-      <button type="button" data-defense-tool="tent"><b>Place tent</b><span id="defendTentNote"></span></button>
-      <button type="button" data-defense-tool="repair"><b>Repair defenses</b><span id="defendRepairNote"></span></button>
-      <button type="button" data-defense-tool="protection" aria-pressed="false"><b>Show protection</b><span>See the reach of each defense on the map.</span></button>
-      <button type="button" data-defense-tool="watch"><b>Set the watch</b><span>Choose who stands ready from each tribe.</span></button>
+    <div class="panel-body">
+      <p id="defendSummary"></p>
+      <p class="defend-placement">Select a tool, then click the camp to place or repair a structure. You can switch tools here at any time.</p>
+      <div class="defend-tools" id="defendTools">
+        <button type="button" data-defense-tool="tower"><b>Place watchtower</b><span id="defendTowerNote"></span></button>
+        <button type="button" data-defense-tool="sentry"><b>Place sentry post</b><span id="defendSentryNote"></span></button>
+        <button type="button" data-defense-tool="granary"><b>Place grain store</b><span id="defendGranaryNote"></span></button>
+        <button type="button" data-defense-tool="pen"><b>Place flock pen</b><span id="defendPenNote"></span></button>
+        <button type="button" data-defense-tool="tent"><b>Place tent</b><span id="defendTentNote"></span></button>
+        <button type="button" data-defense-tool="repair"><b>Repair defenses</b><span id="defendRepairNote"></span></button>
+        <button type="button" data-defense-tool="protection" aria-pressed="false"><b>Show protection</b><span>See the reach of each defense on the map.</span></button>
+        <button type="button" data-defense-tool="watch"><b>Set the watch</b><span>Choose who stands ready from each tribe.</span></button>
+      </div>
     </div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button type="button" class="ghost" id="defendClose">Return to the camp</button>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button type="button" class="ghost" id="defendClose">Done</button>
+    </footer>
   </div>
-</div>
+</aside>
 
 <div class="overlay" id="raidOverlay">
   <div class="sheet wide raid-sheet">
     <div class="kicker">Night raid</div>
     <h2>Defend the camp</h2>
-    <p id="raidIntro" class="raid-intro"></p>
-    <div id="raidSpecials" class="raid-specials"></div>
-    <div id="raidScout" class="raid-scout"></div>
-    <div class="raid-label">Choose a tribe to defend</div>
-    <div id="raidCards" class="raid-cards"></div>
-    <p id="raidHint" class="raid-hint"></p>
-    <div id="raidLog" class="raid-log"></div>
-    <button class="ghost" id="raidRetreat">Fall back</button>
+    <div class="panel-body">
+      <p id="raidIntro" class="raid-intro"></p>
+      <div id="raidSpecials" class="raid-specials"></div>
+      <div id="raidScout" class="raid-scout"></div>
+      <div class="raid-label">Choose a tribe to defend</div>
+      <div id="raidCards" class="raid-cards"></div>
+      <p id="raidHint" class="raid-hint"></p>
+      <div id="raidLog" class="raid-log"></div>
+    </div>
+    <footer class="panel-footer">
+      <button class="ghost" id="raidRetreat">Fall back</button>
+    </footer>
   </div>
 </div>
 
@@ -249,12 +269,16 @@
   <div class="sheet wide battle-sheet">
     <div class="kicker">War council</div>
     <h2>Facing the foe</h2>
-    <p id="battleIntro" class="raid-intro"></p>
-    <div id="battleStats" class="raid-scout"></div>
-    <p id="battleInquiry" class="raid-intro" tabindex="-1"></p>
-    <div id="battleActions" class="raid-specials"></div>
-    <p id="battleHint" class="raid-hint">The army musters one fighting man for every fifty souls. Send Joshua when the odds hold, or hold up the staff of God with the army (Exodus 17) for the Lord's favour — but Moses is wounded if the battle fails.</p>
-    <button class="ghost" id="battleClose">Withdraw</button>
+    <div class="panel-body">
+      <p id="battleIntro" class="raid-intro"></p>
+      <div id="battleStats" class="raid-scout"></div>
+      <p id="battleInquiry" class="raid-intro" tabindex="-1"></p>
+      <div id="battleActions" class="raid-specials"></div>
+      <p id="battleHint" class="raid-hint">The army musters one fighting man for every fifty souls. Send Joshua when the odds hold, or hold up the staff of God with the army (Exodus 17) for the Lord's favour — but Moses is wounded if the battle fails.</p>
+    </div>
+    <footer class="panel-footer">
+      <button class="ghost" id="battleClose">Withdraw</button>
+    </footer>
   </div>
 </div>
 
@@ -264,21 +288,25 @@
   <div class="sheet wide muster-sheet" role="dialog" aria-modal="true" aria-labelledby="musterTitle">
     <div class="kicker" id="musterKicker">War council</div>
     <h2 id="musterTitle">Muster the tribes</h2>
-    <p id="musterIntro" class="raid-intro"></p>
-    <div id="musterSummary" class="raid-scout"></div>
-    <div class="muster-quick" role="group" aria-label="Quick muster">
-      <button type="button" id="musterQuickEven">Even share</button>
-      <button type="button" id="musterQuickAll">All tribes</button>
-      <button type="button" id="musterQuickNone">None</button>
+    <div class="panel-body">
+      <p id="musterIntro" class="raid-intro"></p>
+      <div id="musterSummary" class="raid-scout"></div>
+      <div class="muster-quick" role="group" aria-label="Quick muster">
+        <button type="button" id="musterQuickEven">Even share</button>
+        <button type="button" id="musterQuickAll">All tribes</button>
+        <button type="button" id="musterQuickNone">None</button>
+      </div>
+      <div class="raid-label" id="musterListLabel">Troops from each tribe</div>
+      <div id="musterRows" class="muster-rows" aria-label="Tribal troops"></div>
     </div>
-    <div class="raid-label" id="musterListLabel">Troops from each tribe</div>
-    <div id="musterRows" class="muster-rows" aria-label="Tribal troops"></div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <div class="modal-actions">
-      <button class="primary" id="musterGo"><span id="musterGoLabel">March</span></button>
-      <button type="button" class="ghost" id="musterMoses" hidden>Defend as Moses</button>
-      <button class="ghost" id="musterNo">Back</button>
-    </div>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <div class="modal-actions">
+        <button class="primary" id="musterGo"><span id="musterGoLabel">March</span></button>
+        <button type="button" class="ghost" id="musterMoses" hidden>Defend as Moses</button>
+        <button class="ghost" id="musterNo">Back</button>
+      </div>
+    </footer>
   </div>
 </div>
 
@@ -287,13 +315,17 @@
   <div class="sheet">
     <div class="kicker">The Camp</div>
     <h2>The Market Stall</h2>
-    <p id="marketInfo"></p>
-    <div id="marketBtns">
-      <button id="mSell">Sell 5 manna <span id="sellPrice">(+10 silver)</span></button>
-      <button id="mWater">Buy camp water +30 (8 silver)</button>
-      <button id="mTithe">Tithe 10 silver (Faith +8)</button>
-      <button id="mClose">Leave the stall</button>
+    <div class="panel-body">
+      <p id="marketInfo"></p>
+      <div id="marketBtns">
+        <button id="mSell">Sell 5 manna <span id="sellPrice">(+10 silver)</span></button>
+        <button id="mWater">Buy camp water +30 (8 silver)</button>
+        <button id="mTithe">Tithe 10 silver (Faith +8)</button>
+      </div>
     </div>
+    <footer class="panel-footer">
+      <button id="mClose">Leave the stall</button>
+    </footer>
   </div>
 </div>
 
@@ -302,7 +334,7 @@
   <div class="sheet wide map-sheet">
     <div class="kicker">The Exodus</div>
     <h2>Stations of the Journey</h2>
-    <div class="map-body">
+    <div class="map-body panel-body">
       <div class="map-chart">
         <div id="mapWrap">
           <canvas id="mapCanvas" width="720" height="520" aria-label="Journey map"></canvas>
@@ -349,8 +381,10 @@
         </section>
       </div>
     </div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button class="primary" id="mapClose">Return</button>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="mapClose">Return</button>
+    </footer>
   </div>
 </div>
 
@@ -359,12 +393,14 @@
   <div class="sheet gate-sheet">
     <div class="kicker">End of the month · the elders gather</div>
     <h2>Court at the City Gate</h2>
-    <div id="cityGateRoot"></div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <div class="gate-footer">
-      <div id="gateActions"></div>
-      <button class="ghost gate-close" id="gateClose">Return to the camp</button>
-    </div>
+    <div id="cityGateRoot" class="panel-body"></div>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <div class="gate-footer">
+        <div id="gateActions"></div>
+        <button class="ghost gate-close" id="gateClose">Return to camp</button>
+      </div>
+    </footer>
   </div>
 </div>
 
@@ -373,35 +409,39 @@
   <div class="sheet wide">
     <div class="kicker" id="reportKicker">Year 1 · Nisan</div>
     <h2 id="reportTitle">Monthly Report</h2>
-    <div id="reportSummary" class="report-summary"></div>
-    <div id="reportAnnual" class="report-annual"></div>
-    <div class="report-tabs" role="tablist" aria-label="Monthly report sections">
-      <button class="report-tab" role="tab" id="reportTab-successes" aria-controls="reportPanel-successes" aria-selected="true" tabindex="0" data-report-tab="successes">Successes <span class="tab-count" id="reportCount-successes">0</span></button>
-      <button class="report-tab tab-failures" role="tab" id="reportTab-failures" aria-controls="reportPanel-failures" aria-selected="false" tabindex="-1" data-report-tab="failures">Failures <span class="tab-count" id="reportCount-failures">0</span></button>
-      <button class="report-tab" role="tab" id="reportTab-fixes" aria-controls="reportPanel-fixes" aria-selected="false" tabindex="-1" data-report-tab="fixes">Fix Next <span class="tab-count" id="reportCount-fixes">0</span></button>
-      <button class="report-tab" role="tab" id="reportTab-discipline" aria-controls="reportPanel-discipline" aria-selected="false" tabindex="-1" data-report-tab="discipline">Discipline <span class="tab-count" id="reportCount-discipline">0</span></button>
+    <div class="panel-body">
+      <div id="reportSummary" class="report-summary"></div>
+      <div id="reportAnnual" class="report-annual"></div>
+      <div class="report-tabs" role="tablist" aria-label="Monthly report sections">
+        <button class="report-tab" role="tab" id="reportTab-successes" aria-controls="reportPanel-successes" aria-selected="true" tabindex="0" data-report-tab="successes">Successes <span class="tab-count" id="reportCount-successes">0</span></button>
+        <button class="report-tab tab-failures" role="tab" id="reportTab-failures" aria-controls="reportPanel-failures" aria-selected="false" tabindex="-1" data-report-tab="failures">Failures <span class="tab-count" id="reportCount-failures">0</span></button>
+        <button class="report-tab" role="tab" id="reportTab-fixes" aria-controls="reportPanel-fixes" aria-selected="false" tabindex="-1" data-report-tab="fixes">Fix Next <span class="tab-count" id="reportCount-fixes">0</span></button>
+        <button class="report-tab" role="tab" id="reportTab-discipline" aria-controls="reportPanel-discipline" aria-selected="false" tabindex="-1" data-report-tab="discipline">Discipline <span class="tab-count" id="reportCount-discipline">0</span></button>
+      </div>
+      <div class="report-panels">
+        <section class="report-panel active" role="tabpanel" id="reportPanel-successes" aria-labelledby="reportTab-successes" tabindex="0">
+          <div class="report-block"><ul id="reportSuccess"></ul></div>
+        </section>
+        <section class="report-panel" role="tabpanel" id="reportPanel-failures" aria-labelledby="reportTab-failures" tabindex="0" hidden>
+          <div class="report-block"><ul id="reportFailures"></ul></div>
+        </section>
+        <section class="report-panel" role="tabpanel" id="reportPanel-fixes" aria-labelledby="reportTab-fixes" tabindex="0" hidden>
+          <div class="report-block"><ul id="reportFixes"></ul></div>
+        </section>
+        <section class="report-panel" role="tabpanel" id="reportPanel-discipline" aria-labelledby="reportTab-discipline" tabindex="0" hidden>
+          <div class="report-block">
+            <div class="discipline-hint">Punish restores order. Counsel may reform. Assign puts the lazy to work. Forgive shows mercy, but the offence may return.</div>
+            <div id="reportOffenders"></div>
+          </div>
+        </section>
+      </div>
     </div>
-    <div class="report-panels">
-      <section class="report-panel active" role="tabpanel" id="reportPanel-successes" aria-labelledby="reportTab-successes" tabindex="0">
-        <div class="report-block"><ul id="reportSuccess"></ul></div>
-      </section>
-      <section class="report-panel" role="tabpanel" id="reportPanel-failures" aria-labelledby="reportTab-failures" tabindex="0" hidden>
-        <div class="report-block"><ul id="reportFailures"></ul></div>
-      </section>
-      <section class="report-panel" role="tabpanel" id="reportPanel-fixes" aria-labelledby="reportTab-fixes" tabindex="0" hidden>
-        <div class="report-block"><ul id="reportFixes"></ul></div>
-      </section>
-      <section class="report-panel" role="tabpanel" id="reportPanel-discipline" aria-labelledby="reportTab-discipline" tabindex="0" hidden>
-        <div class="report-block">
-          <div class="discipline-hint">Punish restores order. Counsel may reform. Assign puts the lazy to work. Forgive shows mercy, but the offence may return.</div>
-          <div id="reportOffenders"></div>
-        </div>
-      </section>
-    </div>
-    <div class="report-return">
-      <div class="return-divider" aria-hidden="true"></div>
-      <button class="primary" id="reportContinue">Continue</button>
-    </div>
+    <footer class="panel-footer">
+      <div class="report-return">
+        <div class="return-divider" aria-hidden="true"></div>
+        <button class="primary" id="reportContinue">Continue</button>
+      </div>
+    </footer>
   </div>
 </div>
 
@@ -410,17 +450,21 @@
   <div class="sheet">
     <div class="kicker">The Journey Paused</div>
     <h2>Be still</h2>
-    <p class="center" style="color:var(--dim)">The pillar waits.</p>
-    <div class="return-divider" aria-hidden="true"></div>
-    <div id="pauseBtns">
-      <button class="primary" id="pauseResume">Resume</button>
-      <button id="pauseSave">Save the journey</button>
-      <button id="pauseControls">Controls guide</button>
-      <button id="pauseTutorial">Replay tutorial</button>
-      <button id="pauseTrials">Wilderness trials</button>
-      <button id="pauseShare">Share / load</button>
-      <button id="pauseRestart">New journey</button>
+    <div class="panel-body">
+      <p class="center" style="color:var(--dim)">The pillar waits.</p>
+      <div id="pauseBtns">
+        <button id="pauseSave">Save the journey</button>
+        <button id="pauseControls">Controls guide</button>
+        <button id="pauseTutorial">Replay tutorial</button>
+        <button id="pauseTrials">Wilderness trials</button>
+        <button id="pauseShare">Share / load</button>
+        <button id="pauseRestart">New journey</button>
+      </div>
     </div>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="pauseResume">Resume</button>
+    </footer>
   </div>
 </div>
 
@@ -433,7 +477,7 @@
       <button type="button" id="campOverviewTab" role="tab" aria-selected="true" aria-controls="campOverview">Overview</button>
       <button type="button" id="campBuildTab" role="tab" aria-selected="false" aria-controls="campWorkshop" tabindex="-1">Build and organise</button>
     </div>
-    <div class="camp-scroll">
+    <div class="camp-scroll panel-body">
     <section id="campOverview" role="tabpanel" aria-labelledby="campOverviewTab" tabindex="0">
     <div id="campSummary" class="camp-summary"></div>
     <div class="camp-layout">
@@ -481,7 +525,7 @@
       </div>
       <details class="camp-workshop-details layout-tools">
         <summary>Move structures and manage blueprints</summary>
-        <p>Choose Move structures, then select a structure and its new spot in the camp. A blueprint saves the placed structures and their positions. Restoring one replaces the current layout.</p>
+        <p>Choose Move structures, then select a structure and its new spot in the camp. A blueprint saves the placed structures and their positions. Restoring a blueprint moves existing structures into its saved positions.</p>
         <div class="row">
           <button id="layoutEditBtn">Move structures</button>
           <button id="layoutUndoBtn">Undo</button>
@@ -491,7 +535,7 @@
       </details>
     </section>
     </div>
-    <div class="camp-return">
+    <div class="camp-return panel-footer">
       <div class="return-divider" aria-hidden="true"></div>
       <button class="primary" id="campClose">Return</button>
     </div>
@@ -503,20 +547,31 @@
   <div class="sheet wide roles-sheet">
     <div class="kicker" id="rolesKicker">Morning muster</div>
     <h2>Assign the tribes</h2>
-    <div class="roles-body">
-      <p id="rolesIntro" style="color:var(--dim)">Use Assign to fill a shortfall with idle crews. Select a tribe to decide how much wood and stone goes to the shared camp.</p>
-      <div id="musterBanner" class="muster-banner" hidden></div>
-      <div id="roleSummary" class="role-summary"></div>
-      <section id="musterSupplies" class="muster-materials"></section>
-      <div id="roleNeeds" class="need-chips" aria-label="Today’s camp needs"></div>
-      <div id="roleAssignmentStatus" role="status"></div>
-      <div class="muster-layout">
-        <aside id="musterRail" class="muster-rail" aria-label="Tribes"></aside>
-        <section id="musterDetail" class="muster-detail" aria-label="Muster details"></section>
-      </div>
-      <p id="roleHint" class="role-preview"></p>
+    <div class="muster-tribe-tabs muster-overview-tabs" id="musterOverviewTabs" role="tablist" aria-label="Morning Muster">
+      <button type="button" id="musterOverviewTab-tribes" data-overview-tab="tribes" role="tab" aria-selected="true" aria-controls="musterOverviewTribes">Tribes</button>
+      <button type="button" id="musterOverviewTab-needs" data-overview-tab="needs" role="tab" aria-selected="false" aria-controls="musterOverviewNeeds" tabindex="-1">Camp needs</button>
+      <button type="button" id="musterOverviewTab-stores" data-overview-tab="stores" role="tab" aria-selected="false" aria-controls="musterOverviewStores" tabindex="-1">Projected stores</button>
     </div>
-    <div class="roles-footer">
+    <div class="roles-body panel-body">
+      <div id="musterBanner" class="muster-banner" hidden></div>
+      <section id="musterOverviewTribes" role="tabpanel" aria-labelledby="musterOverviewTab-tribes">
+        <div id="roleSummary" class="role-summary"></div>
+        <div class="muster-layout">
+          <aside id="musterRail" class="muster-rail" aria-label="Tribes"></aside>
+          <section id="musterDetail" class="muster-detail" aria-label="Muster details"></section>
+        </div>
+        <p id="roleHint" class="role-preview"></p>
+      </section>
+      <section id="musterOverviewNeeds" role="tabpanel" aria-labelledby="musterOverviewTab-needs" hidden>
+        <p id="rolesIntro">Use Assign to fill a shortfall with idle crews.</p>
+        <div id="roleNeeds" class="need-chips" aria-label="Today’s camp needs"></div>
+        <div id="roleAssignmentStatus" role="status"></div>
+      </section>
+      <section id="musterOverviewStores" role="tabpanel" aria-labelledby="musterOverviewTab-stores" hidden>
+        <div id="musterSupplies" class="muster-materials"></div>
+      </section>
+    </div>
+    <div class="roles-footer panel-footer">
       <div class="return-divider" aria-hidden="true"></div>
       <div class="share-row">
         <button class="primary" id="rolesConfirm">Begin the day</button>
@@ -530,42 +585,47 @@
   <div class="sheet wide about-sheet">
     <div class="kicker">The Journey</div>
     <h2>Follow the Pillar</h2>
-    <div class="about-layout">
-      <div class="about-rail" role="tablist" aria-orientation="vertical" aria-label="Guide and tribes">
-        <button class="about-tab" role="tab" id="aboutTab-journey" aria-controls="aboutPanel-journey" aria-selected="true" tabindex="0" data-about-tab="journey">The Journey</button>
-        <button class="about-tab" role="tab" id="aboutTab-all" aria-controls="aboutPanel-all" aria-selected="false" tabindex="-1" data-about-tab="all">All tribes</button>
-        <div class="about-rail-label" aria-hidden="true">The Twelve Tribes</div>
-        <div id="aboutTribeTabs" class="about-tribe-tabs" role="presentation"></div>
-        <div id="aboutTribeTotals" class="about-tribe-totals"></div>
-      </div>
-      <div class="about-content">
-        <section class="about-panel active" role="tabpanel" id="aboutPanel-journey" aria-labelledby="aboutTab-journey" tabindex="0">
-          <p><b>Follow the Pillar.</b> The compass points to the next station; reach it for its story and blessing. Survive on manna and water, keep the Sabbath, and mind the camp — shortages cost faith and lives. Reach all eight stations before the fortieth year ends.</p>
-          <p><b>Morning muster.</b> Each dawn, assign each tribe's crews to manna, water, wood, camp or watch. Neglected or overworked tribes grow restless and may rebel.</p>
-          <div class="jm-heading">The map of the journey</div>
-          <canvas id="aboutMapCanvas" width="640" height="330" aria-label="Map of the journey so far"></canvas>
-          <div class="jm-legend" aria-hidden="true">
-            <span><i class="jm-dot" style="background:#9dbb74"></i>Blessing received</span>
-            <span><i class="jm-dot" style="background:#e8b84a"></i>The pillar's next stop</span>
-            <span><i class="jm-dot" style="background:transparent;border:2px solid #6d5330"></i>Still ahead</span>
-            <span><i class="jm-dot jm-dot-tent"></i>Camp</span>
-          </div>
-          <div class="jm-heading">Stations of the journey</div>
-          <div id="journeyStations" class="journey-stations"></div>
-        </section>
-        <section class="about-panel" role="tabpanel" id="aboutPanel-all" aria-labelledby="aboutTab-all" tabindex="0" hidden>
-          <h3 style="font-family:Cinzel,serif;color:#f6e9d0;margin:0 0 8px">The Twelve Tribes at a glance</h3>
-          <div class="about-all-head about-all-row" aria-hidden="true">
-            <span></span><span>Tribe</span><span>Souls</span><span>Flocks</span><span>Unrest</span><span>Goodwill</span><span>Work</span><span>Cases</span>
-          </div>
-          <div id="aboutAllRows"></div>
-          <div class="about-all-totals" id="aboutAllTotals"></div>
-        </section>
-        <div id="aboutTribePanels" role="presentation"></div>
+    <div class="panel-body">
+      <div id="aboutTribeWarning" class="tribe-warning" hidden></div>
+      <div class="about-layout">
+        <div class="about-rail" role="tablist" aria-orientation="vertical" aria-label="Guide and tribes">
+          <button class="about-tab" role="tab" id="aboutTab-journey" aria-controls="aboutPanel-journey" aria-selected="true" tabindex="0" data-about-tab="journey">The Journey</button>
+          <button class="about-tab" role="tab" id="aboutTab-all" aria-controls="aboutPanel-all" aria-selected="false" tabindex="-1" data-about-tab="all">All tribes</button>
+          <div class="about-rail-label" aria-hidden="true">The Twelve Tribes</div>
+          <div id="aboutTribeTabs" class="about-tribe-tabs" role="presentation"></div>
+          <div id="aboutTribeTotals" class="about-tribe-totals"></div>
+        </div>
+        <div class="about-content">
+          <section class="about-panel active" role="tabpanel" id="aboutPanel-journey" aria-labelledby="aboutTab-journey" tabindex="0">
+            <p><b>Follow the Pillar.</b> The compass points to the next station; reach it for its story and blessing. Survive on manna and water, keep the Sabbath, and mind the camp — shortages cost faith and lives. Reach all eight stations before the fortieth year ends.</p>
+            <p><b>Morning muster.</b> Each dawn, assign each tribe's crews to manna, water, wood, camp or watch. Neglected or overworked tribes grow restless and may rebel.</p>
+            <div class="jm-heading">The map of the journey</div>
+            <canvas id="aboutMapCanvas" width="640" height="330" aria-label="Map of the journey so far"></canvas>
+            <div class="jm-legend" aria-hidden="true">
+              <span><i class="jm-dot" style="background:#9dbb74"></i>Blessing received</span>
+              <span><i class="jm-dot" style="background:#e8b84a"></i>The pillar's next stop</span>
+              <span><i class="jm-dot" style="background:transparent;border:2px solid #6d5330"></i>Still ahead</span>
+              <span><i class="jm-dot jm-dot-tent"></i>Camp</span>
+            </div>
+            <div class="jm-heading">Stations of the journey</div>
+            <div id="journeyStations" class="journey-stations"></div>
+          </section>
+          <section class="about-panel" role="tabpanel" id="aboutPanel-all" aria-labelledby="aboutTab-all" tabindex="0" hidden>
+            <h3 style="font-family:Cinzel,serif;color:#f6e9d0;margin:0 0 8px">The Twelve Tribes at a glance</h3>
+            <div class="about-all-head about-all-row" aria-hidden="true">
+              <span></span><span>Tribe</span><span>Souls</span><span>Flocks</span><span>Unrest</span><span>Goodwill</span><span>Work</span><span>Cases</span>
+            </div>
+            <div id="aboutAllRows"></div>
+            <div class="about-all-totals" id="aboutAllTotals"></div>
+          </section>
+          <div id="aboutTribePanels" role="presentation"></div>
+        </div>
       </div>
     </div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button class="primary" id="aboutClose">Return</button>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="aboutClose">Return</button>
+    </footer>
   </div>
 </div>
 
@@ -580,20 +640,69 @@
       <button class="report-tab" role="tab" aria-selected="false" data-settings-tab="data">Export / Import</button>
       <button class="report-tab" role="tab" aria-selected="false" data-settings-tab="credits">Credits</button>
     </div>
-    <div class="settings-panel" id="settingsPanel-access" role="tabpanel" aria-label="Accessibility">
-      <div class="settings-list">
-        <div class="settings-row"><span>Music<small>The desert ambience.</small></span><button id="setMusic">On</button></div>
-        <div class="settings-row"><span>Sound effects<small>Pickups, water, coins and raids.</small></span><button id="setSfx">On</button></div>
-        <div class="settings-row"><span>Vibration<small>Short pulses on raids and building.</small></span><button id="setHaptics">On</button></div>
-        <div class="settings-row"><span>Animations<small>Full — everything animated. Quiet — fewer, softer effects (the old reduced-motion look). Off — a completely still world, HUD and movement only.</small></span><button id="setMotion">Full</button></div>
- <div class="settings-row"><span>High performance<small>Cuts shadows, render resolution and fancy VFX so the game stays responsive on a struggling computer. Auto steps in by itself when the frame rate sits below 24 fps; Off restores full quality.</small></span><button id="setPerf">Auto</button></div>
- <div class="settings-row"><span>Frame rate<small>Reads around 60 fps on a healthy machine. If High performance is on Auto it engages itself below 24 fps (shown as “On”).</small></span><span class="perf-fps" id="perfFps">—</span></div>
-        <div class="settings-row"><span>Fullscreen<small>Use the whole display.</small></span><button id="setFullscreen">Enter</button></div>
+    <div class="panel-body">
+      <div class="settings-panel" id="settingsPanel-access" role="tabpanel" aria-label="Accessibility">
+        <div class="settings-list">
+          <div class="settings-row"><span>Music<small>The desert ambience.</small></span><button id="setMusic">On</button></div>
+          <div class="settings-row"><span>Sound effects<small>Pickups, water, coins and raids.</small></span><button id="setSfx">On</button></div>
+          <div class="settings-row"><span>Vibration<small>Short pulses on raids and building.</small></span><button id="setHaptics">On</button></div>
+          <div class="settings-row"><span>Animations<small>Full — everything animated. Quiet — fewer, softer effects (the old reduced-motion look). Off — a completely still world, HUD and movement only.</small></span><button id="setMotion">Full</button></div>
+   <div class="settings-row"><span>High performance<small>Cuts shadows, render resolution and fancy VFX so the game stays responsive on a struggling computer. Auto steps in by itself when the frame rate sits below 24 fps; Off restores full quality.</small></span><button id="setPerf">Auto</button></div>
+   <div class="settings-row"><span>Frame rate<small>Reads around 60 fps on a healthy machine. If High performance is on Auto it engages itself below 24 fps (shown as “On”).</small></span><span class="perf-fps" id="perfFps">—</span></div>
+          <div class="settings-row"><span>Fullscreen<small>Use the whole display.</small></span><button id="setFullscreen">Enter</button></div>
+        </div>
+        <p class="settings-note">The speaker button is a master mute. Settings here stay independent of the journey and are stored in this browser.</p>
       </div>
-      <p class="settings-note">The speaker button is a master mute. Settings here stay independent of the journey and are stored in this browser.</p>
+      <div class="settings-panel" id="settingsPanel-controls" role="tabpanel" aria-label="Controls" hidden>
+        <div class="keys" id="settingsKeysGuide">
+          <span><b>WASD</b> / arrows — walk</span>
+          <span><b>Shift</b> — sprint</span>
+          <span><b>F</b> — eat</span>
+          <span><b>R</b> — drink</span>
+          <span><b>E</b> — draw / warm / gather / counsel</span>
+          <span><b>C</b> or <b>B</b> — camp</span>
+          <span><b>M</b> — map</span>
+          <span><b>1 / 2 / 3</b> — pace ×1 / ×2 / ×4</span>
+          <span><b>Ctrl+Z</b> — undo layout move</span>
+          <span><b>Enter</b> — confirm station &amp; muster</span>
+          <span><b>Esc</b> — pause / close</span>
+          <span>Tap or click the ground — walk there</span>
+        </div>
+        <p class="settings-note">Walk keys stay WASD/arrows. Tap an action below, then press a new key to remap it. Touch buttons cover every action on phones.</p>
+        <div id="keymapList" class="keymap-list"></div>
+      </div>
+      <div class="settings-panel" id="settingsPanel-data" role="tabpanel" aria-label="Export / Import" hidden>
+        <p class="settings-note">Take the journey with you, or bring one back. The export is a single code you can paste on another device.</p>
+        <div class="share-row">
+          <button id="setExport">Export save</button>
+          <button id="setImport">Import save</button>
+        </div>
+        <p class="save-status" id="settingsSaveStatus"></p>
+      </div>
+      <div class="settings-panel" id="settingsPanel-credits" role="tabpanel" aria-label="Credits" hidden>
+        <div class="settings-credits">
+          <div class="settings-credits-title">Desert Winds</div>
+          <p class="settings-note">MANNA — Forty Years in the Wilderness. Built from the v1 Three.js journey as a 2D isometric adaptation. Music and sound effects are from the MANNA audio library; the wilderness is generated procedurally from the Wadi Rum palette.</p>
+          <p class="settings-note" style="color:var(--dim);font-style:italic">“The Lord went before them by day in a pillar of cloud to lead them along the way, and by night in a pillar of fire to give them light.” — Exodus 13:21</p>
+          <div class="settings-row"><span>Music<small>The desert ambience.</small></span><button id="creditsMusicToggle">On</button></div>
+        </div>
+      </div>
     </div>
-    <div class="settings-panel" id="settingsPanel-controls" role="tabpanel" aria-label="Controls" hidden>
-      <div class="keys" id="settingsKeysGuide">
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="settingsClose">Return</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="overlay" id="controlsOverlay">
+  <div class="sheet">
+    <div class="kicker">The Journey</div>
+    <h2>Controls</h2>
+    <div class="panel-body">
+      <p class="center" style="color:var(--dim)">Move through the wilderness, tend the camp, and follow the pillar's compass.</p>
+      <div class="keys">
         <span><b>WASD</b> / arrows — walk</span>
         <span><b>Shift</b> — sprint</span>
         <span><b>F</b> — eat</span>
@@ -607,53 +716,12 @@
         <span><b>Esc</b> — pause / close</span>
         <span>Tap or click the ground — walk there</span>
       </div>
-      <p class="settings-note">Walk keys stay WASD/arrows. Tap an action below, then press a new key to remap it. Touch buttons cover every action on phones.</p>
-      <div id="keymapList" class="keymap-list"></div>
+      <p class="center" style="color:var(--dim);font-size:12px">Walk keys stay WASD/arrows. Other actions can be remapped in Settings (the gear at the top right) — open Settings and tap an action, then press a new key. Touch buttons cover every action on phones. Select any tribe in the About rail to open its dossier.</p>
     </div>
-    <div class="settings-panel" id="settingsPanel-data" role="tabpanel" aria-label="Export / Import" hidden>
-      <p class="settings-note">Take the journey with you, or bring one back. The export is a single code you can paste on another device.</p>
-      <div class="share-row">
-        <button id="setExport">Export save</button>
-        <button id="setImport">Import save</button>
-      </div>
-      <p class="save-status" id="settingsSaveStatus"></p>
-    </div>
-    <div class="settings-panel" id="settingsPanel-credits" role="tabpanel" aria-label="Credits" hidden>
-      <div class="settings-credits">
-        <div class="settings-credits-title">Desert Winds</div>
-        <p class="settings-note">MANNA — Forty Years in the Wilderness. Built from the v1 Three.js journey as a 2D isometric adaptation. Music and sound effects are from the MANNA audio library; the wilderness is generated procedurally from the Wadi Rum palette.</p>
-        <p class="settings-note" style="color:var(--dim);font-style:italic">“The Lord went before them by day in a pillar of cloud to lead them along the way, and by night in a pillar of fire to give them light.” — Exodus 13:21</p>
-        <div class="settings-row"><span>Music<small>The desert ambience.</small></span><button id="creditsMusicToggle">On</button></div>
-      </div>
-    </div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button class="primary" id="settingsClose">Return</button>
-  </div>
-</div>
-
-<!-- Controls -->
-<div class="overlay" id="controlsOverlay">
-  <div class="sheet">
-    <div class="kicker">The Journey</div>
-    <h2>Controls</h2>
-    <p class="center" style="color:var(--dim)">Move through the wilderness, tend the camp, and follow the pillar's compass.</p>
-    <div class="keys">
-      <span><b>WASD</b> / arrows — walk</span>
-      <span><b>Shift</b> — sprint</span>
-      <span><b>F</b> — eat</span>
-      <span><b>R</b> — drink</span>
-      <span><b>E</b> — draw / warm / gather / counsel</span>
-      <span><b>C</b> or <b>B</b> — camp</span>
-      <span><b>M</b> — map</span>
-      <span><b>1 / 2 / 3</b> — pace ×1 / ×2 / ×4</span>
-      <span><b>Ctrl+Z</b> — undo layout move</span>
-      <span><b>Enter</b> — confirm station &amp; muster</span>
-      <span><b>Esc</b> — pause / close</span>
-      <span>Tap or click the ground — walk there</span>
-    </div>
-    <p class="center" style="color:var(--dim);font-size:12px">Walk keys stay WASD/arrows. Other actions can be remapped in Settings (the gear at the top right) — open Settings and tap an action, then press a new key. Touch buttons cover every action on phones. Select any tribe in the About rail to open its dossier.</p>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button class="primary" id="controlsClose">Return</button>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="controlsClose">Return</button>
+    </footer>
   </div>
 </div>
 
@@ -662,14 +730,18 @@
   <div class="sheet">
     <div class="kicker">Music &amp; Credits</div>
     <h2>Desert Winds</h2>
-    <p class="center" style="color:var(--dim)">MANNA — Forty Years in the Wilderness</p>
-    <p>Built from the v1 Three.js journey as a 2D isometric adaptation. Music and sound effects are from the MANNA audio library; the wilderness is generated procedurally from the Wadi Rum palette.</p>
-    <p class="center" style="color:var(--dim);font-size:12px">“The Lord went before them by day in a pillar of cloud to lead them along the way, and by night in a pillar of fire to give them light.” — Exodus 13:21</p>
-    <div id="creditsBtns">
-      <button id="musicToggle">Music: On</button>
+    <div class="panel-body">
+      <p class="center" style="color:var(--dim)">MANNA — Forty Years in the Wilderness</p>
+      <p>Built from the v1 Three.js journey as a 2D isometric adaptation. Music and sound effects are from the MANNA audio library; the wilderness is generated procedurally from the Wadi Rum palette.</p>
+      <p class="center" style="color:var(--dim);font-size:12px">“The Lord went before them by day in a pillar of cloud to lead them along the way, and by night in a pillar of fire to give them light.” — Exodus 13:21</p>
+      <div id="creditsBtns">
+        <button id="musicToggle">Music: On</button>
+      </div>
+    </div>
+    <footer class="panel-footer">
       <div class="return-divider" aria-hidden="true"></div>
       <button class="primary" id="creditsClose">Return</button>
-    </div>
+    </footer>
   </div>
 </div>
 
@@ -678,10 +750,14 @@
   <div class="sheet wide">
     <div class="kicker">Self-contained lessons</div>
     <h2>Wilderness Trials</h2>
-    <p class="center" style="color:var(--dim)">Trials use a fixed camp and never spend the real journey's supplies. Leave at any time to return exactly where you were.</p>
-    <div id="trialList" class="trial-list"></div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button class="ghost" id="trialsClose">Return</button>
+    <div class="panel-body">
+      <p class="center" style="color:var(--dim)">Trials use a fixed camp and never spend the real journey's supplies. Leave at any time to return exactly where you were.</p>
+      <div id="trialList" class="trial-list"></div>
+    </div>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="ghost" id="trialsClose">Return</button>
+    </footer>
   </div>
 </div>
 
@@ -689,9 +765,13 @@
   <div class="sheet">
     <div class="kicker" id="trialResultKicker">Trial complete</div>
     <h2 id="trialResultTitle">Well led</h2>
-    <p id="trialResultText"></p>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button class="primary" id="trialResultClose">Return</button>
+    <div class="panel-body">
+      <p id="trialResultText"></p>
+    </div>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="trialResultClose">Return</button>
+    </footer>
   </div>
 </div>
 
@@ -700,14 +780,18 @@
   <div class="sheet">
     <div class="kicker">Journey code</div>
     <h2>Share the wilderness</h2>
-    <p>A journey code carries the terrain seed, the date, the next station and the camp layout. It is not a full save: supplies and tribe details stay private.</p>
-    <textarea id="shareCode" spellcheck="false" aria-label="Journey code"></textarea>
-    <div class="share-row">
-      <button id="shareCopy">Copy link</button>
-      <button id="shareLoad">Load this code</button>
-      <button class="ghost" id="shareClose">Close</button>
+    <div class="panel-body">
+      <p>A journey code carries the terrain seed, the date, the next station and the camp layout. It is not a full save: supplies and tribe details stay private.</p>
+      <textarea id="shareCode" spellcheck="false" aria-label="Journey code"></textarea>
     </div>
-    <div id="shareHint" class="save-status"></div>
+    <footer class="panel-footer">
+      <div class="share-row">
+        <button id="shareCopy">Copy link</button>
+        <button id="shareLoad">Load this code</button>
+        <button class="ghost" id="shareClose">Close</button>
+      </div>
+      <div id="shareHint" class="save-status"></div>
+    </footer>
   </div>
 </div>
 
@@ -716,10 +800,14 @@
   <div class="sheet">
     <div class="kicker" id="endKicker"></div>
     <h2 id="endTitle"></h2>
-    <p id="endReason"></p>
-    <div id="endStats"></div>
-    <div class="return-divider" aria-hidden="true"></div>
-    <button class="primary" id="endRestart">Begin again</button>
+    <div class="panel-body">
+      <p id="endReason"></p>
+      <div id="endStats"></div>
+    </div>
+    <footer class="panel-footer">
+      <div class="return-divider" aria-hidden="true"></div>
+      <button class="primary" id="endRestart">Begin again</button>
+    </footer>
   </div>
 </div>
 

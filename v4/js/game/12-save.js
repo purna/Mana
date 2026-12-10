@@ -18,10 +18,11 @@ function savePayload(){
     health:state.health, hunger:state.hunger, hydration:state.hydration,
     warmth:state.warmth, stamina:state.stamina, faith:state.faith,
     manna:state.manna, waterskin:state.waterskin, campWater:state.campWater,
-    silver:state.silver, wood:state.wood, stone:state.stone, sick:state.sick, rot:state.rot, calf:state.calf,
+    silver:state.silver, wood:state.wood, stone:state.stone, wool:state.wool, sick:state.sick, rot:state.rot, calf:state.calf,
     defenseStore:state.defenseStore, areaHarvest:state.areaHarvest, campSites:state.campSites,
     stationVisits:state.stationVisits,
     gateBand:state.gateBand, harvestMod:state.harvestMod,
+    courtNeglect:state.courtNeglect, courtNeglectDay:state.courtNeglectDay,
     armyCasualties:state.armyCasualties, foeCamp:state.foeCamp, foeCamps, foesDefeated:state.foesDefeated,
     raiderCamp:state.raiderCamp, pendingSiegeRaid:!!state.pendingSiegeRaid,
     lastMuster:state.lastMuster || null,
@@ -213,11 +214,14 @@ function applySaveData(data){
   state.silver = data.silver ?? 18;
   state.wood = data.wood ?? 0;
   state.stone = data.stone ?? 0;
+  state.wool = Math.max(0, Math.floor(Number(data.wool) || 0));
   state.defenseStore = data.defenseStore && typeof data.defenseStore === 'object'
     ? { sentry: Math.max(0, Math.floor(Number(data.defenseStore.sentry)||0)), tower: Math.max(0, Math.floor(Number(data.defenseStore.tower)||0)) }
     : { sentry:0, tower:0 };
   state.areaHarvest = Math.max(0, Number(data.areaHarvest) || 0);
   state.gateBand = data.gateBand || null;
+  state.courtNeglect = Math.max(0, Math.min(1, Number(data.courtNeglect) || 0));
+  state.courtNeglectDay = Math.max(0, Number(data.courtNeglectDay) || 0);
   state.harvestMod = Number.isFinite(Number(data.harvestMod)) && Number(data.harvestMod) > 0 ? Number(data.harvestMod) : 1;
   state.campSites = Array.isArray(data.campSites) ? data.campSites.slice(-8).filter(c => c && Number.isFinite(c.x) && Number.isFinite(c.y) && c.x >= 0 && c.y >= 0 && c.x <= N && c.y <= N) : [];
   state.armyCasualties = Math.max(0, Number(data.armyCasualties) || 0);
@@ -436,7 +440,7 @@ function applySharedToNewGame(p){
   placePlayerAtCamp();
   state.health = 100; state.hunger = 100; state.hydration = 100; state.warmth = 100;
   state.stamina = 100; state.faith = 60; state.manna = 6; state.campWater = 26;
-  state.waterskin = 0; state.wood = 6; state.silver = 12;
+  state.waterskin = 0; state.wood = 6; state.wool = 0; state.silver = 12;
   state.raidSpawned = false; state.raidDefense = null;
   beginMonthTracking(); beginYearTracking();
   camX = 0; camY = 0;

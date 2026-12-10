@@ -390,7 +390,8 @@ function musterNeeds(){
   const totals = laborTotals();
   const yields = laborYields(totals);
   const needs = [];
-  const foodShort = Math.max(0, Math.ceil(quota - state.manna - yields.manna));
+  const contributions = campMaterialPlan();
+  const foodShort = Math.max(0, Math.ceil(quota - state.manna - contributions.manna - contributions.householdManna));
   // Match laborYields' rounding so the assignment adds only the crews needed.
   const needed = (target, divisor, multiplier, assigned) =>
     Math.max(0, Math.ceil((Math.ceil(target) - .5)*divisor/multiplier) - assigned);
@@ -405,7 +406,7 @@ function musterNeeds(){
     urgent: foodShort > 0 && !sabbath
   });
   const waterTarget = dailyWaterNeed() - state.campWater;
-  const waterShort = Math.max(0, Math.ceil(waterTarget - yields.water));
+  const waterShort = Math.max(0, Math.ceil(dailyWaterNeed() - Math.min(100,state.campWater + contributions.water) - contributions.householdWater));
   needs.push({
     id:'water', label:'Water',
     text: waterShort > 0 ? `${waterShort} water short` : 'enough water for today',
@@ -413,20 +414,20 @@ function musterNeeds(){
     met: waterShort === 0,
     urgent: waterShort > 0
   });
-  const woodLow = state.wood < 8;
-  needs.push({
-    id:'wood', label:'Wood',
-    text: woodLow && yields.wood < 2 ? `plan to gather ${2-yields.wood} more wood` : 'wood needs covered',
-    crews: woodLow ? Math.max(0, 2-totals.wood) : 0,
-    met: !woodLow || yields.wood >= 2,
-    urgent: woodLow
-  });
-  const stoneShort = state.stone < 6 ? Math.max(0, 2-totals.stone) : 0;
-  needs.push({
-    id:'stone', label:'Stone',
-    text: stoneShort ? `plan to gather ${stoneShort} more stone` : 'stone needs covered',
-    crews:stoneShort, met:!stoneShort, urgent:!!stoneShort
-  });
+  for (const material of BUILD_MATERIALS){
+    const stock = state[material] || 0;
+    const target = Math.max(...CAMP_BUILDINGS.map(kind => costOf(kind)[material]));
+    const projected = stock + contributions[material];
+    const short = Math.max(0, target - projected);
+    const uncommitted = totals[material] - contributions[material];
+    const crews = Math.max(0, short - uncommitted);
+    needs.push({
+      id:material, label:material === 'wood' ? 'Wood' : 'Stone',
+      text:`${stock} in store · ${projected} projected at dusk` +
+        (short ? ` · ${short} short of ${target} for building${uncommitted ? ' · review tribal contributions' : ''}` : ''),
+      crews, met:short === 0, urgent:stock === 0 && short > 0
+    });
+  }
   const raidRecent = (state.raidLog || []).some(r => state.day - (r.day || 0) <= 10);
   needs.push({
     id:'watch', label:'Watch',
@@ -454,18 +455,6 @@ function musterNeeds(){
     urgent: avgUnrest >= 35
   });
   return needs;
-}
-
-// Where an idle tribe's crews should go first, given today's needs.
-function musterPriority(tribeName){
-  const { sabbath } = musterDayInfo();
-  if (sabbath) return 'camp';
-  for (const need of musterNeeds()){
-    if (need.urgent && !need.met && need.crews > 0 && canAssignRole(tribeName, need.id)) return need.id;
-  }
-  const unrest = Math.round(state.tribeStats?.[tribeName]?.unrest || 0);
-  if (unrest >= 50) return 'camp';
-  return 'manna';
 }
 
 function emptyTribeRoles(){
@@ -599,7 +588,7 @@ function pickTribe(){
   return TRIBES[0].name;
 }
 
-const BUILD_COSTS = { tent:{ wood:5 }, pen:{ wood:4, stone:1 }, granary:{ wood:6, stone:3 }, sentry:{ wood:4, stone:2 }, tower:{ wood:6, stone:6 }, fell:{ wood:0, stone:0 }, rock:{ wood:0, stone:0 } };
+const BUILD_COSTS = { tent:{ wood:5, wool:2 }, pen:{ wood:4, stone:1 }, granary:{ wood:6, stone:3 }, sentry:{ wood:4, stone:2 }, tower:{ wood:6, stone:6 }, fell:{ wood:0, stone:0 }, rock:{ wood:0, stone:0 } };
 const BUILD_LABELS = { tent:'Tent', pen:'Flock pen', granary:'Grain store', sentry:'Sentry post', tower:'Watchtower', fell:'Fell tree', rock:'Collect rocks' };
 const CAMP_RADIUS = 11;
 

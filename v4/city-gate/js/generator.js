@@ -247,5 +247,51 @@
     return { buildCase, stats, combosOf, render, byId, templates, sigOf, tierWeightsFor };
   }
 
-  CG.Generator = { create: create };
+  // JSON additions use the existing generator, scoring and review queue.
+  const scriptUrl = typeof document === 'undefined' ? null : document.currentScript?.src;
+  const registerRevision = scriptUrl ? new URL(scriptUrl).search : '';
+  async function withTorahRegister(data){
+    const read = async name => {
+      const response = await fetch('city-gate/data/laws/' + name + '.json' + registerRevision);
+      if (!response.ok) throw new Error('Cannot load Torah data: ' + name);
+      return response.json();
+    };
+    const books = ['genesis','exodus','leviticus','numbers','deuteronomy'];
+    const [authored,...register] = await Promise.all(['petitions',...books].map(read));
+    const category = 'Judicial Integrity';
+    const make = (id,title,reference,examples,rulings,rules,axes=[]) => ({
+      id, category, tier:1, titles:[title], slots:{}, axes, frames:examples,
+      evidence:'This is a fictional hearing.', witness:'Case record',
+      hint:'Read the facts first. A citation shows the rule to consult, and evidence determines whether it applies.',
+      rulings, rules:rules.map(rule => ({ ...rule,citations:[reference] }))
+    });
+    const petitions = authored.map(law => make('torah-' + law.id,law.title,law.reference,law.examples,{
+      correct:{label:law.ruling,summary:'Apply the relevant requirement to the facts.',harm:0},
+      wrong:{label:law.alternative,summary:'Accept the proposed exception.',harm:2}
+    },[{ruling:'correct',rationale:law.reason}]));
+    const referenceCases = register.flatMap(book => book.laws.map(law => {
+      const variants = law.examples.map(example => ({
+        id:example.id, text:example.question
+      }));
+      return make(law.id,'Law register ' + law.number,law.reference,['{@example}'],{
+        source:{label:'Consult ' + law.reference,summary:'Start with the cited passage and read its context.',harm:0},
+        hear:{label:'Hear the facts before ruling',summary:'Check whether the circumstances meet the rule before imposing a penalty.',harm:0},
+        custom:{label:'Rely on local custom alone',summary:'Decide the case without checking the cited rule.',harm:2},
+        punish:{label:'Impose a penalty immediately',summary:'Treat the citation as proof without hearing the parties.',harm:3}
+      },law.examples.map(example => ({
+        when:{example:example.id},ruling:example.answer,
+        exclude:example.answer==='source' ? ['hear','punish'] : ['source','custom'],
+        rationale:example.answer==='source'
+          ? 'The register links this entry to ' + law.reference + '. A claim about a rule should be checked against its source.'
+          : 'The citation is ' + law.reference + '. The court must first establish whether the facts fall within that rule.'
+      })),[{id:'example',options:variants}]);
+    }));
+    return {
+      ...data,
+      lawRegister:register.flatMap(book => book.laws),
+      templates:[...data.templates,...petitions,...referenceCases.map(t => ({...t,weight:.015}))]
+    };
+  }
+
+  CG.Generator = { create, withTorahRegister };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
