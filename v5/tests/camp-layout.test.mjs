@@ -43,8 +43,8 @@ test('the courtyard and margin are flat, and moving the court releases old cells
     prepareTabernacleGround();
     const first = tbRect();
     let flat = true;
-    for (let x = first.x0 - 2; x < first.x0 + TBSIZE.w + 2; x++){
-      for (let z = first.z0 - 2; z < first.z0 + TBSIZE.l + 2; z++){
+    for (let x = first.x0 - TABERNACLE_FLAT_MARGIN; x < first.x0 + TBSIZE.w + TABERNACLE_FLAT_MARGIN; x++){
+      for (let z = first.z0 - TABERNACLE_FLAT_MARGIN; z < first.z0 + TBSIZE.l + TABERNACLE_FLAT_MARGIN; z++){
         flat &&= ter[x][z] === 0 && TH[x][z] === GROUND_Y && gtype[x][z] === 0 && palm[x][z] === 0;
       }
     }

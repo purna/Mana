@@ -76,15 +76,14 @@ function fmtDist(tiles){
   return m >= 1000 ? (m/1000).toFixed(1) + ' km' : Math.round(m/5)*5 + ' m';
 }
 
-/* The Tabernacle reserves 8x3 tiles centred on the camp (Desert Outpost §10):
-   a fence ring round a 6x1 interior with the tent, court and altar fire. */
-const TBSIZE = { w: 8, l: 3 };
-const TABERNACLE_FLAT_MARGIN = 2;
+/* A wider courtyard keeps a clear aisle around the sanctuary and an open approach. */
+const TBSIZE = { w: 8, l: 5 };
+const TABERNACLE_FLAT_MARGIN = 4;
 function tbRect(){
   const m = TABERNACLE_FLAT_MARGIN;
   return {
     x0: Math.max(m, Math.min(N - TBSIZE.w - m, Math.round(CAMP.x) - 4)),
-    z0: Math.max(m, Math.min(N - TBSIZE.l - m, Math.round(CAMP.y) - 1)),
+    z0: Math.max(m, Math.min(N - TBSIZE.l - m, Math.round(CAMP.y) - Math.floor(TBSIZE.l / 2))),
   };
 }
 function tabernaclePad({ x0, z0 } = tbRect(), margin = TABERNACLE_FLAT_MARGIN){
@@ -312,6 +311,7 @@ function refreshHeights(x0, y0, x1, y1){
    each with a one tile gate facing the camp (Desert Outpost §10e). */
 function placePens(r){
   pens = [];
+  const onPad = tabernaclePad();
   for (let n=0;n<600 && pens.length<4;n++){
     const x0 = 2 + Math.floor(r()*(N-7)), z0 = 2 + Math.floor(r()*(N-6));
     const cx = x0+1.5, czp = z0+1;
@@ -321,7 +321,7 @@ function placePens(r){
     if (pens.some(p => Math.hypot(p.x0+1.5-cx, p.z0+1-czp) < 6)) continue;
     let ok = true;
     for (let i=0;i<3 && ok;i++) for (let j=0;j<2;j++){
-      if (!inMap(x0+i,z0+j) || kind[x0+i][z0+j] || gtype[x0+i][z0+j] === 2 || ter[x0+i][z0+j] !== 0){ ok = false; break; }
+      if (!inMap(x0+i,z0+j) || onPad(x0+i,z0+j) || kind[x0+i][z0+j] || gtype[x0+i][z0+j] === 2 || ter[x0+i][z0+j] !== 0){ ok = false; break; }
     }
     const gz0 = sgn < 0 ? z0-1 : z0+2;
     for (const dz of [0,1]) for (const dx of [-1,0,1]){
@@ -677,7 +677,7 @@ function decorateBand(oldN, newN){
     if (x<1||x>N-2||y<1||y>N-2) return false;
     if (!inBand(x,y)) return false;
     const tx = Math.floor(x), ty = Math.floor(y);
-    if (gtype[tx][ty] === 2 || kind[tx][ty] || ter[tx][ty] > 0) return false;
+    if (onPad(tx,ty) || gtype[tx][ty] === 2 || kind[tx][ty] || ter[tx][ty] > 0) return false;
     if (decorUsed.has(key(x,y))) return false;
     if (Math.hypot(x-CAMP.x,y-CAMP.y) < TABERNACLE_RADIUS + 0.7) return false;
     return true;
@@ -864,7 +864,7 @@ function planStartingTents(isOpen){
     for (let y = Math.max(1, Math.floor(CAMP.y - radius)); y <= Math.min(N-2, Math.ceil(CAMP.y + radius)); y++){
       const distance = Math.hypot(x-CAMP.x, y-CAMP.y);
       if (distance < 4 || distance > radius || !isOpen(x,y)) continue;
-      if (Math.hypot(x-CAMP.x-2.9, y-CAMP.y+3.4) < 1.2 || Math.hypot(x-FIREP.x, y-FIREP.y) < 1) continue;
+      if (Math.hypot(x-CAMP.x-2.9, y-CAMP.y+7.4) < 1.2 || Math.hypot(x-FIREP.x, y-FIREP.y) < 1) continue;
       candidates.push({ x, y, distance });
     }
   }
@@ -893,11 +893,12 @@ function buildDecor(){
   people = []; woodNodes = []; rockNodes = []; structures = []; raiders = [];
   campTents = [];
   const used = decorUsed = new Set();
+  const onPad = tabernaclePad();
   const key = (x,y) => Math.floor(x) + ',' + Math.floor(y);
   const free = (x,y,r=0.8) => {
     if (x<1||x>N-2||y<1||y>N-2) return false;
     const tx = Math.floor(x), ty = Math.floor(y);
-    if (gtype[tx][ty] === 2 || kind[tx][ty] || ter[tx][ty] > 0) return false;
+    if (onPad(tx,ty) || gtype[tx][ty] === 2 || kind[tx][ty] || ter[tx][ty] > 0) return false;
     if (used.has(key(x,y))) return false;
     if (Math.hypot(x-CAMP.x,y-CAMP.y) < TABERNACLE_RADIUS + 0.7) return false;
     if (STATIONS.some(s => Math.hypot(x-s.x,y-s.y) < 2.4)) return false;
@@ -917,11 +918,11 @@ function buildDecor(){
 
   // The camp's fixed props (the Tabernacle itself is drawn by build()).
   decor = [];
-  decor.push({kind:'market', x:CAMP.x+2.9, y:CAMP.y-3.4, s:1});
+  decor.push({kind:'market', x:CAMP.x+2.9, y:CAMP.y-7.4, s:1});
   decor.push({kind:'fire', x:FIREP.x, y:FIREP.y, s:1});
   for (let i=0;i<5;i++){
     const a = i/5*Math.PI*2 + 0.6;
-    decor.push({kind:'crate', x:CAMP.x+3.3+Math.cos(a)*1.15, y:CAMP.y-4.6+Math.sin(a)*1.15, s:0.7, h:a});
+    decor.push({kind:'crate', x:CAMP.x+3.3+Math.cos(a)*1.15, y:CAMP.y-8.6+Math.sin(a)*1.15, s:0.7, h:a});
   }
 
   // Acacia wood nodes around the camp.

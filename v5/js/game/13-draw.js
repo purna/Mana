@@ -74,7 +74,7 @@ function rebuildGround(){
   groundMeshes.length = 0;
   const tones = [0xe6c590,0xdfbb84,0xe9ca98], greens = [0x8fbf5f,0x84b455], blues = [0x4a9ab8,0x5aa6c2];
   const ROCKC = new THREE.Color(0xc4a470), GRANC = new THREE.Color(0x8d7f93), TCo = [];
-  const courtGround = tabernaclePad(tbRect(), 1);
+  const courtGround = tabernaclePad(tbRect(), TABERNACLE_FLAT_MARGIN - 1);
   mesaG = Array.from({length:N_MAX}, () => new Uint8Array(N_MAX));
   sinaiG = Array.from({length:N_MAX}, () => new Uint8Array(N_MAX));
   for (let x=0;x<N;x++){
@@ -796,8 +796,9 @@ function build(){
   }
   // ---- dressing: palms, grass tufts, scrub, rocks (hash driven, §5.9/§10g)
   const occS = new Set(nodes.map(q => q.x+","+q.z));
+  const courtApron = tabernaclePad();
   for (let x=0;x<N;x++) for (let z=0;z<N;z++){
-    if (occS.has(x+","+z) || kind[x][z] || nodeCells.has(x+","+z)) continue;
+    if (courtApron(x,z) || occS.has(x+","+z) || kind[x][z] || nodeCells.has(x+","+z)) continue;
     const h = whash(x,z), cx = WT(x), cz = WT(z);
     const ox = (whash(z,x)-.5)*.4, oz = (whash(x+5,z+1)-.5)*.4, gt = gtype[x][z];
     if (palm[x][z]){
@@ -821,7 +822,7 @@ function build(){
   const dcol = [0xdcb67c,0xe3c088,0xd6ad72], dcrest = 0xead2a0;
   for (const dn of dunes){
     const col = dcol[dn.id%3];
-    const free = (x,z) => inMap(x,z) && !kind[x][z] && !occS.has(x+","+z) && dune[x][z] === dn.id;
+    const free = (x,z) => inMap(x,z) && !courtApron(x,z) && !kind[x][z] && !occS.has(x+","+z) && dune[x][z] === dn.id;
     for (const [x,z] of dn.cells){
       if (!free(x,z)) continue;
       let nb = 0;
