@@ -6,6 +6,7 @@ node_modules/
 **/.vite-cache/
 dist/
 **/dist/
+models/
 
 # Local scratch / intermediate copies
 v1-iso/
