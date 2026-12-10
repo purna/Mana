@@ -74,13 +74,14 @@ function rebuildGround(){
   groundMeshes.length = 0;
   const tones = [0xe6c590,0xdfbb84,0xe9ca98], greens = [0x8fbf5f,0x84b455], blues = [0x4a9ab8,0x5aa6c2];
   const ROCKC = new THREE.Color(0xc4a470), GRANC = new THREE.Color(0x8d7f93), TCo = [];
+  const courtGround = tabernaclePad(tbRect(), 1);
   mesaG = Array.from({length:N_MAX}, () => new Uint8Array(N_MAX));
   sinaiG = Array.from({length:N_MAX}, () => new Uint8Array(N_MAX));
   for (let x=0;x<N;x++){
     TCo[x] = []; TH0V[x] = [];
     for (let z=0;z<N;z++){
       const gt = gtype[x][z], hh = whash(x+3,z+9), k = kind[x][z];
-      const isS = sinaiLevel(x, z) > 0;
+      const isS = !courtGround(x,z) && sinaiLevel(x, z) > 0;
       TH[x][z] = gt === 2 ? GROUND_Y - .06 : GROUND_Y + ter[x][z]*(isS ? SINAI.lvh : LV);
       TH0V[x][z] = TH[x][z];
       if (ter[x][z] >= 2 && !isS) mesaG[x][z] = 1;
@@ -141,7 +142,7 @@ function rebuildGround(){
     const HG = new Float32Array(NV*NV);
     for (let iz=0;iz<NV;iz++) for (let ix=0;ix<NV;ix++){
       const x = tx0 + ix*hS - N/2, z = tz0 + iz*hS - N/2;
-      HG[iz*NV+ix] = tileV(x, z) + 2*LV*smstep(.36,.64, mesaField(x, z));
+      HG[iz*NV+ix] = courtGround(x+N/2,z+N/2) ? GROUND_Y : tileV(x, z) + 2*LV*smstep(.36,.64, mesaField(x, z));
     }
     for (let x=tx0;x<tx0+GSIZE;x++) for (let z=tz0;z<tz0+GSIZE;z++)
       THV[x][z] = HG[((z-tz0)*S6+S6/2)*NV + (x-tx0)*S6 + S6/2];
@@ -414,7 +415,8 @@ function build(){
       const cells = []; let ok = true;
       for (let i=0;i<w && ok;i++) for (let j=0;j<l;j++){
         const c = tk.get((a.x+i)+","+(a.z+j));
-        if (!c || used.has(c) || ter[c.x][c.z] !== ter[a.x][a.z]){ ok = false; break; }
+        if (!c || used.has(c) || ter[c.x][c.z] !== ter[a.x][a.z]
+          || tentTribe.get(c.x+','+c.z) !== tentTribe.get(a.x+','+a.z)){ ok = false; break; }
         cells.push(c);
       }
       if (ok){
@@ -745,7 +747,9 @@ function build(){
     }, T3.children.slice(fenceStart));
     const tabernacleStart = T3.children.length;
     // + + + : the tent, three tiles long, door at its east end facing the court
-    const tx = WT(x0+2), te = tx+1.5;
+    const tentWidth = .9, tentDepth = 2.96;
+    const sideClearance = (wd - tentWidth) / 2;
+    const tx = xa + sideClearance + tentDepth / 2, te = tx + tentDepth / 2;
     box(gB,2.9,.5,.86,0x8a3d2e,tx,GROUND_Y+.25,zc);
     box(gB,2.96,.66,.66,0x4b3d34,tx,GROUND_Y+.5,zc,0,PI/4,0);
     box(gB,2.98,.05,.05,0x6b5a48,tx,GROUND_Y+.97,zc);
@@ -753,10 +757,10 @@ function build(){
     for (let i=0;i<2;i++) box(gB,.03,.5,.3,CC3[i],te+.02,GROUND_Y+.27,zc+(i-.5)*.32);
     box(gB,.04,.12,.86,CC3[2],te+.02,GROUND_Y+.6,zc);
     window.MannaModels?.mount(T3, 'tabernacle', {
-      x:tx, y:GROUND_Y+yo(tx,zc), z:zc, yaw:PI/2, width:.9, height:1, depth:2.96,
+      x:tx, y:GROUND_Y+yo(tx,zc), z:zc, yaw:PI/2, width:tentWidth, height:1, depth:tentDepth,
     }, T3.children.slice(tabernacleStart));
     // % : the fire on a bronze altar, with rising smoke
-    const ax = WT(x0+5);
+    const ax = (te + xb) / 2;
     box(gB,.5,.3,.5,BRZ,ax,GROUND_Y+.15,zc);
     for (const sa of [-1,1]) for (const sb of [-1,1]) box(gB,.06,.12,.06,BRZ,ax+sa*.22,GROUND_Y+.36,zc+sb*.22);
     box(gP,.28,.42,.28,0,ax,GROUND_Y+.5,zc,PI/4,0,0,MG(0xff7a1a));

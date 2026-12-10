@@ -162,9 +162,11 @@ function applySaveData(data){
     CAMP.x = clamp(Number(data.camp.x), 2, N-3);
     CAMP.y = clamp(Number(data.camp.y), 2, N-3);
     flattenAt(CAMP.x, CAMP.y, 5.6);
-    rebuildGround();
   }
   refreshSinai();
+  prepareTabernacleGround();
+  refreshShoreAndPalms();
+  rebuildGround();
   buildDecor();
   // Reveal ground the journey had already opened up, then repaint the canvas.
   if (state.worldN > N){

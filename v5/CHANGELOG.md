@@ -1,5 +1,7 @@
 # MANNA — Changelog
 
+- The camp starts with ten tent pitches per tribe. The Tabernacle court has a level apron, equal rear and side clearances, and an open approach to the east entrance.
+
 v5 uses authored camp tents, market stalls, towers and Tabernacle assets. Raider outposts use open camp layouts, while Arad, Heshbon and Edrei use fortified layouts with authored gates and masonry.
 
 - Morning Muster separates tribes, camp needs and projected stores. Tribes can split their full harvest with the camp. Defend keeps its tools beside the field, and new journeys start with materials for a watchtower.

@@ -79,7 +79,43 @@ function fmtDist(tiles){
 /* The Tabernacle reserves 8x3 tiles centred on the camp (Desert Outpost §10):
    a fence ring round a 6x1 interior with the tent, court and altar fire. */
 const TBSIZE = { w: 8, l: 3 };
-function tbRect(){ return { x0: Math.round(CAMP.x) - 4, z0: Math.round(CAMP.y) - 1 }; }
+const TABERNACLE_FLAT_MARGIN = 2;
+function tbRect(){
+  const m = TABERNACLE_FLAT_MARGIN;
+  return {
+    x0: Math.max(m, Math.min(N - TBSIZE.w - m, Math.round(CAMP.x) - 4)),
+    z0: Math.max(m, Math.min(N - TBSIZE.l - m, Math.round(CAMP.y) - 1)),
+  };
+}
+function tabernaclePad({ x0, z0 } = tbRect(), margin = TABERNACLE_FLAT_MARGIN){
+  return (x,z) => x >= x0 - margin && x < x0 + TBSIZE.w + margin
+    && z >= z0 - margin && z < z0 + TBSIZE.l + margin;
+}
+function prepareTabernacleGround(){
+  const { x0, z0 } = tbRect();
+  const inCourt = (x, z) => x >= x0 && x < x0 + TBSIZE.w && z >= z0 && z < z0 + TBSIZE.l;
+  const onPad = tabernaclePad({ x0, z0 });
+  // A previously pitched court must release its old reserved cells.
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++){
+    if (kind[x][z] === K_TAB && !inCourt(x,z)) kind[x][z] = 0;
+  }
+  for (let x = x0 - TABERNACLE_FLAT_MARGIN; x < x0 + TBSIZE.w + TABERNACLE_FLAT_MARGIN; x++){
+    for (let z = z0 - TABERNACLE_FLAT_MARGIN; z < z0 + TBSIZE.l + TABERNACLE_FLAT_MARGIN; z++){
+      if (!inMap(x,z)) continue;
+      ter[x][z] = gtype[x][z] = palm[x][z] = 0;
+      TH[x][z] = GROUND_Y;
+      if (inCourt(x,z)) kind[x][z] = K_TAB;
+    }
+  }
+  if (dunes.some(stamp => stamp.cells.some(([x,z]) => onPad(x,z)))){
+    for (const stamp of dunes) for (const [x,z] of stamp.cells) dune[x][z] = -1;
+    dunes = dunes.filter(stamp => !stamp.cells.some(([x,z]) => onPad(x,z)));
+    dunes.forEach((stamp, id) => {
+      stamp.id = id;
+      for (const [x,z] of stamp.cells) dune[x][z] = id;
+    });
+  }
+}
 
 /* Dune stamps: @ = sand mound tile. Rotated and flipped at placement. */
 const DSTAMPS = [["@"],["@@"],["@@@"],["@@","@@"],["@@@","@@@"],["@@@","@@@","@@@"],["@@@","-@@","--@"],["@@-","-@@","--@"],["@--","@@@"],["-@-","@@@","-@-"],["@@-","-@@"],["@-@","@@@"],["@@@","@--","@--"],["@@","@-","@@"],["@@@","@-@"]];
@@ -301,12 +337,13 @@ function placePens(r){
 function refreshShoreAndPalms(){
   shore = [];
   waterTiles = [];
+  const onPad = tabernaclePad();
   for (let x=0;x<N;x++) for (let y=0;y<N;y++){
     if (gtype[x][y] === 2){ waterTiles.push({x,y}); continue; }
     if (!kind[x][y] && gtype[x][y] !== 2 && D4.some(([a,b]) => inMap(x+a,y+b) && gtype[x+a][y+b] === 2)) shore.push([x,y]);
   }
   for (let x=0;x<N;x++) for (let y=0;y<N;y++){
-    if (kind[x][y] || gtype[x][y] === 2){ palm[x][y] = 0; continue; }
+    if (kind[x][y] || gtype[x][y] === 2 || onPad(x,y)){ palm[x][y] = 0; continue; }
     const pondRing = gtype[x][y] === 1 && D4.some(([a,b]) => inMap(x+a,y+b) && gtype[x+a][y+b] === 2);
     const ax = absTileX(x), ay = absTileY(y);
     const ch = geoCharAt(ax, ay);
@@ -320,6 +357,7 @@ function refreshShoreAndPalms(){
 /* Dune groups: stamps placed on free flat sand away from the camp. With a
    location map loaded, the stamps land inside its dune-field cells. */
 function placeDunes(r, bandStart = 0){
+  const onPad = tabernaclePad();
   const kCells = [];
   if (GEO_GRID.length){
     for (let x=0;x<N;x+=GEO_CELL) for (let y=0;y<N;y+=GEO_CELL)
@@ -339,7 +377,7 @@ function placeDunes(r, bandStart = 0){
     }
     if (cs.some(([c,rr]) => {
       const x = x0+c, z = z0+rr;
-      if (!inMap(x,z) || x < bandStart) return true;
+      if (!inMap(x,z) || x < bandStart || onPad(x,z)) return true;
       return kind[x][z] || gtype[x][z] !== 0 || palm[x][z] || dune[x][z] >= 0 || ter[x][z] !== 0
         || Math.hypot(x-CAMP.x, z-CAMP.y) < 8
         || STATIONS.some(s => Math.hypot(x-s.x, z-s.y) < 4);
@@ -353,6 +391,7 @@ function placeDunes(r, bandStart = 0){
    stamps on the low sand beside a massif, taller and shovelled toward the
    rock face. */
 function placeDuneDrifts(r, bandStart = 0){
+  const onPad = tabernaclePad();
   const cb = [];
   for (let x=0;x<N;x++) for (let z=0;z<N;z++)
     if (!kind[x][z] && gtype[x][z] === 0 && !palm[x][z] && dune[x][z] < 0
@@ -364,7 +403,7 @@ function placeDuneDrifts(r, bandStart = 0){
     const x0 = bx-Math.floor(cs[0][0]), z0 = bz-Math.floor(cs[0][1]);
     if (cs.some(([c,rr]) => {
       const x = x0+c, z = z0+rr;
-      if (!inMap(x,z) || x < bandStart) return true;
+      if (!inMap(x,z) || x < bandStart || onPad(x,z)) return true;
       return kind[x][z] || gtype[x][z] !== 0 || palm[x][z] || dune[x][z] >= 0 || ter[x][z] !== ter[bx][bz]
         || Math.hypot(x-CAMP.x, z-CAMP.y) < 8
         || STATIONS.some(s => Math.hypot(x-s.x, z-s.y) < 4);
@@ -429,8 +468,6 @@ function buildTerrain(translateStations = true){
   // stations: absolute grid coordinates -> window-local
   if (translateStations) for (const st of STATIONS){ st.x = st.ax - windowGX*GSIZE; st.y = st.ay - windowGZ*GSIZE; }
   state.gridSeen = state.gridSeen || new Set();
-  const tb = tbRect();
-  for (let x=tb.x0;x<tb.x0+TBSIZE.w;x++) for (let z=tb.z0;z<tb.z0+TBSIZE.l;z++) if (inMap(x,z)) kind[x][z] = K_TAB;
   applyGeography();
   for (const p of POOL_SITES){ const lp = absToLocal(p.x, p.y); stampPond(lp.x, lp.y, p.r); }
   flattenAt(CAMP.x, CAMP.y, 5.6);
@@ -470,6 +507,7 @@ function buildTerrain(translateStations = true){
   }
   carveSinaiRamp();
   refreshHeights(0, 0, N-1, N-1);
+  prepareTabernacleGround();
   placePens(r);
   refreshShoreAndPalms();
   placeDunes(r);
@@ -493,6 +531,7 @@ function translateWindowEntities(dx, dz){
   t(state.player);
   for (const p of people) t(p);
   for (const st of structures) t(st);
+  for (const tent of campTents) t(tent);
   for (const d of decor) t(d);
   for (const n of woodNodes) t(n);
   for (const n of rockNodes) t(n);
@@ -750,6 +789,8 @@ function migrateCamp(site){
   syncWorldExtent();
 
   flattenAt(CAMP.x, CAMP.y, 5.6);
+  prepareTabernacleGround();
+  refreshShoreAndPalms();
   rebuildGround();
   markRebuild();
 
@@ -816,6 +857,38 @@ function checkMigration(){
 let decorUsed = new Set();
 let campTents = [];   // tribal-quarter tents: { x, y, tribe } — snapped into the tent grid at build time
 let nodeCells = new Set();
+function planStartingTents(isOpen){
+  const candidates = [];
+  const radius = CAMP_RADIUS + 3.9;
+  for (let x = Math.max(1, Math.floor(CAMP.x - radius)); x <= Math.min(N-2, Math.ceil(CAMP.x + radius)); x++){
+    for (let y = Math.max(1, Math.floor(CAMP.y - radius)); y <= Math.min(N-2, Math.ceil(CAMP.y + radius)); y++){
+      const distance = Math.hypot(x-CAMP.x, y-CAMP.y);
+      if (distance < 4 || distance > radius || !isOpen(x,y)) continue;
+      if (Math.hypot(x-CAMP.x-2.9, y-CAMP.y+3.4) < 1.2 || Math.hypot(x-FIREP.x, y-FIREP.y) < 1) continue;
+      candidates.push({ x, y, distance });
+    }
+  }
+  const pitches = [];
+  const taken = new Set();
+  const quarters = new Map();
+  // Pitch Levi nearest the sanctuary, then spread the other tribes across their quarters.
+  const tribes = [...TRIBES].sort((a,b) => Number(b.name === 'Levi') - Number(a.name === 'Levi'));
+  for (const tribe of tribes){
+    const [dx, dy] = QUARTER_DIRS[tribe.camp] || [0,1];
+    const index = quarters.get(tribe.camp) || 0;
+    quarters.set(tribe.camp, index + 1);
+    const offset = (index - 1) * 4;
+    const tx = CAMP.x + dx*8 - dy*offset, ty = CAMP.y + dy*8 + dx*offset;
+    const score = p => tribe.name === 'Levi' ? p.distance : Math.hypot(p.x-tx,p.y-ty);
+    const selected = candidates.filter(p => !taken.has(p)).sort((a,b) => score(a)-score(b)).slice(0,10);
+    for (const cell of selected){
+      taken.add(cell);
+      pitches.push({ x:cell.x, y:cell.y, tribe:tribe.name });
+    }
+  }
+  return pitches;
+}
+
 function buildDecor(){
   people = []; woodNodes = []; rockNodes = []; structures = []; raiders = [];
   campTents = [];
@@ -839,33 +912,8 @@ function buildDecor(){
     return false;
   }
 
-  // The twelve tribes pitch their tents in their own quarters around the
-  // Tabernacle (Numbers 2): Judah's host east, Reuben's south, Joseph's west,
-  // Dan's north — and Levi nearest the sanctuary. build() snaps them into
-  // the tent grid and runs the Desert Outpost solver over the whole camp.
-  for (const t of TRIBES){
-    const dir = QUARTER_DIRS[t.camp] || [0,1];
-    if (t.name === 'Levi'){
-      // Levi camps in a tight ring immediately around the Tabernacle court.
-      const n = 8;
-      for (let i=0;i<n;i++){
-        const a = i/n*Math.PI*2 + 0.35;
-        const x = CAMP.x + Math.cos(a)*5.6, y = CAMP.y + Math.sin(a)*3.2;
-        if (inMap(Math.round(x), Math.round(y)) && !kind[Math.round(x)][Math.round(y)])
-          campTents.push({ x, y, tribe:'Levi' });
-      }
-      continue;
-    }
-    const qx = CAMP.x + dir[0]*7.4, qy = CAMP.y + dir[1]*7.4;
-    const n = 4;
-    for (let i=0;i<n;i++){
-      const a = (i/n + hash(t.name.length, i)*0.35) * Math.PI*2;
-      const r = 1.2 + hash(i, t.name.length)*2.4;
-      const x = qx + Math.cos(a)*r, y = qy + Math.sin(a)*r;
-      if (inMap(Math.round(x), Math.round(y)) && !kind[Math.round(x)][Math.round(y)])
-        campTents.push({ x, y, tribe:t.name });
-    }
-  }
+  campTents = planStartingTents((x,y) => free(x,y,0) && dune[x][y] < 0);
+  for (const tent of campTents) used.add(key(tent.x,tent.y));
 
   // The camp's fixed props (the Tabernacle itself is drawn by build()).
   decor = [];
