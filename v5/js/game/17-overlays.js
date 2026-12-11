@@ -135,6 +135,14 @@ $('campDefend').addEventListener('click', () => setStage('raid'));
 wireTablist($('musterOverviewTabs'), 'overviewTab', ['tribes','needs','stores'], (tab,focus) => selectMusterOverviewTab(tab,focus));
 wireTablist($('musterDetail'), 'musterTab', ['work','cases'], tab => selectMusterTribeTab(tab,true));
 $('musterDetail').addEventListener('click', (e) => {
+  // An answered case stays as a verdict card; tapping it puts it away.
+  const verdict = e.target.closest('[data-verdict]');
+  if (verdict){
+    dismissMusterCaseVerdict(Number(verdict.dataset.verdict));
+    playSfx('click', 0.12);
+    renderRoleMuster();
+    return;
+  }
   // The narrative event cards use .trial-resp; match any offender action button.
   const btn = e.target.closest('button[data-offender]');
   if (!btn) return;

@@ -178,6 +178,12 @@
 /* Discipline cases retold as narrative events: a matter before the elders. */
 .trial-event{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid rgba(224,88,74,.28);border-radius:12px;
   background:linear-gradient(180deg,rgba(224,88,74,.07),rgba(0,0,0,.18))}
+/* A settled case: the verdict in gold, the card tap-to-dismiss. */
+.trial-verdict{border-color:rgba(232,184,74,.55);background:linear-gradient(180deg,rgba(232,184,74,.1),rgba(0,0,0,.18));cursor:pointer}
+.trial-verdict:hover{border-color:#e8b84a}
+.trial-verdict:focus-visible{outline:2px solid #ffe097;outline-offset:2px}
+.trial-verdict-line{font-family:Cinzel,serif;font-size:14px;color:#f2cc6b;letter-spacing:.03em}
+.trial-dismiss-hint{font-size:10px;color:#a8916a;letter-spacing:.06em}
 .trial-event-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .trial-kicker{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#ffab9e;font-weight:700;font-family:Cinzel,serif}
 .trial-where{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#a8916a;font-weight:600}

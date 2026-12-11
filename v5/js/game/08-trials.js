@@ -233,11 +233,32 @@ const TRIAL_LINES = {
   ]
 };
 function trialLine(o){
-  const set = o.hoard > 0 ? TRIAL_LINES.hoard : o.trait === 'murmurer' ? TRIAL_LINES.murmurer : TRIAL_LINES.idle;
-  return set[o.index % set.length];
+  const set = o.hoard > 0 ? TRIAL_LINES.hoard : o.trait === 'murmurer' ? TRIAL_LINES.murmurer : TRIAL_LINES.idle;  return set[o.index % set.length];
 }
 /* One discipline case as a narrative event card. The four responses keep the
    same data attributes as the old buttons, so disciplineOffender still acts. */
+/* Verdicts answered at the morning muster: each stays on screen with its
+   outcome until the player taps the card to dismiss it. Cleared when the
+   day begins. */
+let musterCaseVerdicts = [];
+function dismissMusterCaseVerdict(index){
+  musterCaseVerdicts = musterCaseVerdicts.filter(v => v.index !== index);
+}
+function clearMusterCaseVerdicts(){
+  musterCaseVerdicts = [];
+}
+/* The settled case as a verdict card: same face as the question, but the
+   response buttons give way to what Moses decided. */
+function trialVerdictHTML(v){
+  const color = TRAITS[v.trait] ? TRAITS[v.trait].color : '#cbb894';
+  return `<div class="trial-event trial-verdict" data-verdict="${v.index}" role="button" tabindex="0" title="Tap to dismiss">` +
+      `<div class="trial-event-head"><span class="trial-kicker">The matter is settled</span>` +
+        `<span class="trial-where">The camp of ${v.tribe} · morning</span></div>` +
+      `<div class="trial-person">${tribeBadge(v.tribe, 20)}<span><b style="color:${color}">${v.name}</b> — verdict</span></div>` +
+      `<div class="trial-verdict-line">${v.result}</div>` +
+      `<div class="trial-dismiss-hint">Tap to put the matter away</div>` +
+    `</div>`;
+}
 function trialEventHTML(o){
   const kind = o.hoard > 0 ? 'was found hoarding manna' : o.trait === 'murmurer' ? 'has raised a complaint' : 'has stood apart from the labour';
   const color = TRAITS[o.trait] ? TRAITS[o.trait].color : '#cbb894';
@@ -481,6 +502,11 @@ function disciplineOffender(index, action, fromMuster = false){
     const reported = reportCases?.find(entry => !entry.resolved && entry.index === index &&
       entry.name === o.name && entry.tribe === o.tribe && entry.trait === o.trait && entry.hoard === o.hoard);
     if (reported) Object.assign(reported, { resolved:action, result });
+    // Keep the verdict on screen: the answered case becomes a verdict card
+    // in the tribe's panel until the player taps it away.
+    musterCaseVerdicts = musterCaseVerdicts.filter(v => v.index !== index);
+    musterCaseVerdicts.push({ index, name: o.name, tribe: o.tribe, trait: o.trait, hoard: o.hoard, result });
+    renderRoleMuster();
   }
   say(`${c.name || c.tribe} of ${c.tribe}: ${result}`);
   // The muster can judge before any monthly report exists, so only refresh

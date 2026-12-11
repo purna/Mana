@@ -377,8 +377,15 @@ function renderRoleMuster(){
       `<div class="tribe-cells">${cells}</div>` +
       household + `</section>` +
       `<section class="tribe-cases" id="muster-panel-cases" role="tabpanel" tabindex="0" aria-labelledby="muster-tab-cases" ${showCases ? '' : 'hidden'}>` +
-      (cases.length ? `<p>Choose a response for each person.</p>${cases.map(o => trialEventHTML(o)).join('')}`
-        : '<p>This tribe has no cases before the elders.</p>') + `</section>`;
+      (() => {
+        // Answered cases stay visible with their verdict until tapped away;
+        // the still-open cases keep their response buttons below them.
+        const verdicts = musterCaseVerdicts.filter(v => v.tribe === t.name).reverse();
+        if (!cases.length && !verdicts.length) return '<p>This tribe has no cases before the elders.</p>';
+        return (cases.length ? '<p>Choose a response for each person.</p>' : '') +
+          verdicts.map(v => trialVerdictHTML(v)).join('') +
+          cases.map(o => trialEventHTML(o)).join('');
+      })() + `</section>`;
     $('roleHint').textContent = showCases ? '' : idle > 0
       ? `${idle} crews stand idle. Idle tribes grow resentful; camp crews calm unrest and watch crews improve raid defense.`
       : 'All crews are assigned. Hard labour without camp or watch crews slowly breeds resentment.';
@@ -407,6 +414,7 @@ function openDailyRoles(force = false, tribe = null){
 function confirmDailyRoles(){
   state.roleDay = state.day;
   musterCopyFrom = null;
+  clearMusterCaseVerdicts();
   $('rolesOverlay').classList.remove('open');
   state.mode = state.rolesReturn === 'camp' ? 'camp' : 'playing';
   if (state.mode === 'camp'){ updateCampUI(); }

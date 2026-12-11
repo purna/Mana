@@ -150,12 +150,7 @@
 }
 .raid-indicator:hover{box-shadow:0 0 24px rgba(255,138,106,.9);border-color:#ffb257}
 .raid-indicator:focus-visible{outline:2px solid #ffb257;outline-offset:2px}
-  position:absolute;z-index:39;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;
-  padding:5px 9px;border-radius:999px;background:rgba(100,22,16,.94);border:1px solid #ff8a6a;
-  color:#ffe6d8;font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.05em;white-space:nowrap;
-  box-shadow:0 0 18px rgba(224,88,74,.65);pointer-events:none
-}
-.raid-indicator[hidden]{display:none}
+.raid-indicator[hidden]{display:none;pointer-events:none}
 .raid-arrow{display:inline-block;width:15px;height:15px;line-height:1;transition:transform .08s linear}
 .raid-arrow svg{width:15px;height:15px;display:block}
 .raid-text{font-weight:600}

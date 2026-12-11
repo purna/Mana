@@ -192,7 +192,7 @@ document.addEventListener('keydown', e => {
       tribe.click();
       return;
     }
-    const chip = e.target.closest?.('#rolesOverlay [data-role-head]');
+    const chip = e.target.closest?.('#rolesOverlay [data-role-head], #rolesOverlay [data-verdict]');
     if (chip && (key === 'Enter' || key === ' ')){
       e.preventDefault();
       chip.click();
