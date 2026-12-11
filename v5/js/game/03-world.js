@@ -188,11 +188,12 @@ function stampPond(cx, cy, r, ring = 1.8){
 }
 
 /* Flatten a campsite for pitching: hills are levelled and grass cleared,
-   but pond water (a drinking source) and the Tabernacle court survive. */
+   while pond water (a drinking source — the oasis the camp settles around)
+   and the Tabernacle court survive. */
 function flattenAt(cx,cy,r){
   for (let x=Math.max(0,Math.floor(cx-r));x<=Math.min(N-1,Math.ceil(cx+r));x++)
     for (let y=Math.max(0,Math.floor(cy-r));y<=Math.min(N-1,Math.ceil(cy+r));y++)
-      if (Math.hypot(x-cx,y-cy) <= r && kind[x][y] !== K_TAB){
+      if (Math.hypot(x-cx,y-cy) <= r && kind[x][y] !== K_TAB && gtype[x][y] !== 2){
         ter[x][y] = 0; gtype[x][y] = 0; palm[x][y] = 0; TH[x][y] = GROUND_Y;
       }
 }
@@ -470,7 +471,10 @@ function buildTerrain(translateStations = true){
   state.gridSeen = state.gridSeen || new Set();
   applyGeography();
   for (const p of POOL_SITES){ const lp = absToLocal(p.x, p.y); stampPond(lp.x, lp.y, p.r); }
-  flattenAt(CAMP.x, CAMP.y, 5.6);
+  // The camp settles on a broad open plain (kept clear of hills, grass and
+  // palms) with any spring or pond inside it untouched — the oasis the tents
+  // and pens ring around.
+  flattenAt(CAMP.x, CAMP.y, 8.5);
   STATIONS.forEach(s => flattenAt(s.x, s.y, 3.4));
   // Hills and mesas of the camp grid: smooth noise gives level steps; a few
   // mesas rise two levels with cliff edges. Outer grids generate their own
@@ -788,7 +792,7 @@ function migrateCamp(site){
   CAMP.x = target.x; CAMP.y = target.y;
   syncWorldExtent();
 
-  flattenAt(CAMP.x, CAMP.y, 5.6);
+  flattenAt(CAMP.x, CAMP.y, 8.5);
   prepareTabernacleGround();
   refreshShoreAndPalms();
   rebuildGround();

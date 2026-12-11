@@ -81,7 +81,10 @@ The siege combat system ported from `examples/desert-siege-13.html`:
   red-tents war council and the battle is fought as a tactical assault (attack)
   — or a defense of the camp for foes that march out on Israel — replacing the
   old single dice roll. Victory applies the foe's spoils through the shared
-  applyBattleVictory path; failure follows applyBattleFailure.
+  applyBattleVictory path; failure follows applyBattleFailure. Win or lose, the
+  battle window stays open on an outcome panel (explicit attack
+  succeeded/failed verdict) until the player returns to camp; the camp is
+  paused for the whole battle.
 - Suits squads: victory condition, reserve economics and casualties scale with
   army/population (menPerSquad capped at 900 men).
 - Battle rolls ride the deterministic raid seed stream (state.raidSeed → mulberry32).

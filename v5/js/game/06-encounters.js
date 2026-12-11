@@ -359,8 +359,10 @@ function applyRaidResult(res, field){
   applyRaidDefenseDamage(res.defenses);
   const won = !!res.win;
   const mannaStolen = Math.min(state.manna, Math.round(state.manna * Math.min(1, Math.max(0, (100-res.savedPct)/100))));
+  const silverStolen = Math.min(state.silver, Math.round(state.silver * Math.min(1, Math.max(0, (100-res.savedPct)/100))));
   const flocksStolen = Math.round(totalLivestock() * Math.min(1, (res.savedPct==null ? 0 : (100-res.savedPct)/100)));
   if (mannaStolen) state.manna -= mannaStolen;
+  if (silverStolen) state.silver -= silverStolen;
   if (flocksStolen){
     const total = totalLivestock();
     for (const t of TRIBES){
@@ -372,40 +374,124 @@ function applyRaidResult(res, field){
   const fallen = res.playerSquadsLost * (res.menPerSquad||14);
   applyCasualties(fallen);
   const level = Math.min(2, Math.floor(state.stationIndex/3));
-  recordRaid({ label:'monthly raid', success: won, stolen:mannaStolen, flocks:flocksStolen });
+  recordRaid({ label:'monthly raid', success: won, stolen:mannaStolen, silver:silverStolen, flocks:flocksStolen });
   if (state.monthTracking){
     state.monthTracking.raids = (state.monthTracking.raids||0) + 1;
     if (won) state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated||0)+1;
     state.monthTracking.stolen = (state.monthTracking.stolen||0) + mannaStolen;
+    state.monthTracking.silverLost = (state.monthTracking.silverLost||0) + silverStolen;
     state.monthTracking.flocksLost = (state.monthTracking.flocksLost||0) + flocksStolen;
   }
-  if (won && !mannaStolen && !flocksStolen){
+  if (won && !mannaStolen && !flocksStolen && !silverStolen){
     state.faith = clamp(state.faith + 2, 0, 100);
     state.score += 40;
     say(`Raid repelled! ${res.blurb} ${fallen? fallen.toLocaleString()+' of your men fell':'No men were lost'}.`);
     state.raiderCamp = null;
     playSfx('day', 0.3);
   } else {
-    tieRaiderCamp(level, mannaStolen, flocksStolen, won);
-    say(`The raid is over. ${res.blurb} ${mannaStolen? mannaStolen+' manna and ':''}${flocksStolen? flocksStolen.toLocaleString()+' flocks carried off':''}${fallen? ' · '+fallen.toLocaleString()+' of your men fell':''}.${mannaStolen||flocksStolen? ' Their camp waits near the camp with the plunder — advance on the Raider camp chip to bring it home.':''}`);
+    tieRaiderCamp(level, mannaStolen, flocksStolen, silverStolen, won);
+    say(`The raid is over. ${res.blurb} ${mannaStolen? mannaStolen+' manna and ':''}${silverStolen? silverStolen+' silver and ':''}${flocksStolen? flocksStolen.toLocaleString()+' flocks carried off':''}${fallen? ' · '+fallen.toLocaleString()+' of your men fell':''}.${mannaStolen||flocksStolen||silverStolen? ' Their camp waits near the camp with the plunder — advance on the Raider camp chip to bring it home.':''}`);
     playSfx('hurt', 0.3);
   }
 }
 
+/* A perimeter night raid answered by the mustered tribes: the same tactical
+   defend battle as the monthly raid — the real camp layout, its stores, and
+   the tribes' committed men deployed on the field — so the player watches
+   the camp's defenders hold the line instead of a dice roll. */
+function launchPerimeterDefense(muster){
+  const field = campaignBattleField();
+  const scale = siegeRaidScale();
+  const squads = siegeSquadCount(scale);
+  const menPerSquad = Math.max(8, Math.min(900, Math.round(totalPopulation()/Math.max(1,squads))));
+  beginSiege({
+    mode:'defend', title:'Raid on the camp', subtitle:'Night raid — hold the line', level:0,
+    layout:field.layout, reserve:siegeReserveForMen(muster.total, scale), menPerSquad,
+    day:(yearOfMonth()-1)*12+monthOfYear(), site:CAMP, seed:state.raidSeed, muster
+  }, applyPerimeterRaidResult);
+}
+
+/* Resolve a perimeter defense fought on the field: the battle's saved stores
+   carve losses out of the campaign, and the raiders standing at the perimeter
+   flee or are driven off with whatever they had already grabbed tonight. */
+function applyPerimeterRaidResult(res){
+  const carried = raiders.reduce((s,r) => s + (r.loot||0), 0);
+  const carriedSilver = raiders.reduce((s,r) => s + (r.lootSilver||0), 0);
+  const count = raiders.length;
+  if (!res){
+    clearRaiders('The raid broke off — the raiders melt into the dark.');
+    recordRaid({ label:'night raid', success:false, stolen:carried, silver:carriedSilver, flocks:0 });
+    return;
+  }
+  applyRaidDefenseDamage(res.defenses);
+  const won = !!res.win;
+  const mannaStolen = Math.min(state.manna, Math.round(state.manna * Math.min(1, Math.max(0, (100-res.savedPct)/100))));
+  const silverStolen = Math.min(state.silver, Math.round(state.silver * Math.min(1, Math.max(0, (100-res.savedPct)/100))));
+  const flocksStolen = Math.round(totalLivestock() * Math.min(1, (res.savedPct==null ? 0 : (100-res.savedPct)/100)));
+  if (mannaStolen) state.manna -= mannaStolen;
+  if (silverStolen) state.silver -= silverStolen;
+  if (flocksStolen){
+    const total = totalLivestock();
+    for (const t of TRIBES){
+      const row = state.tribeStats[t.name];
+      if (!row) continue;
+      row.livestock = Math.max(0, Math.round(row.livestock - flocksStolen * ((row.livestock||0)/Math.max(1,total))));
+    }
+  }
+  const fallen = res.playerSquadsLost * (res.menPerSquad||14);
+  applyCasualties(fallen);
+  // Net what the raiders carry off: whatever they grabbed during the battle,
+  // plus the loot they had already stolen tonight unless the line held.
+  const mannaGone = Math.max(0, mannaStolen + (won ? -carried : carried));
+  const silverGone = Math.max(0, silverStolen + (won ? -carriedSilver : carriedSilver));
+  if (won){
+    state.manna += carried;
+    state.silver += carriedSilver;
+    if (state.monthTracking){
+      state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated||0) + count;
+      state.monthTracking.defenseWins = (state.monthTracking.defenseWins||0) + 1;
+      state.monthTracking.stolen = Math.max(0, (state.monthTracking.stolen||0) - carried);
+      state.monthTracking.silverLost = Math.max(0, (state.monthTracking.silverLost||0) - carriedSilver);
+    }
+    state.faith = clamp(state.faith + 1.5, 0, 100);
+    state.score += 15*count;
+    clearRaiders('The raiders are driven off into the dark.');
+    const took = [mannaStolen ? mannaStolen+' manna' : '', silverStolen ? silverStolen+' silver' : '', flocksStolen ? flocksStolen.toLocaleString()+' flocks' : ''].filter(Boolean).join(', ');
+    say(`The mustered tribes hold the line!${took ? ' The raiders still took ' + took + '.' : ' Nothing was lost.'}${fallen? ' '+fallen.toLocaleString()+' men fell.':' No men fell.'}`);
+    playSfx('coins', 0.3);
+  } else {
+    if (state.monthTracking){
+      state.monthTracking.defenseLosses = (state.monthTracking.defenseLosses||0) + 1;
+      state.monthTracking.stolen = (state.monthTracking.stolen||0) + mannaStolen + carried;
+      state.monthTracking.silverLost = (state.monthTracking.silverLost||0) + silverStolen + carriedSilver;
+      state.monthTracking.flocksLost = (state.monthTracking.flocksLost||0) + flocksStolen;
+    }
+    state.faith = clamp(state.faith - 2, 0, 100);
+    clearRaiders('The raiders slip away with their plunder.');
+    igniteTents(1 + Math.floor(count/2));
+    say(`The line breaks — raiders take ${mannaGone} manna, ${silverGone} silver and ${flocksStolen.toLocaleString()} flocks.${fallen? ' '+fallen.toLocaleString()+' men fell.':''}`);
+    playSfx('hurt', 0.35);
+  }
+  recordRaid({ label:'night raid', success:won, stolen:mannaGone, silver:silverGone, flocks:flocksStolen });
+  updateHud(true);
+  updateCampUI();
+}
+
 /* Raiders pitch their camp nearby with the loot from a raid. */
-function tieRaiderCamp(level, mannaLost, flocksLost, won){
-  const prior = state.raiderCamp || { manna:0, flocks:0, level:0 };
+function tieRaiderCamp(level, mannaLost, flocksLost, silverLost, won){
+  const prior = state.raiderCamp || { manna:0, flocks:0, silver:0, level:0 };
   const next = {
     manna: Math.max(0, (prior.manna||0) + (won ? 0 : mannaLost)),
     flocks: Math.max(0, (prior.flocks||0) + (won ? 0 : flocksLost)),
+    silver: Math.max(0, (prior.silver||0) + (won ? 0 : silverLost||0)),
     level: Math.min(2, Math.max(prior.level||0, level)),
     day: state.day,
     x: Number.isFinite(prior.x) ? prior.x : Math.min(N-1, Math.max(0, Math.round(CAMP.x + (Math.random()<.5?-1:1)*(16+Math.random()*8)))),
     y: Number.isFinite(prior.y) ? prior.y : Math.min(N-1, Math.max(0, Math.round(CAMP.y + (Math.random()<.5?-1:1)*(16+Math.random()*8))))
   };
-  if (next.manna===0 && next.flocks===0){ state.raiderCamp = null; return; }
+  if (next.manna===0 && next.flocks===0 && next.silver===0){ state.raiderCamp = null; return; }
   state.raiderCamp = next;
-  say(`The raiders fall back to their camp carrying ${next.manna} manna and ${next.flocks.toLocaleString()} flocks. Strike their camp to bring home what they stole.`);
+  say(`The raiders fall back to their camp carrying ${next.manna} manna, ${next.silver} silver and ${next.flocks.toLocaleString()} flocks. Strike their camp to bring home what they stole.`);
 }
 
 /* The player's raid on the raider camp: an attack battle; win returns
@@ -417,7 +503,7 @@ function openRaiderCampRaid(){
   Siege.briefing({
     title:'Raid the raider camp',
     subtitle:'Recover the plunder',
-    body:`Their camp holds ${camp.manna} manna and ${camp.flocks.toLocaleString()} flocks carried off from the camp of Israel. Choose the tribes that march, storm their encampment, scatter their watch, and burn their hall tent before the sun sets on the field.`,
+    body:`Their camp holds ${camp.manna} manna, ${camp.silver||0} silver and ${camp.flocks.toLocaleString()} flocks carried off from the camp of Israel. Choose the tribes that march, storm their encampment, scatter their watch, and burn their hall tent before the sun sets on the field.`,
     goLabel:'Muster the tribes'
   }, go => {
     if (!go){ say('You hold the war council short. The raider camp waits.'); return; }
@@ -425,11 +511,11 @@ function openRaiderCampRaid(){
       kind:'attack',
       title:'Muster the recovery raid',
       goLabel:'March on their camp',
-      intro:`Choose how many fighting men <b>each tribe</b> carries into the raider camp to recover the ${camp.manna} manna and ${camp.flocks.toLocaleString()} flocks.`,
+      intro:`Choose how many fighting men <b>each tribe</b> carries into the raider camp to recover the ${camp.manna} manna, ${camp.silver||0} silver and ${camp.flocks.toLocaleString()} flocks.`,
       onConfirm: muster => {
         beginSiege({
           mode:'attack', title:'Raid on the raider camp', subtitle:'Recover what was stolen', rec:true,
-          loot: camp.manna + camp.flocks, level: camp.level || 0,
+          loot: camp.manna + camp.flocks + (camp.silver||0), level: camp.level || 0,
           reserve: siegeReserveForMen(muster.total, 1), menPerSquad, site: camp,
           seed: (state.raidSeed*7 + 13) >>> 0, muster
         }, res => {
@@ -440,6 +526,7 @@ function openRaiderCampRaid(){
           const recShare = Math.max(0, Math.min(1, (res.recoveredPct == null ? (res.win ? 1 : 0) : res.recoveredPct/100)));
           const flocksHome = Math.round(camp.flocks * recShare);
           const mannaHome = Math.round(camp.manna * recShare);
+          const silverHome = Math.round((camp.silver||0) * recShare);
           if (recShare > 0){
             const popTotal = totalPopulation();
             for (const t of TRIBES){
@@ -448,14 +535,16 @@ function openRaiderCampRaid(){
               row.livestock = Math.round((row.livestock||0) + flocksHome * ((row.population||0)/Math.max(1,popTotal)));
             }
             state.manna = state.manna + mannaHome;
+            state.silver = (state.silver||0) + silverHome;
             state.score += Math.round(60 * recShare);
           }
           if (res.win || recShare >= 0.6){
             state.raiderCamp = null;
             if (state.monthTracking){ state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated||0) + 1;
-              state.monthTracking.stolen = Math.max(0, (state.monthTracking.stolen||0) - mannaHome); }
-            recordRaid({ label:'raider camp crushed', success:true, stolen:0, flocks:0 });
-            say(`Plunder recovered: ${mannaHome} manna and ${flocksHome.toLocaleString()} flocks are borne home. ${fallen? fallen.toLocaleString()+' men fell':'No men fell'}.`);
+              state.monthTracking.stolen = Math.max(0, (state.monthTracking.stolen||0) - mannaHome);
+              state.monthTracking.silverLost = Math.max(0, (state.monthTracking.silverLost||0) - silverHome); }
+            recordRaid({ label:'raider camp crushed', success:true, stolen:0, silver:0, flocks:0 });
+            say(`Plunder recovered: ${mannaHome} manna, ${silverHome} silver and ${flocksHome.toLocaleString()} flocks are borne home. ${fallen? fallen.toLocaleString()+' men fell':'No men fell'}.`);
             playSfx('coins', 0.3);
           } else {
             applyCasualties(fallen);

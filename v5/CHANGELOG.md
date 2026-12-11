@@ -1,5 +1,11 @@
 # MANNA — Changelog
 
+- The defend dock now deals only with defenses: watchtowers and sentry posts, repair, protection rings (always shown while the dock is open — read the defensive boundaries as the camp grows) and the watch. Grain stores, pens and tents are built from the Camp panel and tribe cards; the battle decides their field spots.
+- Camps settle on a broad open plain (radius 8.5, up from 5.6) around their oasis: flatten no longer dries up ponds inside the campsite, so springs and pools survive as the water the camp rings.
+
+- Raiders steal silver alongside manna and flocks. Every watchtower and sentry post built cuts what raiders can carry off (manna, silver and failed-defense losses). A raid the camp loses ties silver into the raider camp, and the recovery raid brings it home.
+- Mustered tribal defenses against a perimeter raid now fight as a watchable tactical battle — the real camp layout, stores and deployed defenders on the field — instead of a dice roll.
+
 - The camp starts with ten tent pitches per tribe. The Tabernacle court has a level apron, equal rear and side clearances, and an open approach to the east entrance.
 
 v5 uses authored camp tents, market stalls, towers and Tabernacle assets. Raider outposts use open camp layouts, while Arad, Heshbon and Edrei use fortified layouts with authored gates and masonry.
@@ -20,6 +26,7 @@ v5 uses authored camp tents, market stalls, towers and Tabernacle assets. Raider
 
 - Raid muster shows what provisions are missing and offers the free Moses defense directly.
 
+- Victories keep the battle window open on an outcome panel — "Victory" or "Defeat" with an explicit "The attack succeeded / failed" verdict — until the player chooses Return to camp; only then do spoils apply and the camp resume. The camp stays paused throughout the battle.
 - Defeats show a battle report and wait for Return to camp. The battlefield HUD shows the time remaining.
 
 - Battlefield view controls use icons and share the main scene’s gold button styling.

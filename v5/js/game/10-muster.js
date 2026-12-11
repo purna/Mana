@@ -465,6 +465,7 @@ function updateCampUI(){
     `<span>Rot <b>${state.rot}</b></span>` +
     `<span>Wood <b>${state.wood}</b></span>` +
     `<span>Stone <b>${state.stone}</b></span>` +
+    `<span>Silver <b>${(state.silver || 0).toLocaleString()}</b></span>` +
     `<span>Wool <b>${state.wool || 0}</b></span>` +
     `<span>Structures <b>${structures.length}</b></span>` +
     `<span>Watch store <b>${(state.defenseStore.tower||0)}T · ${(state.defenseStore.sentry||0)}S</b></span>`;
@@ -511,6 +512,7 @@ function updateCampUI(){
         `<div class="camp-trait"><i style="background:${tr.color}"></i>${tr.label}<b>${r.traits[id] || 0}</b></div>`).join('');
       const storesHtml =
         `<div class="camp-store"><i style="background:#c9a45e"></i>Flocks<b>${st.livestock.toLocaleString()}</b></div>` +
+        `<div class="camp-store"><i style="background:#f2cc6b"></i>Silver<b>${(st.silver || 0).toLocaleString()}</b></div>` +
         `<div class="camp-store"><i style="background:#e0a24a"></i>Hoarded manna<b>${r.hoard}</b></div>` +
         `<div class="camp-store"><i style="background:#e0584a"></i>Sick<b>${r.sick}</b></div>` +
         `<div class="camp-store"><i style="background:#c99a5a"></i>Tents<b>${tents}</b></div>` +
@@ -700,8 +702,10 @@ function renderDefenseTools(){
     ` Deployed: ${cover.towers} watchtowers and ${cover.sentries} sentry posts. ` +
     `In store: ${state.wood} wood, ${state.stone} stone, ${state.wool || 0} wool. Army: ${armySize().toLocaleString()} fighting men.`;
   const tools = $('defendTools');
-  for (const [kind,id] of [['tower','defendTowerNote'],['sentry','defendSentryNote'],
-    ['granary','defendGranaryNote'],['pen','defendPenNote'],['tent','defendTentNote']]){
+  // Grain stores, pens and tents are the camp's own growth, built from the
+  // Camp panel and tribe cards; the battle decides their field spots. Only
+  // the defenses the player must think about live here.
+  for (const [kind,id] of [['tower','defendTowerNote'],['sentry','defendSentryNote']]){
     const stored = state.defenseStore[kind] || 0;
     const button = tools.querySelector(`[data-defense-tool="${kind}"]`);
     button.querySelector('b').textContent = `${stored ? 'Set out' : 'Place'} ${BUILD_LABELS[kind].toLowerCase()}`;
@@ -717,7 +721,8 @@ function renderDefenseTools(){
     : 'No damaged defenses';
   const protection = tools.querySelector('[data-defense-tool="protection"]');
   protection.setAttribute('aria-pressed', String(showCampProtection));
-  protection.querySelector('b').textContent = showCampProtection ? 'Hide protection' : 'Show protection';
+  protection.querySelector('b').textContent = showCampProtection ? 'Dim protection' : 'Highlight protection';
+  protection.querySelector('span').textContent = 'Coverage rings are always shown here; highlight them to read each reach.';
   for (const button of tools.querySelectorAll('button[data-defense-tool]:not([data-defense-tool="watch"]):not([data-defense-tool="protection"])')){
     button.setAttribute('aria-pressed', String(button.dataset.defenseTool === state.buildMode));
   }
@@ -754,7 +759,7 @@ function selectDefenseTool(tool){
     state.clickMode = 'build';
     showBuildBanner();
   }
-  if (['tower','sentry','granary','pen','tent'].includes(tool)) startBuild(tool);
+  if (['tower','sentry'].includes(tool)) startBuild(tool);
   if (tool !== 'protection' || showCampProtection){
     camX = CAMP.x-state.player.x; camY = CAMP.y-state.player.y;
     if (state.clickMode === 'walk') state.clickMode = 'pan';

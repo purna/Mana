@@ -606,10 +606,11 @@ function updateRaiders(dt){
     }
     if (r.hp <= 0){
       state.manna += r.loot;
+      if (r.lootSilver){ state.silver += r.lootSilver; r.lootSilver = 0; }
       if (state.monthTracking) state.monthTracking.raidersDefeated++;
       state.faith = clamp(state.faith + 1, 0, 100);
       state.score += 15;
-      pops.push({ x:r.x, y:r.y, text:r.loot ? `Raider defeated +${r.loot}` : 'Raider defeated', color:'#ff8a6a', t:1.2, max:1.2 });
+      pops.push({ x:r.x, y:r.y, text:r.loot || r.lootSilver ? `Raider defeated +${r.loot} manna${r.lootSilver ? ' · +'+r.lootSilver+' silver' : ''}` : 'Raider defeated', color:'#ff8a6a', t:1.2, max:1.2 });
       burst(r.x, r.y, '#e0584a', 8);
       raiders.splice(i,1);
       continue;
@@ -623,15 +624,24 @@ function updateRaiders(dt){
         r.stuck = 0;
       }
       if (d < 2.4){
-        const factor = Math.max(0.35, 1 - sentries.length*0.07);
+        // Watchtowers and sentry posts thin the raiders' hands: every
+        // structure raised cuts what they can carry off.
+        const factor = Math.max(0.3, 1 - sentries.length*0.07 - towers.length*0.05);
         const steal = Math.max(1, Math.round(3*factor));
         const got = Math.min(steal, state.manna);
+        const wantSilver = Math.max(0, Math.round(2*factor));
+        const gotSilver = Math.min(wantSilver, state.silver);
         state.manna -= got;
+        state.silver -= gotSilver;
         r.loot += got;
-        if (state.monthTracking) state.monthTracking.stolen += got;
+        r.lootSilver = (r.lootSilver || 0) + gotSilver;
+        if (state.monthTracking){
+          state.monthTracking.stolen += got;
+          state.monthTracking.silverLost = (state.monthTracking.silverLost || 0) + gotSilver;
+        }
         r.state = 'flee';
         state.faith = clamp(state.faith - 1.3, 0, 100);
-        say(`A raider steals ${got} manna and flees${sentries.length ? ' past the sentry posts' : ''}.`);
+        say(`A raider steals ${got} manna${gotSilver ? ' and ' + gotSilver + ' silver' : ''} and flees${towers.length || sentries.length ? ' past the watch' : ''}.`);
         igniteTents(1);
         playSfx('hurt', 0.2);
       }
@@ -902,8 +912,12 @@ function raidersApproach(){
    A failed Moses/tower defense costs 1 flock plus wounds. */
 function expectedRaidLoss(){
   const count = Math.max(1, raiders.length);
+  const towers = structures.filter(s => s.kind === 'tower').length;
+  const sentries = structures.filter(s => s.kind === 'sentry').length;
+  const pillageMod = Math.max(0.4, 1 - sentries*0.05 - towers*0.06);
   return {
-    manna: Math.min(state.manna, 2 + count),
+    manna: Math.min(state.manna, Math.max(1, Math.round((2 + count)*pillageMod))),
+    silver: Math.min(state.silver, Math.max(1, Math.round((1 + Math.floor(count/2))*pillageMod))),
     flocks: 1 + Math.floor(count/2)
   };
 }
@@ -928,7 +942,7 @@ function renderRaidLog(){
   el.innerHTML = state.raidLog.length
     ? state.raidLog.slice(0, 6).map(r =>
         `<div><b>Day ${r.day}</b> · ${r.label || 'Defense'} · ${r.success ? 'held' : 'overwhelmed'}` +
-        `${r.stolen ? ` · ${r.stolen} manna lost` : ''}${r.flocks ? ` · ${r.flocks} flocks lost` : ''}</div>`).join('')
+        `${r.stolen ? ` · ${r.stolen} manna lost` : ''}${r.silver ? ` · ${r.silver} silver lost` : ''}${r.flocks ? ` · ${r.flocks} flocks lost` : ''}</div>`).join('')
     : '<div>No raids recorded yet.</div>';
 }
 
@@ -941,7 +955,7 @@ function renderRaidDefense(){
   $('raidIntro').innerHTML =
     `${who} are at the perimeter. ` +
     `Muster troops from the tribes, go yourself, use the watchtower, or buy them off. ` +
-    `A failed defense costs roughly <b>${loss.manna} manna</b> and <b>${loss.flocks} flocks</b>, or wounds to Moses.` +
+    `A failed defense costs roughly <b>${loss.manna} manna</b>, <b>${loss.silver} silver</b> and <b>${loss.flocks} flocks</b>, or wounds to Moses.` +
     (foe ? ` <br><span style="color:#a8916a">${foe.text}</span>` : '');
   const mosesPct = Math.round(mosesDefenseChance()*100);
   const towerPct = Math.round(towerDefenseChance()*100);
@@ -960,7 +974,7 @@ function renderRaidDefense(){
     `<button class="raid-card muster-call" data-raid-muster="1" style="--tribe:#e8b84a" ` +
       `title="Choose how many fighting men each tribe sends to defend the camp">` +
       `<span class="raid-card-name">Troops from each tribe</span>` +
-      `<span class="raid-card-epithet">Open the tribal muster — commit men from any tribe to hold the line</span>` +
+      `<span class="raid-card-epithet">Open the tribal muster — commit men from any tribe, then watch the defense unfold on the field</span>` +
       `<span class="raid-card-stats"><span class="raid-card-chance ${musterPct == null ? '' : chanceClass(musterPct)}">${musterPct == null ? '—' : musterPct + '%'}</span>` +
       `<span class="raid-card-cost">${musterOpt ? `${musterOpt.manna} manna · ${musterOpt.water} water` : 'no men to muster'}</span></span>` +
       `<span class="raid-card-note">${musterPct == null ? 'Every tribe leans on the watch this moon.' : 'Odds shown for the watch mustered last time.'}</span>` +
@@ -978,8 +992,8 @@ function renderRaidDefense(){
       `<div><b>${cover.towers} watchtower${cover.towers === 1 ? '' : 's'}</b>${cover.sentries} sentry post${cover.sentries === 1 ? '' : 's'} · +${Math.round(cover.bonus)}% defense</div>` +
       `<div><b>Covered approaches</b>${cover.covered.length ? cover.covered.join(', ') : 'none'}</div>` +
       `<div><b>Weak approaches</b>${cover.weak.join(', ')}</div>` +
-      `<div><b>If the defense fails</b>~${loss.manna} manna stolen · ${loss.flocks} flocks lost</div>` +
-      `<div><b>Camp stores</b>${state.manna} manna · ${Math.round(state.campWater)} water · ${state.wood} wood · ${state.stone} stone</div>`;
+      `<div><b>If the defense fails</b>~${loss.manna} manna · ${loss.silver} silver stolen · ${loss.flocks} flocks lost</div>` +
+      `<div><b>Camp stores</b>${state.manna} manna · ${state.silver} silver · ${Math.round(state.campWater)} water · ${state.wood} wood · ${state.stone} stone</div>`;
   }
   $('raidHint').innerHTML =
     `Faith, watchtowers and sentry posts improve the odds — and so do committed men. Success breaks the raid and recovers stolen manna. ` +
@@ -1035,8 +1049,12 @@ function resolveRaidDefense(action, tribeName){
     if (!opt || !opt.affordable) return;
     state.manna -= opt.manna;
     state.campWater = clamp(state.campWater - opt.water, 0, 100);
-    chance = opt.chance;
-    label = 'The mustered tribes';
+    // The mustered host fights the raid on the field: the same tactical
+    // defend battle as the monthly raid, so the player watches the camp's
+    // defenders hold the line instead of a dice roll.
+    closeRaidDefense();
+    launchPerimeterDefense(tribeName);
+    return;
   } else if (action === 'tribe'){
     const tribe = TRIBES.find(t => t.name === tribeName);
     opt = tribeDefenseOption(tribe);
@@ -1067,26 +1085,36 @@ function resolveRaidDefense(action, tribeName){
   state.raidSeed = CORE.nextRaidSeed(state.raidSeed);
   const success = state.raidSeed / 4294967296 < chance;
   const loot = raiders.reduce((sum, r) => sum + (r.loot || 0), 0);
-  let stolen = 0, flocksLost = 0;
+  const lootSilver = raiders.reduce((sum, r) => sum + (r.lootSilver || 0), 0);
+  let stolen = 0, silverLost = 0, flocksLost = 0;
 
   if (success){
     state.manna += loot;
+    state.silver += lootSilver;
     if (state.monthTracking){
       state.monthTracking.raidersDefeated = (state.monthTracking.raidersDefeated || 0) + count;
       state.monthTracking.defenseWins = (state.monthTracking.defenseWins || 0) + 1;
     }
     state.faith = clamp(state.faith + 1.5, 0, 100);
     state.score += 15*count;
-    pops.push({ x:state.player.x, y:state.player.y, text:loot ? `Raid broken +${loot} manna` : 'Raid broken', color:'#9dbb74', t:1.5, max:1.5 });
+    pops.push({ x:state.player.x, y:state.player.y, text:(loot || lootSilver) ? `Raid broken +${loot} manna${lootSilver ? ' · +'+lootSilver+' silver' : ''}` : 'Raid broken', color:'#9dbb74', t:1.5, max:1.5 });
     for (const r of raiders) burst(r.x, r.y, '#e0584a', 8);
     finishRaid();
     say(`${label} ${action === 'muster' ? 'drive' : 'drives'} off ${count} raider${count === 1 ? '' : 's'}${loot ? ` and recovers ${loot} manna` : ''}.`);
     playSfx('coins', 0.3);
     haptic(20);
   } else {
-    const steal = Math.min(state.manna, 2 + count);
+    // Watchtowers and sentry posts blunt the raiders' hands: what they can
+    // carry off shrinks with every structure raised.
+    const towers = structures.filter(s => s.kind === 'tower').length;
+    const sentries = structures.filter(s => s.kind === 'sentry').length;
+    const pillageMod = Math.max(0.4, 1 - sentries*0.05 - towers*0.06);
+    const steal = Math.min(state.manna, Math.max(1, Math.round((2 + count)*pillageMod)));
     stolen = steal;
     state.manna -= steal;
+    const silverSteal = Math.min(state.silver, Math.max(1, Math.round((1 + Math.floor(count/2))*pillageMod)));
+    state.silver -= silverSteal;
+    silverLost = silverSteal;
     if (opt){
       flocksLost = 1 + Math.floor(count/2);
       opt.row.livestock = Math.max(0, (opt.row.livestock || 0) - flocksLost);
@@ -1106,16 +1134,17 @@ function resolveRaidDefense(action, tribeName){
     if (state.monthTracking){
       state.monthTracking.defenseLosses = (state.monthTracking.defenseLosses || 0) + 1;
       state.monthTracking.stolen = (state.monthTracking.stolen || 0) + steal;
+      state.monthTracking.silverLost = (state.monthTracking.silverLost || 0) + silverSteal;
       state.monthTracking.flocksLost = (state.monthTracking.flocksLost || 0) + flocksLost;
     }
     state.faith = clamp(state.faith - 2, 0, 100);
     finishRaid();
     igniteTents(1 + Math.floor(count / 2));
-    say(`${label} ${action === 'moses' ? 'is driven back' : 'is overwhelmed'}; raiders take ${steal} manna and ${flocksLost} flock${flocksLost === 1 ? '' : 's'}.`);
+    say(`${label} ${action === 'moses' ? 'is driven back' : 'is overwhelmed'}; raiders take ${steal} manna, ${silverSteal} silver and ${flocksLost} flock${flocksLost === 1 ? '' : 's'}.`);
     playSfx('hurt', 0.35);
     haptic([20, 40, 20]);
   }
-  recordRaid({ label, success, stolen, flocks:flocksLost });
+  recordRaid({ label, success, stolen, silver:silverLost, flocks:flocksLost });
   closeRaidDefense();
   updateHud(true);
   updateCampUI();

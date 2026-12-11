@@ -805,7 +805,10 @@ S3.add(COV3);
 const covPool = new Map();
 function updateGhost(){
   const editing = !!state.layoutEdit, building = !!state.buildMode;
-  COV3.visible = !!(showCampProtection || building || editing || state.raidDefense);
+  // Coverage rings stay up while the defend dock is open (so the player
+  // reads the defensive boundaries as the camp grows), while placing or
+  // moving anything, and during a raid defense.
+  COV3.visible = !!(showCampProtection || building || editing || state.raidDefense || defenseDockOpen());
   // coverage discs
   const want = new Set();
   if (COV3.visible){

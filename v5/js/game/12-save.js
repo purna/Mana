@@ -161,7 +161,7 @@ function applySaveData(data){
     && (Math.abs(Number(data.camp.x) - CAMP.x) > 0.01 || Math.abs(Number(data.camp.y) - CAMP.y) > 0.01)){
     CAMP.x = clamp(Number(data.camp.x), 2, N-3);
     CAMP.y = clamp(Number(data.camp.y), 2, N-3);
-    flattenAt(CAMP.x, CAMP.y, 5.6);
+    flattenAt(CAMP.x, CAMP.y, 8.5);
   }
   refreshSinai();
   prepareTabernacleGround();
@@ -251,6 +251,7 @@ function applySaveData(data){
   state.calf = data.calf ?? 0;
   state.raiderCamp = data.raiderCamp && Number.isFinite(Number(data.raiderCamp.level))
     ? { manna:Math.max(0, Number(data.raiderCamp.manna)||0), flocks:Math.max(0, Number(data.raiderCamp.flocks)||0),
+        silver:Math.max(0, Number(data.raiderCamp.silver)||0),
         level:clamp(Number(data.raiderCamp.level)||0, 0, 2), day:state.day }
     : null;
   state.pendingSiegeRaid = !!data.pendingSiegeRaid;

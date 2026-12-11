@@ -38,6 +38,10 @@ let opts = null, onEnd = null, ended = false, running = false, raf = 0;
 #siegeOverlay .sg-defeat{margin:8px 0 14px;padding:12px;border:1px solid #cb7357;border-radius:8px;background:#63322450;color:#ffe4d3}
 #siegeOverlay #pn .sg-defeat h3{color:#ffbb9d}
 #siegeOverlay .sg-defeat p{margin:0}
+#siegeOverlay .sg-victory{margin:8px 0 14px;padding:12px;border:1px solid #d7a84b;border-radius:8px;background:#5c4a2050;color:#fff3d0}
+#siegeOverlay #pn .sg-victory h3{color:#f2cc6b}
+#siegeOverlay .sg-victory p{margin:0}
+#siegeOverlay .sg-verdict{margin:0 0 6px;font:700 14px Cinzel,Georgia,serif;letter-spacing:.04em}
 #siegeOverlay #pn small{display:block;color:#d9c5a2;margin-top:5px}
 #siegeOverlay #bn,#siegeOverlay #toast{position:absolute;top:12px;left:12px;padding:8px 12px;border:1px solid #8d6b39;border-radius:8px;display:none;color:#fff0ce;background:#382517;z-index:5;max-width:min(460px,65vw);pointer-events:none}
 #siegeOverlay #toast{top:55px}
@@ -696,10 +700,16 @@ function ui(){
  const p=$("pn"),s=G.sim,tb=(k,l)=>`<button data-t="${k}" class="${G.tool==k?"on":""}">${l}</button>`;
  if (s && !s.over){renderBattleOrders(p,s);return}
  if (s?.over){
-   p.innerHTML=`<header class="sg-orders-header"><h3>Battle lost</h3></header>
-     <div class="sg-orders-body"><div class="sg-defeat" role="alert"><p></p></div></div>
+   const won = !!(s.result && s.result.win);
+   const verdict = s.mode === 'defend'
+     ? (won ? 'The defense held.' : 'The defense failed.')
+     : (won ? 'The attack succeeded.' : 'The attack failed.');
+   p.innerHTML=`<header class="sg-orders-header"><h3>${won ? 'Victory' : 'Defeat'}</h3></header>
+     <div class="sg-orders-body"><div class="${won ? 'sg-victory' : 'sg-defeat'}" role="alert"><p class="sg-verdict"></p><p class="sg-blurb"></p></div></div>
+     <small>Watch the field — the battle stays open until you return to camp.</small>
      <div class="sg-actions"><button class="go" data-a="done">Return to camp</button></div>`;
-   p.querySelector('.sg-defeat p').textContent = noEmo(s.txt || "Your forces were defeated.");
+   p.querySelector('.sg-verdict').textContent = noEmo(verdict);
+   p.querySelector('.sg-blurb').textContent = noEmo(s.txt || (won ? 'The field is yours.' : 'Your forces were defeated.'));
    return;
  }
  let h="";
@@ -1031,15 +1041,17 @@ function endBattle(reason) {
     result.blurb = (recoveredPct >= 100 ? 'Recovery complete! ' : !palDead(s) ? 'Recovery failed — the raiders held their camp. ' : recoveredPct >= 60 ? 'Recovery succeeded. ' : 'Partly recovered. ') +
       recoveredPct + '% of the stolen flocks and grain reclaimed (' + recd + ' of ' + (s.total || 1) + ').';
   } else {
-    result.blurb = win ? reason + ' Fought ' + result.seconds + 's.' :
+    result.blurb = win ? 'Victory! The attack succeeded. ' + (reason && !/^(time|retreat|assault-broken)$/.test(reason) ? reason + ' ' : '') + 'Fought ' + result.seconds + 's.' :
       reason === 'assault-broken' ? 'The assault is broken — the camp falls back.'
       : reason === 'retreat' ? 'The assault is called off; the host withdraws.'
       : reason === 'time' ? 'The sun sets on the field. The assault fails.' : reason;
   }
   s.txt = result.blurb;
   s.result = result;
-  if (win){ finish(result); return; }
 
+  // Victory or defeat: keep the battle open on the outcome panel. The player
+  // watches the field and closes it themselves ('Return to camp' or the
+  // window close button), so the result is applied only then.
   const overlay = $("siegeOverlay");
   if (overlay.classList.contains("panel-closed")) $("pt").click();
   $("pt").hidden = true;

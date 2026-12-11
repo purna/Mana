@@ -245,7 +245,8 @@ function updateMusterSummary(){
       chips.push(`<div><b>Odds</b>— no men committed · ${foe.required.toLocaleString()} needed</div>`);
     }
   } else if (kind === 'defend-raid'){
-    // The watch fights where it stands; no tactical field sizing applies.
+    const squads = musterSquadEstimate(total, siegeRaidScale());
+    if (squads) chips.push(`<div><b>The field</b>about ${squads} squad${squads === 1 ? '' : 's'} deployed to hold the camp</div>`);
   } else {
     const squads = musterSquadEstimate(total, musterState.kind === 'attack' ? 1 : siegeRaidScale());
     if (squads) chips.push(`<div><b>The field</b>about ${squads} squad${squads === 1 ? '' : 's'} of Israel's host</div>`);
@@ -254,8 +255,7 @@ function updateMusterSummary(){
   if (kind === 'defend-raid'){
     const opt = musteredDefenseOption({ byTribe: musterDraft, total });
     if (opt){
-      const pct = Math.round(opt.chance * 100);
-      chips.push(`<div><b>The defense</b>${pct}% to hold the camp</div>`);
+      chips.push(`<div><b>The defense</b>the tribes' men deploy on the camp field — watch the fight unfold</div>`);
       chips.push(`<div><b>Provisions needed</b>${opt.manna} manna · ${opt.water} water</div>`);
       chips.push(`<div><b>Camp stores</b>${state.manna} manna · ${Math.floor(state.campWater)} water</div>`);
       if (!opt.affordable){
