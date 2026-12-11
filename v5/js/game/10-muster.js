@@ -263,7 +263,7 @@ function renderRoleMuster(){
       `<div class="ov-who"><span class="head-tribe">Tribe</span></div>` +
       `<div class="ov-crews"><span class="head-tribe">Crews</span></div>` +
       `<div class="ov-roles">${LABOR_ROLES.map(role =>
-        `<span class="mini-head" title="${role.label} — ${role.hint}">${role.icon}</span>`).join('')}</div>` +
+        `<span class="mini-head" data-role-head="${role.id}" title="${role.label} — ${role.hint}">${role.icon}</span>`).join('')}</div>` +
       `<div class="ov-act"><span class="head-tribe">Plan</span></div>` +
     `</div>`;
     const rows = TRIBES.map(t => {
@@ -281,13 +281,13 @@ function renderRoleMuster(){
         `<div class="ov-who">${tribeBadge(t.name)}<b>${t.name}</b>${caseChip(t.name)}${materials.gathered.wood || materials.gathered.stone ? `<small class="ov-levy" title="Contribution to camp">${materials.camp.wood}/${materials.gathered.wood} wood · ${materials.camp.stone}/${materials.gathered.stone} stone</small>` : ''}</div>` +
         `<div class="ov-crews"><b>${used}</b><i>/${cap}</i></div>` +
         `<div class="ov-roles">${LABOR_ROLES.map(role =>
-          `<span class="ov-cell${role.id === 'watch' && !canAssignRole(t.name, role.id) ? ' muted' : ''}" title="${role.label}">${alloc[role.id] || 0}</span>`).join('')}</div>` +
+          `<span class="ov-cell" data-role-cell="${role.id}"${role.id === 'watch' && !canAssignRole(t.name, role.id) ? ' class="muted"' : ''} title="${role.label}">${alloc[role.id] || 0}</span>`).join('')}</div>` +
         `<div class="ov-act">${actions}</div>` +
       `</div>`;
     });
     const half = Math.ceil(rows.length/2);
     $('musterDetail').innerHTML =
-      `<div class="ov-list">` +
+      `<div class="ov-list"${spotRole ? ` data-role="${spotRole}"` : ''}>` +
         `<div class="ov-col">${head}${rows.slice(0, half).join('')}</div>` +
         `<div class="ov-col">${head}${rows.slice(half).join('')}</div>` +
       `</div>`;

@@ -131,8 +131,10 @@
 }
 .ov-col{display:flex;flex-direction:column;gap:6px;min-width:0}
 .ov-row{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid rgba(232,184,74,.16);border-radius:10px;
-  background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.14));cursor:pointer}
-.ov-row:hover{border-color:rgba(232,184,74,.4)}
+  background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.14));cursor:pointer;transition:background .12s,border-color .12s}
+/* Hovering a row lifts its whole card, not just the border. */
+.ov-row:not(.ov-head):hover{border-color:rgba(232,184,74,.5);background:linear-gradient(180deg,rgba(232,184,74,.13),rgba(232,184,74,.05))}
+.ov-row:not(.ov-head):hover .ov-cell{background:rgba(232,184,74,.14)}
 .ov-row.ov-head{cursor:default;background:rgba(0,0,0,.3)}
 .ov-who{display:flex;align-items:center;gap:6px;width:104px;flex:none;min-width:0}
 .ov-who b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -142,6 +144,21 @@
 .ov-roles{display:flex;gap:4px;flex:1;justify-content:flex-end}
 .ov-cell{min-width:28px;text-align:center;padding:2px 3px;border-radius:6px;background:rgba(0,0,0,.26);font-size:11.5px;font-weight:700;color:#f7e8bf}
 .ov-cell.muted{opacity:.4}
+/* Column spotlight: clicking a role's icon in the header highlights that
+   role's cells across every tribe row (both columns of the table). The
+   role is chosen by the data-role on the muster detail container. */
+.ov-row.ov-head .mini-head{cursor:pointer;border-radius:6px;padding:1px 3px}
+.ov-row.ov-head .mini-head:hover{background:rgba(232,184,74,.18)}
+.ov-row.ov-head .mini-head[data-role-head]::after{content:none}
+.ov-list[data-role] .ov-cell{opacity:.35;filter:saturate(.4)}
+.ov-list[data-role] .ov-cell[data-role-cell="watch"].muted{opacity:.2}
+.ov-list[data-role="manna"] .ov-cell[data-role-cell="manna"],
+.ov-list[data-role="water"] .ov-cell[data-role-cell="water"],
+.ov-list[data-role="wood"] .ov-cell[data-role-cell="wood"],
+.ov-list[data-role="stone"] .ov-cell[data-role-cell="stone"],
+.ov-list[data-role="camp"] .ov-cell[data-role-cell="camp"],
+.ov-list[data-role="watch"] .ov-cell[data-role-cell="watch"]{opacity:1;filter:none;background:rgba(232,184,74,.22);box-shadow:0 0 0 1px #e8b84a66}
+.ov-list[data-role] .ov-row.ov-head .mini-head[data-role-head]{background:rgba(232,184,74,.22);box-shadow:0 0 0 1px #e8b84a66}
 .ov-act{width:34px;flex:none;display:flex;justify-content:flex-end}
 /* Tribe census strip and discipline cases inside the muster detail. */
 .tribe-census{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:5px 10px;border:1px solid rgba(232,184,74,.14);border-radius:9px;background:rgba(0,0,0,.16);font-size:11.5px;color:#cbb894}

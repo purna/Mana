@@ -150,6 +150,18 @@ $('rolesOverlay').addEventListener('click', e => {
     return;
   }
   // Left-hand rail and overview rows navigate between the tribes.
+  const roleHead = e.target.closest('.mini-head[data-role-head]');
+  if (roleHead){
+    // Spotlight the role's column across both halves of the overview table.
+    const list = $('musterDetail')?.querySelector('.ov-list');
+    const role = roleHead.dataset.roleHead;
+    if (list){
+      if (list.dataset.role === role) delete list.dataset.role;
+      else list.dataset.role = role;
+    }
+    e.stopPropagation();
+    return;
+  }
   const nav = e.target.closest('[data-muster-nav]');
   if (nav && !e.target.closest('[data-role-tribe],[data-copy-tribe],[data-paste-tribe],[data-paste-idle],[data-copy-cancel]')){
     if (musterView !== nav.dataset.musterNav) musterTribeTab = 'work';
