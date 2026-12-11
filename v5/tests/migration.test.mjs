@@ -38,6 +38,8 @@ test('all local script, stylesheet and import-map references exist', () => {
  references.push(...[...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(match => match[1]));
  for (const reference of references) {
   if (/^https?:/.test(reference)) continue;
+  // Inline data URIs (boot-loader logo) have no file on disk.
+  if (/^[a-z][a-z0-9+.-]*:/.test(reference)) continue;
   // /@vite/client is injected by Vite in development only; it never exists
   // in the built output and must not fail the reference audit.
   if (reference.startsWith('/@')) continue;
