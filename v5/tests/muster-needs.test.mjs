@@ -23,7 +23,7 @@ test('muster shortcuts fill projected shortfalls using eligible idle crews', () 
   run("assignMusterNeed('wood');");
   assert.equal(run('laborYields().wood'), 6);
   assert.equal(run("musterNeeds().find(need => need.id === 'wood').met"), false);
-  assert.match(run("musterNeeds().find(need => need.id === 'wood').text"), /0 in store · 0 projected/);
+  assert.match(run("musterNeeds().find(need => need.id === 'wood').text"), /0 in store · 0 by dusk/);
   assert.equal(run("musterNeeds().find(need => need.id === 'wood').crews"), 0);
 
   run("state.raidLog = [{day:1}]; state.tribeRoles = emptyTribeRoles(); for (const t of TRIBES) if (t.name !== 'Levi') state.tribeRoles[t.name].camp = tribeCrewCap(t.name);");

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/camp.css">
+<link rel="stylesheet" href="css/muster.css">
+<style>body{background:#241709;margin:0;padding:24px;font-family:Georgia,serif;color:#f6e9d0}
+.sheet{max-width:1160px;margin:0 auto;border:1px solid #e8b84a55;border-radius:14px;padding:18px;background:linear-gradient(#2b1d12,#1d130c)}
+.kicker{text-align:center;color:#ccaa68;font:700 11px Cinzel,serif;letter-spacing:.09em}
+h2{text-align:center;margin:4px 0 0;color:#f2cc6b;font-family:Cinzel,serif}
+.tabs{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.tabs button{padding:7px 14px;border:1px solid #e8b84a55;border-radius:8px;background:transparent;color:#f6e9d0;font-family:Georgia,serif}
+.tabs button.on{border-color:#e8b84a;background:linear-gradient(#4a3520,#2e2113);color:#f2cc6b}
+.roles-footer{margin-top:10px;text-align:center}
+.primary{padding:10px 26px;border-radius:9px;border:1px solid #ffe097;background:linear-gradient(#e8c76a,#d9a83c);color:#3a2508;font-family:Cinzel,serif;font-weight:700;font-size:15px}
+</style></head><body>
+<div class="sheet">
+  <div class="kicker">YEAR 1 · MONTH NISAN · DAY 5 · MORNING MUSTER</div>
+  <h2>Assign the tribes</h2>
+  <div class="tabs"><button>Tribes</button><button class="on">Camp needs (2)</button><button>Projected stores</button></div>
+  <p id="rolesIntro">Use Assign to fill a shortfall with idle crews.</p>
+  <div class="roles-body">
+    <div class="need-chips" id="roleNeedsActive">
+      <div class="need-chip short" tabindex="-1">
+        <div class="need-head"><span class="need-flag" aria-hidden="true"></span><b>Food</b><span class="need-state">3 manna short of tonight's table</span></div>
+        <button type="button">Assign 8 crews</button>
+      </div>
+      <div class="need-chip short" tabindex="-1">
+        <div class="need-head"><span class="need-flag" aria-hidden="true"></span><b>Wood</b><span class="need-state">1 in store · 6 by dusk · 5 short of 6</span></div>
+        <small class="need-note">6 needed to build</small>
+        <button type="button">Assign 5 crews</button>
+      </div>
+      <div class="need-chip warn" tabindex="-1">
+        <div class="need-head"><span class="need-flag" aria-hidden="true"></span><b>Stone</b><span class="need-state">3 in store · 6 by dusk · 3 short of 6</span></div>
+        <small class="need-note">6 needed to build · review tribal contributions</small>
+        <button type="button">Assign 3 crews</button>
+      </div>
+      <div class="need-chip warn" tabindex="-1">
+        <div class="need-head"><span class="need-flag" aria-hidden="true"></span><b>Water</b><span class="need-state">2 water short</span></div>
+        <small>Free a crew in a tribe’s plan</small>
+      </div>
+    </div>
+    <div class="need-chips calm">
+      <div class="need-chip met"><span class="need-flag" aria-hidden="true"></span><b>Watch</b><span class="need-state">no recent raids</span></div>
+      <div class="need-chip met"><span class="need-flag" aria-hidden="true"></span><b>Stored defenses</b><span class="need-state">nothing waiting in storage</span></div>
+      <div class="need-chip met"><span class="need-flag" aria-hidden="true"></span><b>Order</b><span class="need-state">the camp is calm</span></div>
+    </div>
+    <div id="roleAssignmentStatus"><span class="assign-result warn"><b>Wood</b> · 2 crews assigned. still 3 crews short — 6 needed to build. Tribal contributions add to the stores at dusk — set them on each tribe’s plan.</span></div>
+  </div>
+  <div class="roles-footer panel-footer">
+    <div class="return-divider" aria-hidden="true"></div>
+    <button class="primary">Begin the day</button>
+  </div>
+</div>
+</body></html>

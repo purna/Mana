@@ -174,10 +174,18 @@ function renderRoleMuster(){
     const wood = state.wood + contributions.wood, stone = state.stone + contributions.stone;
     const wool = (state.wool || 0) + contributions.wool;
     const availableWater = Math.min(100, state.campWater + contributions.water);
-    $('musterSupplies').innerHTML = `<h3>Projected camp stores at dusk</h3><p>${state.manna + contributions.manna} manna and ${availableWater} water before the meal. ${wood} wood and ${stone} stone after tribal contributions of ${contributions.wood} wood and ${contributions.stone} stone. ${wool} wool after collecting ${contributions.wool} from the flocks.${contributions.householdManna || contributions.householdWater ? ` Households keep ${contributions.householdManna} manna and ${contributions.householdWater} water for today’s meal.` : ''}</p>` +
-      '<div class="role-summary">' + CAMP_BUILDINGS.map(kind =>
-        `<span>${BUILD_LABELS[kind]} <b>${buildingCapacity(kind,wood,stone,wool)}</b> · ${costLabel(kind)}</span>`).join('') +
-      '</div><small>Each count shows how many you could build if you spent the stores on that structure. Select a tribe to change its contribution.</small>';
+    $('musterSupplies').innerHTML =
+      '<div class="supplies-stores role-summary">' +
+        `<span class="sup-store">Manna <b>${state.manna + contributions.manna}</b></span>` +
+        `<span class="sup-store">Water <b>${availableWater}</b></span>` +
+        `<span class="sup-store">Wood <b>${wood}</b><i>+${contributions.wood}</i></span>` +
+        `<span class="sup-store">Stone <b>${stone}</b><i>+${contributions.stone}</i></span>` +
+        `<span class="sup-store">Wool <b>${wool}</b><i>+${contributions.wool}</i></span>` +
+      '</div>' +
+      '<div class="supplies-build role-summary">' + CAMP_BUILDINGS.map(kind =>
+        `<span title="Cost: ${costLabel(kind)}">${BUILD_LABELS[kind]} <b>${buildingCapacity(kind,wood,stone,wool)}</b></span>`).join('') +
+      '</div>' +
+      '<small>Stores at dusk, and how many of each structure they could build. Select a tribe to change its contribution.</small>';
   }
   if (overview){
     $('roleSummary').innerHTML =
@@ -188,18 +196,30 @@ function renderRoleMuster(){
       `<span>Stone gathered <b>+${yields.stone}</b></span>` +
       `<span>Faith <b>+${yields.faith.toFixed(1)}</b></span>` +
       `<span>Watch <b>${yields.watch}</b></span>`;
-    $('roleNeeds').innerHTML = needs.map(need => {
-      const available = need.crews > 0 ? musterIdleCrews(need.id) : 0;
-      const count = Math.min(need.crews, available);
-      const action = count
-        ? `<button type="button" data-muster-need="${need.id}" aria-label="Assign ${count} idle ${count === 1 ? 'crew' : 'crews'} to ${need.label}">Assign ${count} ${count === 1 ? 'crew' : 'crews'}</button>`
-        : '';
-      const shortfall = need.crews > available
-        ? (available ? `<small>${available} of ${need.crews} needed are free</small>` : '<small>Free a crew in a tribe’s plan</small>')
-        : '';
-      return `<div class="need-chip ${need.met ? 'met' : need.urgent ? 'short' : 'warn'}" data-need-card="${need.id}" tabindex="-1">` +
-        `<b>${need.label}</b><span>${need.text}</span>${action}${shortfall}</div>`;
-    }).join('');
+    $('roleNeeds').innerHTML = (() => {
+      const needCard = (need) => {
+        const available = need.crews > 0 ? musterIdleCrews(need.id) : 0;
+        const count = Math.min(need.crews, available);
+        const action = count
+          ? `<button type="button" data-muster-need="${need.id}" aria-label="Assign ${count} idle ${count === 1 ? 'crew' : 'crews'} to ${need.label}">Assign ${count} ${count === 1 ? 'crew' : 'crews'}</button>`
+          : '';
+        const shortfall = need.crews > available
+          ? (available ? `<small>${available} of ${need.crews} needed are free</small>` : '<small>Free a crew in a tribe’s plan</small>')
+          : '';
+        return `<div class="need-chip ${need.met ? 'met' : need.urgent ? 'short' : 'warn'}" data-need-card="${need.id}" tabindex="-1">` +
+          `<div class="need-head"><span class="need-flag" aria-hidden="true"></span><b>${need.label}</b><span class="need-state">${need.text}</span></div>` +
+          (need.note ? `<small class="need-note">${need.note}</small>` : '') +
+          `${action}${shortfall}</div>`;
+      };
+      // Shortfalls first as full cards; everything already met folds into a
+      // quiet row of compact chips underneath.
+      const active = needs.filter(n => !n.met).map(needCard).join('');
+      const calm = needs.filter(n => n.met);
+      return (active
+        ? `<div class="need-chips">${active}</div>`
+        : '<p class="needs-none">Every need is met — the camp is ready.</p>') +
+        (calm.length ? `<div class="need-chips calm">${calm.map(needCard).join('')}</div>` : '');
+    })();
   }
 
   const view = musterView || 'overview';
@@ -410,9 +430,20 @@ function assignMusterNeed(roleId){
   const count = need.crews - remaining;
   if (!count) return;
   renderRoleMuster();
-  $('roleAssignmentStatus').textContent = `Assigned ${count} ${count === 1 ? 'crew' : 'crews'} to ${need.label}.` +
-    (remaining ? ` ${remaining} more needed.` : '') +
-    (BUILD_MATERIALS.includes(roleId) ? ' Set each tribe’s contribution to add its yield to camp stores.' : '');
+  // Feedback recomputed from the post-assignment state: what was placed,
+  // whether the shortfall is now covered, and what to do next.
+  const after = musterNeeds().find(item => item.id === roleId);
+  const resolved = after && after.met;
+  const cls = resolved ? 'ok' : after && after.urgent ? 'bad' : 'warn';
+  const state = resolved
+    ? 'shortfall covered — the stores now reach the target at dusk'
+    : `still ${after.crews} ${after.crews === 1 ? 'crew' : 'crews'} short — ${after.note || after.text}`;
+  const unplaced = remaining ? ` Only ${count} of ${need.crews} could be placed — free more crews in a tribe’s plan.` : '';
+  const tip = BUILD_MATERIALS.includes(roleId) && !resolved
+    ? ' Tribal contributions add to the stores at dusk — set them on each tribe’s plan.'
+    : '';
+  $('roleAssignmentStatus').innerHTML =
+    `<span class="assign-result ${cls}"><b>${need.label}</b> · ${count} ${count === 1 ? 'crew' : 'crews'} assigned. ${state}.${unplaced}${tip}</span>`;
   $('roleNeeds').querySelector(`[data-need-card="${roleId}"]`)?.focus();
   playSfx('click', .15);
 }

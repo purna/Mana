@@ -424,8 +424,8 @@ function musterNeeds(){
     const crews = Math.max(0, short - uncommitted);
     needs.push({
       id:material, label:material === 'wood' ? 'Wood' : 'Stone',
-      text:`${stock} in store · ${projected} projected at dusk` +
-        (short ? ` · ${short} short of ${target} for building${uncommitted ? ' · review tribal contributions' : ''}` : ''),
+      text:`${stock} in store · ${projected} by dusk${short ? ` · ${short} short of ${target}` : ''}`,
+      note: short ? (uncommitted ? `${target} to build · review tribal contributions` : `${target} needed to build`) : '',
       crews, met:short === 0, urgent:stock === 0 && short > 0
     });
   }

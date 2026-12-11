@@ -35,8 +35,17 @@
 #hudClock{display:inline-block;min-width:3ch;text-align:right;white-space:nowrap}
 .hud-extra{display:flex;gap:10px;font-size:9.5px;margin-top:4px;color:#6b4a1f;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
 .hud-extra b{color:#4a2f12}
+/* The shared ornament, re-inked for the parchment card: the divider is
+   applied as a mask so the same SVG reads on light or dark backgrounds. */
+.hud-divider{
+  height:12px;margin:3px 2px 0;
+  background:#8a6530;
+  -webkit-mask:url('../assets/graphics/ui/return-divider.svg') center / contain no-repeat;
+  mask:url('../assets/graphics/ui/return-divider.svg') center / contain no-repeat;
+  pointer-events:none;
+}
 /* Moses' survival bars on the parchment card: ink on gold, amber/red warnings. */
-.hud-vitals{display:flex;flex-direction:column;gap:3px;margin-top:6px;padding-top:6px;border-top:1px solid #6b4a1f44}
+.hud-vitals{display:flex;flex-direction:column;gap:3px;margin-top:3px}
 .hud-vitals .vital{grid-template-columns:52px 1fr 30px;margin:0;font-size:11px}
 .hud-vitals .vital span{color:#6b4a1f;font-variant:normal;font-size:11px;letter-spacing:.02em}
 .hud-vitals .bar{height:7px;background:rgba(74,47,18,.24);border-color:#6b4a1f30}

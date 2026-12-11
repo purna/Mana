@@ -142,6 +142,7 @@ $('campAllTribes').addEventListener('click', e => {
   $('campBuildTribe').focus();
 });
 $('campRoles').addEventListener('click', () => openDailyRoles(true));
+$('campOverviewWork')?.addEventListener('click', () => openDailyRoles(true));
 $('campDefend').addEventListener('click', () => setStage('raid'));
 wireTablist($('musterOverviewTabs'), 'overviewTab', ['tribes','needs','stores'], (tab,focus) => selectMusterOverviewTab(tab,focus));
 wireTablist($('musterDetail'), 'musterTab', ['work','cases'], tab => selectMusterTribeTab(tab,true));

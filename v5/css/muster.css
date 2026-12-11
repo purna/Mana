@@ -11,21 +11,61 @@
 .muster-banner b{color:#f7e8bf}
 .muster-banner button{padding:4px 9px;font-size:10px}
 .muster-banner button[data-paste-idle]{border-color:#9dbb7488;color:#c9e0a4}
-.need-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px;margin:0 0 8px;text-align:left}
-.need-chip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:7px 9px;border-radius:8px;
+.need-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:6px;margin:0 0 8px;text-align:left}
+.need-chip{display:flex;flex-direction:column;gap:4px;padding:7px 10px;border-radius:8px;
   font-size:12px;border:1px solid #ffffff20;background:#0003;color:#e8dcc4}
-.need-chip b{grid-column:1/-1;font-family:Cinzel,serif;font-size:12px}
-.need-chip button{padding:5px 8px;border-color:#e8b84a88;background:#553c1c;color:#fff1ce;font-size:12px}
+.need-chip .need-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+/* Traffic-light status flags: tick (met / green), exclamation (attention /
+   amber), cross (urgent shortfall / red). Drawn by mask so one SVG set
+   recolours per state. */
+.need-flag{
+  width:14px;height:14px;flex:none;align-self:center;
+  background-color:#b9d18f;
+  -webkit-mask:var(--flag-tick) center / contain no-repeat;
+  mask:var(--flag-tick) center / contain no-repeat;
+}
+.need-chip.warn .need-flag,.need-chip.short .need-flag{
+  background-color:#e8b84a;
+  -webkit-mask:var(--flag-warn) center / contain no-repeat;
+  mask:var(--flag-warn) center / contain no-repeat;
+}
+.need-chip.short .need-flag{
+  background-color:#e0584a;
+  -webkit-mask:var(--flag-stop) center / contain no-repeat;
+  mask:var(--flag-stop) center / contain no-repeat;
+}
+:root{
+  --flag-tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M7 12.2l3.4 3.4L17 9' stroke='%23000' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --flag-warn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6L23 21H1z'/%3E%3Crect x='10.9' y='9' width='2.2' height='6.4' rx='1.1'/%3E%3Ccircle cx='12' cy='18.2' r='1.4'/%3E%3C/svg%3E");
+  --flag-stop:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6' stroke='%23000' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.need-chip b{font-family:Cinzel,serif;font-size:12px;flex:none}
+.need-chip .need-state{font-size:11px;color:#cbb894;text-align:right}
+.need-chip .need-note{color:#a8916a;font-size:10.5px;line-height:1.3}
+.need-chip button{align-self:flex-end;padding:5px 8px;border-color:#e8b84a88;background:#553c1c;color:#fff1ce;font-size:12px}
 .need-chip button:hover{background:#715023;color:#fff4dc}
-.need-chip span:last-child,.need-chip small{grid-column:1/-1}
-.need-chip small{color:#e8c48f;font-size:11px}
+.need-chip small{grid-column:1/-1;color:#e8c48f;font-size:11px}
 .need-chip:focus-visible,.need-chip button:focus-visible{outline:2px solid #f2cc6b;outline-offset:2px}
 .need-chip.met{border-color:#9dbb7455}
 .need-chip.met b{color:#b9d18f}
 .need-chip.warn,.need-chip.short{border-color:#e0a24a66}
 .need-chip.short b,.need-chip.warn b{color:#ffd08f}
-#roleAssignmentStatus{margin:0 0 8px;font-size:12px;color:#d7e7af;text-align:left}
+.need-chip.short{border-color:#e0584a77}
+.need-chip.short .need-state{color:#ffc5a3}
+/* Needs already met fold into one quiet row of compact chips. */
+.need-chips.calm{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+.need-chips.calm .need-chip{display:inline-flex;flex-direction:row;align-items:baseline;gap:7px;padding:3px 10px;font-size:11px}
+.need-chips.calm .need-chip .need-state{color:#b9d18f}
+.needs-none{margin:6px 0 10px;text-align:center;color:#b9d18f;font-size:12px}
+#roleAssignmentStatus{margin:0 0 8px}
 #roleAssignmentStatus:empty{margin:0}
+.assign-result{
+  display:inline-block;max-width:100%;padding:6px 12px;border-radius:8px;
+  font-size:12px;line-height:1.35;border:1px solid #9dbb7477;background:#9dbb7414;color:#d7e7af;
+}
+.assign-result b{font-family:Cinzel,serif;letter-spacing:.02em}
+.assign-result.warn{border-color:#e0a24a77;background:#e0a24a14;color:#ffd08f}
+.assign-result.bad{border-color:#e0584a77;background:#e0584a14;color:#ffb3a3}
 .roles-table{display:grid;gap:5px;text-align:left}
 /* Muster layout: a fixed left rail of tribes plus a detail panel. */
 .muster-layout{display:flex;gap:10px;align-items:stretch;text-align:left}
@@ -230,23 +270,30 @@
 .roles-body{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .roles-footer .return-divider{margin-top:6px;height:12px}
 .roles-footer .share-row{margin-top:4px}
-#rolesIntro,#roleHint{margin:4px 0;font-size:12px;line-height:1.3}
-#musterSupplies{margin:5px 0;padding:6px 9px}
-#musterSupplies p,#musterSupplies small{font-size:11px;line-height:1.3}
+#rolesIntro,#roleHint{margin:4px 0;font-size:12px;line-height:1.3;text-align:center;color:#a8916a}
+#musterSupplies{margin:5px 0;padding:8px 10px;text-align:center}
+/* Projected stores: two labelled chip rows and one short hint, instead of
+   a dense paragraph. */
+#musterSupplies .supplies-stores{margin:2px 0 6px}
+#musterSupplies .sup-store{font-size:11px;padding:4px 10px}
+#musterSupplies .sup-store b{font-size:14px;margin-left:3px}
+#musterSupplies .sup-store i{font-style:normal;color:#a8916a;font-size:10px;margin-left:3px}
+#musterSupplies .supplies-build{margin:0 0 6px}
+#musterSupplies .supplies-build span{cursor:help}
+#musterSupplies small{display:block;color:#a8916a;font-size:10.5px;line-height:1.3}
 #musterSupplies .role-summary{margin:4px 0}
 #musterOverviewTribes > .role-summary{margin:4px 0}
-.roles-body .need-chip{padding:4px 7px;gap:2px 5px}
+.roles-body .need-chip{padding:5px 9px;gap:3px}
 .roles-body .need-chip b{font-size:11px}
+.roles-body .need-chip .need-state{font-size:10.5px}
 .roles-body .need-chip button{padding:3px 6px}
 .roles-body .ov-col{gap:4px}
 .roles-body .ov-row{padding:2px 6px}
 .roles-body .ov-who .tribe-badge{width:20px;height:23px}
 .roles-body .ov-who:has(.ov-levy){row-gap:0}
 @media (min-width:820px){
-  .roles-body .need-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .roles-body .need-chip.met b{grid-column:auto}
-  .roles-body .need-chip.met span:last-child{grid-column:auto}
-  .roles-body .need-chip.met{grid-template-columns:auto minmax(0,1fr);align-items:baseline}
+  .roles-body .need-chips:not(.calm){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .roles-body .need-chips:not(.calm) .need-chip{min-height:74px}
 }
 
 .muster-tribe-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}

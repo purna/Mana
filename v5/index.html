@@ -62,6 +62,7 @@
     <div class="hud-year">YEAR <span id="hudYear">1</span> · M<span id="hudMonth">1</span>/12 · D<span id="hudDay">1</span>/7 · <span id="hudClock">60s</span></div>
     <div class="hud-mana">MANNA: <b id="hudManna">0</b>/<span id="hudQuota">12</span></div>
     <div class="hud-details" id="hudDetails">
+      <div class="hud-divider" aria-hidden="true"></div>
       <div class="hud-vitals" aria-label="Survival">
       <div class="vital" id="vitalHealth" data-vital="health"><span>Health</span><div class="bar"><i id="bHealth"></i></div><b class="vital-val" id="vHealthVal">100</b></div>
       <div class="vital" id="vitalHunger" data-vital="hunger"><span>Hunger</span><div class="bar"><i id="bHunger"></i></div><b class="vital-val" id="vHungerVal">100</b></div>
@@ -477,6 +478,9 @@
     <div class="camp-scroll panel-body">
     <section id="campOverview" role="tabpanel" aria-labelledby="campOverviewTab" tabindex="0">
     <div id="campSummary" class="camp-summary"></div>
+    <div class="camp-overview-actions" aria-label="Assign the day's work">
+      <button type="button" id="campOverviewWork"><b>Assign work</b><span>Set each tribe's crews to manna, water, wood, stone, camp and watch</span></button>
+    </div>
     <div class="camp-layout">
       <aside class="muster-rail" id="campTribeRail" aria-label="The twelve tribes"></aside>
       <section class="camp-main">
