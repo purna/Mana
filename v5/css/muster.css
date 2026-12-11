@@ -252,10 +252,20 @@
 .muster-materials h3{margin:0 0 4px;font:700 13px Cinzel,serif;color:#f2cc6b}
 .muster-materials p{margin:4px 0;font-size:13px}
 .muster-materials label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:5px 0;font-size:13px}
-.muster-materials select,.camp-build-tribe select{padding:4px 7px;background:#2b1d12;color:#f6e9d0;border:1px solid #e8b84a66;border-radius:5px}
+.muster-materials select,.camp-build-tribe select{
+  appearance:none;-webkit-appearance:none;
+  padding:6px 30px 6px 12px;background:#2b1d12;color:#f6e9d0;
+  border:1px solid #8d6b39;border-radius:8px;
+  font-family:Cinzel,Georgia,serif;font-size:14px;letter-spacing:.02em;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23e8b84a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;background-size:13px;
+}
+.muster-materials select:hover,.camp-build-tribe select:hover{border-color:#e8b84a}
+.muster-materials select:focus-visible,.camp-build-tribe select:focus-visible{outline:2px solid #f2cc6b;outline-offset:1px}
+.muster-materials select option,.camp-build-tribe select option{background:#2b1d12;color:#f6e9d0}
 .muster-materials label span{color:#cbb894}
 .muster-materials .levy-warning{color:#ffc095}
-.camp-build-tribe{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.camp-build-tribe{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:13.5px;color:#e8dcc4}
 
 .ov-who:has(.ov-levy){flex-wrap:wrap}
 .ov-levy{flex-basis:100%;font-size:9px;color:#e0c48a}
