@@ -11,7 +11,10 @@
 .muster-banner b{color:#f7e8bf}
 .muster-banner button{padding:4px 9px;font-size:10px}
 .muster-banner button[data-paste-idle]{border-color:#9dbb7488;color:#c9e0a4}
-.need-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:6px;margin:0 0 8px;text-align:left}
+.need-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:6px;margin:0 0 8px;text-align:left;
+  max-width:920px;margin-inline:auto}
+/* Needs already met fold into one quiet row of compact chips. */
+.need-chips.calm{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-bottom:4px}
 .need-chip{display:flex;flex-direction:column;gap:4px;padding:7px 10px;border-radius:8px;
   font-size:12px;border:1px solid #ffffff20;background:#0003;color:#e8dcc4}
 .need-chip .need-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -52,8 +55,6 @@
 .need-chip.short b,.need-chip.warn b{color:#ffd08f}
 .need-chip.short{border-color:#e0584a77}
 .need-chip.short .need-state{color:#ffc5a3}
-/* Needs already met fold into one quiet row of compact chips. */
-.need-chips.calm{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
 .need-chips.calm .need-chip{display:inline-flex;flex-direction:row;align-items:baseline;gap:7px;padding:3px 10px;font-size:11px}
 .need-chips.calm .need-chip .need-state{color:#b9d18f}
 .needs-none{margin:6px 0 10px;text-align:center;color:#b9d18f;font-size:12px}
@@ -305,6 +306,9 @@
   .roles-body .need-chips:not(.calm){grid-template-columns:repeat(4,minmax(0,1fr))}
   .roles-body .need-chips:not(.calm) .need-chip{min-height:74px}
 }
+/* The muster sheet is very wide; keep the needs column book-like instead of
+   letting four cards stretch across the whole sheet. */
+.roles-body[data-muster-view="overview"] .need-chips:not(.calm){max-width:860px}
 
 .muster-tribe-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
 .muster-tribe-tabs button[aria-selected="true"]{border-color:#e8b84a;background:linear-gradient(#513a1f,#322315);color:#ffe097}

@@ -162,6 +162,7 @@ function renderRoleMuster(){
   $('musterOverviewStores').hidden = !overview || musterOverviewTab !== 'stores';
   const needsCount = needs.filter(need => !need.met).length;
   $('musterOverviewTab-needs').textContent = needsCount ? `Camp needs (${needsCount})` : 'Camp needs';
+  document.querySelector('.roles-body')?.setAttribute('data-muster-view', overview ? 'overview' : 'tribe');
   for (const id of ['tribes','needs','stores']){
     const button = $('musterOverviewTab-' + id);
     button.setAttribute('aria-selected',String(id === musterOverviewTab));
