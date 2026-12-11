@@ -286,6 +286,8 @@ function renderRoleMuster(){
       `</div>`;
     });
     const half = Math.ceil(rows.length/2);
+    // Preserve an active column spotlight (role header click) across re-renders.
+    const spotRole = $('musterDetail')?.querySelector('.ov-list')?.dataset.role || '';
     $('musterDetail').innerHTML =
       `<div class="ov-list"${spotRole ? ` data-role="${spotRole}"` : ''}>` +
         `<div class="ov-col">${head}${rows.slice(0, half).join('')}</div>` +
