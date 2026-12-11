@@ -13,6 +13,15 @@ function updateHud(force){
   $('hudMonth').textContent = monthOfYear();
   $('hudDay').textContent = dayOfMonth();
   $('hudClock').textContent = remaining + 's';
+  // The day-clock answers "how long to gather?" — on the sixth day double
+  // manna falls, so the clock matters twice as much; it flares when dusk
+  // is close.
+  const clockWrap = $('hudClockWrap');
+  if (clockWrap){
+    clockWrap.title = state.day % 7 === 6 ? 'Time to dusk — double manna falls tonight' : 'Time to dusk — the day of gathering is ending';
+    if (remaining <= 15) clockWrap.setAttribute('data-urgent','');
+    else clockWrap.removeAttribute('data-urgent');
+  }
   $('hudSilver').textContent = state.silver;
   const cw = $('hudCampWater');
   cw.textContent = Math.round(state.campWater);

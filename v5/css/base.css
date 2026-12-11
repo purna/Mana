@@ -29,8 +29,13 @@
 #hudPanel.is-min .hud-details{display:none}
 #hudPanel.is-min .hud-collapse svg{transform:rotate(180deg)}
 #hudPanel.is-min{box-shadow:0 4px 12px #0007, inset 0 0 0 1px #fff4d2aa}
-.hud-mana{font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.hud-mana{font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .hud-mana b{color:#7a2f1f}
+/* Time left in the working day, pinned to the right of the MANNA line: the
+   countdown you race to gather by. */
+.hud-dayclock{font-family:Cinzel,Georgia,serif;font-size:12px;font-weight:700;color:#8a4a12;letter-spacing:.02em;white-space:nowrap}
+.hud-dayclock#hudClockWrap[data-urgent] ,#hudClockWrap[data-urgent]{color:#a02612;animation:hudPulse 1s ease-in-out infinite}
+@keyframes hudPulse{50%{opacity:.55}}
 .hud-year{font-size:15px;font-weight:700;margin-top:2px;color:#7a2f1f;font-variant-numeric:tabular-nums}
 #hudClock{display:inline-block;min-width:3ch;text-align:right;white-space:nowrap}
 .hud-extra{display:flex;gap:10px;font-size:9.5px;margin-top:4px;color:#6b4a1f;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
