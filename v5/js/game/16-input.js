@@ -192,6 +192,12 @@ document.addEventListener('keydown', e => {
       tribe.click();
       return;
     }
+    const chip = e.target.closest?.('#rolesOverlay [data-role-head]');
+    if (chip && (key === 'Enter' || key === ' ')){
+      e.preventDefault();
+      chip.click();
+      return;
+    }
   }
   if (state.mode === 'camp' && key !== 'Escape' && e.target.closest?.('#campOverlay')) return;
   if (state.mode === 'map' && key !== 'Escape' && e.target.closest?.('#mapOverlay button, #mapOverlay select, #mapLegend')) return;

@@ -150,7 +150,7 @@ $('rolesOverlay').addEventListener('click', e => {
     return;
   }
   // Left-hand rail and overview rows navigate between the tribes.
-  const roleHead = e.target.closest('.mini-head[data-role-head]');
+  const roleHead = e.target.closest('[data-role-head]');
   if (roleHead){
     // Spotlight the role's column across both halves of the overview table.
     const list = $('musterDetail')?.querySelector('.ov-list');
@@ -158,6 +158,12 @@ $('rolesOverlay').addEventListener('click', e => {
     if (list){
       if (list.dataset.role === role) delete list.dataset.role;
       else list.dataset.role = role;
+    }
+    // Summary chips mirror the spotlight in their own styling.
+    for (const chip of document.querySelectorAll('#roleSummary .sum-chip')){
+      const on = chip === roleHead && list?.dataset.role === role;
+      chip.classList.toggle('spot', on);
+      chip.setAttribute('aria-pressed', String(on));
     }
     e.stopPropagation();
     return;

@@ -156,6 +156,9 @@ function renderRoleMuster(){
   // The whole camp's reading — tonight's yields and every need — belongs to
   // the All tribes overview only; a single tribe's page stays clean.
   const overview = (musterView || 'overview') === 'overview';
+  // Active column spotlight (summary chip or header icon click), preserved
+  // across re-renders.
+  const spotRole = $('musterDetail')?.querySelector('.ov-list')?.dataset.role || '';
   $('musterOverviewTabs').hidden = !overview;
   $('musterOverviewTribes').hidden = overview && musterOverviewTab !== 'tribes';
   $('musterOverviewNeeds').hidden = !overview || musterOverviewTab !== 'needs';
@@ -189,14 +192,23 @@ function renderRoleMuster(){
       '<small>Stores at dusk, and how many of each structure they could build. Select a tribe to change its contribution.</small>';
   }
   if (overview){
+    // The summary chips double as column keys: each carries its role's icon
+    // and clicking one spotlights that column in the tribe table below
+    // (the same toggle as the table's own header icons).
+    const sumChip = (roleId, label, value, hint) => {
+      const role = LABOR_ROLES.find(r => r.id === roleId);
+      return `<span class="sum-chip${spotRole === roleId ? ' spot' : ''}" data-role-head="${roleId}" role="button" tabindex="0" ` +
+        `title="${role.label} — click to highlight the ${role.label} column" aria-pressed="${spotRole === roleId}" aria-label="${label}: ${value}. ${hint}">` +
+        `<i class="sum-icon" aria-hidden="true">${role.icon}</i>${label} <b>${value}</b></span>`;
+    };
     $('roleSummary').innerHTML =
       `<span>Crews <b>${assigned}/${totalCap}</b></span>` +
-      `<span>Manna <b>${sabbath ? '—' : `+${yields.manna}`}</b></span>` +
-      `<span>Water <b>+${yields.water}</b></span>` +
-      `<span>Wood gathered <b>+${yields.wood}</b></span>` +
-      `<span>Stone gathered <b>+${yields.stone}</b></span>` +
-      `<span>Faith <b>+${yields.faith.toFixed(1)}</b></span>` +
-      `<span>Watch <b>${yields.watch}</b></span>`;
+      sumChip('manna', 'Manna', sabbath ? '—' : `+${yields.manna}`, 'Gather flakes at dawn') +
+      sumChip('water', 'Water', `+${yields.water}`, 'Draw from springs') +
+      sumChip('wood', 'Wood gathered', `+${yields.wood}`, 'Cut acacia at midday') +
+      sumChip('stone', 'Stone gathered', `+${yields.stone}`, 'Gather stone for building') +
+      sumChip('camp', 'Faith', `+${yields.faith.toFixed(1)}`, 'Keep order and rest') +
+      sumChip('watch', 'Watch', `${yields.watch}`, 'Guard the perimeter');
     $('roleNeeds').innerHTML = (() => {
       const needCard = (need) => {
         const available = need.crews > 0 ? musterIdleCrews(need.id) : 0;
@@ -263,7 +275,7 @@ function renderRoleMuster(){
       `<div class="ov-who"><span class="head-tribe">Tribe</span></div>` +
       `<div class="ov-crews"><span class="head-tribe">Crews</span></div>` +
       `<div class="ov-roles">${LABOR_ROLES.map(role =>
-        `<span class="mini-head" data-role-head="${role.id}" title="${role.label} — ${role.hint}">${role.icon}</span>`).join('')}</div>` +
+        `<span class="mini-head" data-role-head="${role.id}" title="${role.label} — ${role.hint}">${role.icon}<small>${role.short}</small></span>`).join('')}</div>` +
       `<div class="ov-act"><span class="head-tribe">Plan</span></div>` +
     `</div>`;
     const rows = TRIBES.map(t => {
@@ -286,8 +298,6 @@ function renderRoleMuster(){
       `</div>`;
     });
     const half = Math.ceil(rows.length/2);
-    // Preserve an active column spotlight (role header click) across re-renders.
-    const spotRole = $('musterDetail')?.querySelector('.ov-list')?.dataset.role || '';
     $('musterDetail').innerHTML =
       `<div class="ov-list"${spotRole ? ` data-role="${spotRole}"` : ''}>` +
         `<div class="ov-col">${head}${rows.slice(0, half).join('')}</div>` +

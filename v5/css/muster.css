@@ -4,6 +4,15 @@
 .role-summary[hidden],.need-chips[hidden]{display:none}
 .role-summary span{border:1px solid rgba(232,184,74,.25);border-radius:999px;padding:3px 8px;font-size:10px;color:#cbb894;background:rgba(255,255,255,.03)}
 .role-summary b{color:#f2cc6b}
+/* Summary chips that key the tribe table's columns: clickable, with the
+   role's icon, and lit while their column is spotlighted below. */
+.role-summary .sum-chip{display:inline-flex;align-items:center;gap:5px;cursor:pointer;transition:border-color .12s,background .12s}
+.role-summary .sum-chip:hover{border-color:#e8b84a;background:rgba(232,184,74,.1);color:#f2cc6b}
+.role-summary .sum-chip:focus-visible{outline:2px solid #ffe097;outline-offset:1px}
+.role-summary .sum-chip.spot{border-color:#e8b84a;background:rgba(232,184,74,.22);color:#f2cc6b;box-shadow:0 0 0 1px #e8b84a66}
+.role-summary .sum-chip.spot b{color:#ffe8ad}
+.sum-icon{display:inline-flex;width:14px;height:14px;flex:none}
+.sum-icon svg{width:14px;height:14px;display:block}
 .muster-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;padding:7px 10px;
   border:1px solid rgba(232,184,74,.35);border-radius:9px;background:linear-gradient(180deg,rgba(242,204,107,.12),rgba(0,0,0,.18));
   font-size:11px;color:#f2dfb4;text-align:center}
@@ -249,6 +258,10 @@
 .role-header .head-tribe{font-size:9.5px;color:#a8916a;letter-spacing:.06em;text-transform:uppercase}
 .mini-head{display:flex;align-items:center;gap:4px;justify-content:center;min-width:30px;color:#cbb894}
 .mini-head svg{width:14px;height:14px;display:block}
+/* Header icons carry their role's name under the glyph, so columns read
+   at a glance instead of waiting for a tooltip. */
+.ov-row.ov-head .mini-head{flex-direction:column;gap:1px;padding:2px 4px}
+.ov-row.ov-head .mini-head small{font-size:7.5px;letter-spacing:.04em;color:#a8916a;text-transform:uppercase}
 .role-actions{flex:none;width:64px;display:flex;justify-content:flex-end;align-items:center}
 .copy-btn{width:30px;height:26px;padding:0;font-size:13px;border-radius:7px}
 .copy-btn:hover{border-color:#f2cc6b99;color:#f7e8bf}
