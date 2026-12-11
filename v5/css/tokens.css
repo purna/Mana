@@ -119,6 +119,11 @@ button kbd{font-family:inherit;font-size:10px;color:var(--gold);border:1px solid
 .sheet h1{font-size:clamp(28px,6vw,44px);text-shadow:0 0 30px #e8b84a33}
 .sheet h2{font-size:22px}
 .kicker{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:8px}
+/* The pillar-of-fire emblem: the favicon itself, so the same art marks the
+   start sheet and the in-game survival card. The tile's dark ground and gold
+   ring read on both the dark menu and the parchment HUD. */
+.menu-emblem{display:block;margin:0 auto 10px;border-radius:15px;box-shadow:0 4px 18px #0008, 0 0 26px #e8b84a26}
+.hud-emblem{vertical-align:-4px;margin-right:6px;border-radius:5px;box-shadow:0 1px 4px #0006}
 .tagline{font-family:Cinzel,serif;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 16px}
 .sheet p{font-size:14px;line-height:1.5;margin:9px 0;color:#e8dcc4;text-align:left}
 .sheet p.center{text-align:center}

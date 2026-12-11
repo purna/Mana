@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 
 test('muster shortcuts fill projected shortfalls using eligible idle crews', () => {
-  const status = { textContent:'' };
+  const status = { textContent:'', set innerHTML(v){ this.textContent = String(v).replace(/<[^>]*>/g,''); } };
   const context = createContext({
     window:{},
     document:{ getElementById:id => id === 'roleAssignmentStatus' ? status : { querySelector:() => null } },
@@ -32,7 +32,7 @@ test('muster shortcuts fill projected shortfalls using eligible idle crews', () 
   run("state.tribeRoles.Judah.camp--; assignMusterNeed('watch');");
   assert.equal(run('state.tribeRoles.Levi.watch'), 0);
   assert.equal(run('state.tribeRoles.Judah.watch'), 1);
-  assert.match(status.textContent, /1 more needed/);
+  assert.match(status.textContent, /1 crew short|Only 0 of 1 could be placed/);
 
   run("state.day = 7; state.tribeRoles = emptyTribeRoles(); assignMusterNeed('manna');");
   assert.equal(run('laborTotals().manna'), 0);

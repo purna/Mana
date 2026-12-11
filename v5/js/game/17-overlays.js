@@ -24,18 +24,6 @@ $('shareLoad').addEventListener('click', () => {
   if (loadShareCode(code)) closeShare();
 });
 $('shareClose').addEventListener('click', closeShare);
-$('layoutEditBtn').addEventListener('click', () => {
-  if (state.layoutEdit) { closeLayoutEditor(); return; }
-  openLayoutEditor();
-});
-$('layoutUndoBtn').addEventListener('click', undoLayoutMove);
-$('layoutRedoBtn').addEventListener('click', redoLayoutMove);
-$('blueprintSlots').addEventListener('click', e => {
-  const save = e.target.closest('[data-blueprint-save]');
-  const restore = e.target.closest('[data-blueprint-restore]');
-  if (save) saveBlueprint(Number(save.dataset.blueprintSave));
-  if (restore) restoreBlueprint(Number(restore.dataset.blueprintRestore));
-});
 $('stationContinue').addEventListener('click', closeStation);
 $('btnPause').addEventListener('click', openPause);
 $('btnMute').addEventListener('click', () => setMuted(!state.muted));

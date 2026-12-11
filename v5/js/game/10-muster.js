@@ -435,7 +435,7 @@ function assignMusterNeed(roleId){
   const after = musterNeeds().find(item => item.id === roleId);
   const resolved = after && after.met;
   const cls = resolved ? 'ok' : after && after.urgent ? 'bad' : 'warn';
-  const state = resolved
+  const verdict = resolved
     ? 'shortfall covered — the stores now reach the target at dusk'
     : `still ${after.crews} ${after.crews === 1 ? 'crew' : 'crews'} short — ${after.note || after.text}`;
   const unplaced = remaining ? ` Only ${count} of ${need.crews} could be placed — free more crews in a tribe’s plan.` : '';
@@ -443,7 +443,7 @@ function assignMusterNeed(roleId){
     ? ' Tribal contributions add to the stores at dusk — set them on each tribe’s plan.'
     : '';
   $('roleAssignmentStatus').innerHTML =
-    `<span class="assign-result ${cls}"><b>${need.label}</b> · ${count} ${count === 1 ? 'crew' : 'crews'} assigned. ${state}.${unplaced}${tip}</span>`;
+    `<span class="assign-result ${cls}"><b>${need.label}</b> · ${count} ${count === 1 ? 'crew' : 'crews'} assigned. ${verdict}.${unplaced}${tip}</span>`;
   $('roleNeeds').querySelector(`[data-need-card="${roleId}"]`)?.focus();
   playSfx('click', .15);
 }
@@ -562,7 +562,7 @@ function updateCampUI(){
       `</div>`;
     }).join('');
   $('campMaterials').innerHTML = `<span>Wood <b>${state.wood}</b></span><span>Stone <b>${state.stone}</b></span><span>Wool <b>${state.wool || 0}</b></span>`;
-  $('campBuildNote').textContent = 'Choose a structure, then select clear ground near camp. Assign crews and set their contributions for wood and stone. The flocks supply wool at dusk on workdays.';
+  $('campBuildNote').textContent = 'Pick a structure, then click clear ground near the camp. Tribes cut wood and gather stone by plan; the flocks give wool at dusk on workdays.';
   $('campRoles').disabled = !!state.trial;
   const tribePicker = $('campBuildTribe');
   if (!tribePicker.options.length) tribePicker.replaceChildren(new Option('Nearest quarter',''), ...TRIBES.map(t => new Option(t.name,t.name)));
@@ -570,24 +570,14 @@ function updateCampUI(){
     const kind = button.dataset.build;
     const cost = costOf(kind);
     const missing = missingMaterials(cost,state);
-    $(button.getAttribute('aria-describedby')).textContent = costLabel(kind) +
-      (missing.length ? ` · need ${missing.join(' and ')}` : '');
+    $(button.getAttribute('aria-describedby')).innerHTML = CONSTRUCTION_MATERIALS
+      .filter(material => cost[material])
+      .map(material => `<i class="${(state[material] || 0) >= cost[material] ? '' : 'lack'}">${cost[material]} ${material}</i>`)
+      .join('') +
+      (missing.length ? `<i class="lack">need ${missing.join(' and ')}</i>` : '');
     button.disabled = !canAfford(kind);
     button.classList.toggle('selected', state.buildMode === kind);
   });
-  const layoutBtn = $('layoutEditBtn');
-  if (layoutBtn) layoutBtn.textContent = state.layoutEdit ? 'Finish moving' : 'Move structures';
-  const undoBtn = $('layoutUndoBtn');
-  if (undoBtn) undoBtn.disabled = !state.layoutUndo.length;
-  const redoBtn = $('layoutRedoBtn');
-  if (redoBtn) redoBtn.disabled = !state.layoutRedo.length;
-  const slots = $('blueprintSlots');
-  if (slots) slots.innerHTML = state.blueprints.map((slot, i) => {
-    const count = Array.isArray(slot) ? slot.length : 0;
-    return `<div class="blueprint"><small>Blueprint ${i+1} · ${count ? count + (count === 1 ? ' structure' : ' structures') : 'empty'}</small>` +
-      `<button data-blueprint-save="${i}" ${structures.length ? '' : 'disabled'}>${count ? 'Replace saved layout' : 'Save layout'}</button>` +
-      `<button data-blueprint-restore="${i}" ${count ? '' : 'disabled'}>Restore layout</button></div>`;
-  }).join('');
 }
 
 function showBuildBanner(){
