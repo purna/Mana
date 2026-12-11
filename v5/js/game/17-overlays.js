@@ -289,6 +289,16 @@ $('defendTools').addEventListener('click', e => {
   if (button && !button.disabled) selectDefenseTool(button.dataset.defenseTool);
 });
 $('raidRetreat').addEventListener('click', closeRaidDefense);
+// The floating raider marker is the always-visible "the camp is being
+// raided" button: clicking it (or pressing Enter on it) opens the defense
+// council. Opening it pauses the world, so the player can decide calmly.
+const openRaidPanel = () => {
+  if (!raiders.length || (state.mode !== 'playing' && state.mode !== 'raid')) return;
+  if (state.mode !== 'raid') openRaidDefense(raiders[0]);
+  else { $('raidOverlay').classList.add('open'); }
+};
+$('raidIndicator').addEventListener('click', openRaidPanel);
+$('raidIndicator').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openRaidPanel(); } });
 $('battleActions').addEventListener('click', e => {
   const btn = e.target.closest('button[data-battle-action]');
   if (btn && !btn.disabled) resolveBattle(btn.dataset.battleAction);

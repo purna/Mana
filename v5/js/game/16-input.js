@@ -333,6 +333,14 @@ function endPointer(e){
     if (state.buildMode) placeStructure(w.x, w.y);
     return;
   }
+  // A raider is an interactive marker: clicking one opens the defense
+  // council (which pauses the camp) instead of walking into the dark.
+  const raiderHit = raiders.find(r => Math.hypot(r.x - w.x, r.y - w.y) < 1.6);
+  if (raiderHit){
+    openRaidDefense(raiderHit);
+    playSfx('click', 0.15);
+    return;
+  }
   if (!blocked(x,y)){
     state.player.tx = x; state.player.ty = y;
     state.keys = {};
