@@ -147,7 +147,7 @@ function leaveTrial(silent){
   const t = state.trial;
   if (!t) return;
   restoreTrialSnapshot(t.snapshot);
-  if (!silent) say('Trial left. The journey is unchanged.');
+  if (!silent) say(t('Trial left. The journey is unchanged.'));
   $('trialResultOverlay').classList.remove('open');
 }
 
@@ -578,9 +578,9 @@ function recordUnheardPetitions(count){
   if (state.courtNeglect >= 2 && affected.length){
     const tribe = affected.reduce((a,b) => state.tribeStats[a.name].unrest >= state.tribeStats[b.name].unrest ? a : b);
     state.courtNeglect = 0;
-    say('Unheard petitions have driven a tribe to rebellion.');
+    say(t('Unheard petitions have driven a tribe to rebellion.'));
     tribeRebellion(tribe,state.tribeStats[tribe.name]);
-  } else say('Unheard petitions raise unrest. Leave petitions unheard on another day and a tribe may rebel.');
+  } else say(t('Unheard petitions raise unrest. Leave petitions unheard on another day and a tribe may rebel.'));
 }
 
 function applyGateResult(r){
@@ -789,7 +789,7 @@ function endDay(){
   }
   if (state.faith < 25){
     state.calf = clamp(state.calf + 12 + traitCounts().murmurer*2, 0, 100);
-    say('Gold and silver are being gathered in secret. The Golden Calf is taking shape.');
+    say(t('Gold and silver are being gathered in secret. The Golden Calf is taking shape.'));
   } else {
     state.calf = Math.max(0, state.calf - 6);
   }
@@ -805,7 +805,7 @@ function endDay(){
   // Manna does not keep overnight, except the Sabbath preparation.
   const preserveForSabbath = state.day % 7 === 6;
   if (state.manna > 0){
-    if (preserveForSabbath) say('Manna is preserved for the Sabbath.');
+    if (preserveForSabbath) say(t('Manna is preserved for the Sabbath.'));
     else { say(`${state.manna} manna spoiled overnight.`); state.manna = 0; }
   }
 

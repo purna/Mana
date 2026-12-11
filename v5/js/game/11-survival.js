@@ -1,22 +1,22 @@
 function eat(){
   if (state.mode !== 'playing') return;
-  if (state.manna < 2){ say('Not enough manna in the basket. Gather more first.'); return; }
+  if (state.manna < 2){ say(t('Not enough manna in the basket. Gather more first.')); return; }
   state.manna -= 2;
   state.hunger = clamp(state.hunger + 38, 0, 100);
   state.health = clamp(state.health + 6, 0, 100);
   state.faith = clamp(state.faith + 1, 0, 100);
-  say('You eat manna. Hunger eases, and the people take heart.');
+  say(t('You eat manna. Hunger eases, and the people take heart.'));
   playSfx('pickup', 0.3);
   updateHud(true);
 }
 
 function drink(){
   if (state.mode !== 'playing') return;
-  if (state.waterskin <= 0){ say('The waterskin is empty. Draw water at a spring with E.'); return; }
+  if (state.waterskin <= 0){ say(t('The waterskin is empty. Draw water at a spring with E.')); return; }
   state.waterskin--;
   state.hydration = clamp(state.hydration + 40, 0, 100);
   state.health = clamp(state.health + 2, 0, 100);
-  say('You drink from the waterskin. The dust loosens its grip.');
+  say(t('You drink from the waterskin. The dust loosens its grip.'));
   playSfx('water', 0.3);
   updateHud(true);
 }
@@ -35,9 +35,9 @@ function interact(){
     state.stamina = clamp(state.stamina + 22, 0, 100);
     if (state.sick > 0 && Math.random() < 0.5){
       healSickCitizens(1);
-      say('You warm yourself at the fire. One of the sick recovers a little.');
+      say(t('You warm yourself at the fire. One of the sick recovers a little.'));
     } else {
-      say('You warm yourself at the fire. Strength returns.');
+      say(t('You warm yourself at the fire. Strength returns.'));
     }
     burst(state.player.x, state.player.y, '#ffb257', 9);
     playSfx('day', 0.18);
@@ -50,13 +50,13 @@ function interact(){
     if (state.monthTracking) state.monthTracking.waterDrawn += 25;
     if (state.dayTracking) state.dayTracking.water += 25;
     state.hydration = clamp(state.hydration + 12, 0, 100);
-    say('You fill the waterskin and carry water back for the camp.');
+    say(t('You fill the waterskin and carry water back for the camp.'));
     burst(state.player.x, state.player.y, '#7fc4e8', 10);
     playSfx('water', 0.4);
     updateHud(true);
     return;
   }
-  say('Nothing to draw from here. Look for the blue springs.');
+  say(t('Nothing to draw from here. Look for the blue springs.'));
 }
 
 function waitHour(){
@@ -64,7 +64,7 @@ function waitHour(){
   addGameTime(1);
   state.hunger = clamp(state.hunger - 2.5, 0, 100);
   state.hydration = clamp(state.hydration - 3, 0, 100);
-  say('You wait an hour.');
+  say(t('You wait an hour.'));
   updateHud(true);
 }
 
@@ -155,13 +155,13 @@ function onStationLeft(s){
   if (!s) return;
   if (s.id === 'rephidim'){
     spawnFoeCamp('amalek', s);
-    say('Word of the battle at Rephidim spreads: the Amalekites may strike the camp at any nightfall.');
+    say(t('Word of the battle at Rephidim spreads: the Amalekites may strike the camp at any nightfall.'));
   } else if (s.id === 'kadesh'){
     spawnFoeCamp('sihon', s);
-    say('Sihon king of the Amorites has refused Israel passage. His host waits at Jahaz.');
+    say(t('Sihon king of the Amorites has refused Israel passage. His host waits at Jahaz.'));
   } else if (s.id === 'moab'){
     spawnFoeCamp('midian', s);
-    say('The Midianites seduced Israel at Peor. The Lord commands: afflict the Midianites.');
+    say(t('The Midianites seduced Israel at Peor. The Lord commands: afflict the Midianites.'));
   }
   updateHud(true);
 }
@@ -241,14 +241,14 @@ function handleEventAction(action){
     state.hydration = 100;
     state.faith = clamp(state.faith + 6, 0, 100);
     state.health = clamp(state.health + 8, 0, 100);
-    say('Moses strikes the rock, and water pours out for the people.');
+    say(t('Moses strikes the rock, and water pours out for the people.'));
     burst(state.player.x, state.player.y, '#7fc4e8', 14);
   } else if (action === 'receiveLaw'){
     state.events.law = true;
     state.faith = clamp(state.faith + 8, 0, 100);
     state.health = clamp(state.health + 5, 0, 100);
     state.score += 50;
-    say('Moses receives the Ten Commandments on Sinai.');
+    say(t('Moses receives the Ten Commandments on Sinai.'));
     closeEvent();
     saveGame();
     openEvent('goldenCalf');
@@ -259,7 +259,7 @@ function handleEventAction(action){
     state.faith = clamp(state.faith + 8, 0, 100);
     state.health = clamp(state.health - 8, 0, 100);
     state.score += 40;
-    say('Moses confronts the Golden Calf and calls the people back.');
+    say(t('Moses confronts the Golden Calf and calls the people back.'));
   } else if (action === 'intercedeCalf'){
     if (state.silver < 12) return;
     state.events.calf = true;
@@ -268,12 +268,12 @@ function handleEventAction(action){
     state.faith = clamp(state.faith + 10, 0, 100);
     state.health = clamp(state.health + 4, 0, 100);
     state.score += 35;
-    say('Moses intercedes, and the Lord spares the camp.');
+    say(t('Moses intercedes, and the Lord spares the camp.'));
   } else if (action === 'allowCalf'){
     state.events.calf = true;
     state.calf = clamp(state.calf + 30, 0, 100);
     state.faith = clamp(state.faith - 15, 0, 100);
-    say('The calf remains, and disobedience spreads through the camp.');
+    say(t('The calf remains, and disobedience spreads through the camp.'));
     if (state.calf >= 100){
       closeEvent();
       endGame(false, 'The Golden Calf is completed, and divine favour is withdrawn from the camp.');

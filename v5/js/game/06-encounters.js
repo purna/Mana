@@ -126,7 +126,7 @@ function resolveBattle(action){
   if (!camp) return;
   const foe = FOES[camp.id];
   if (!foe) return;
-  if (action === 'withdraw'){ closeBattle(); say('The army withdraws. The foe waits in their camp.'); return; }
+  if (action === 'withdraw'){ closeBattle(); say(t('The army withdraws. The foe waits in their camp.')); return; }
   if (action === 'inquire'){
     battleInquiryComplete = true;
     renderBattle();
@@ -355,7 +355,7 @@ function applyRaidDefenseDamage(results){
 
 /* Resolve what the raiders actually stole from the campaign stores. */
 function applyRaidResult(res, field){
-  if (!res){ say('The raid was cut short by other matters.'); recordRaid({ label:'raid', success:false, stolen:0, flocks:0 }); state.pendingSiegeRaid = true; return; }
+  if (!res){ say(t('The raid was cut short by other matters.')); recordRaid({ label:'raid', success:false, stolen:0, flocks:0 }); state.pendingSiegeRaid = true; return; }
   applyRaidDefenseDamage(res.defenses);
   const won = !!res.win;
   const mannaStolen = Math.min(state.manna, Math.round(state.manna * Math.min(1, Math.max(0, (100-res.savedPct)/100))));
@@ -506,7 +506,7 @@ function openRaiderCampRaid(){
     body:`Their camp holds ${camp.manna} manna, ${camp.silver||0} silver and ${camp.flocks.toLocaleString()} flocks carried off from the camp of Israel. Choose the tribes that march, storm their encampment, scatter their watch, and burn their hall tent before the sun sets on the field.`,
     goLabel:'Muster the tribes'
   }, go => {
-    if (!go){ say('You hold the war council short. The raider camp waits.'); return; }
+    if (!go){ say(t('You hold the war council short. The raider camp waits.')); return; }
     openMusterModal({
       kind:'attack',
       title:'Muster the recovery raid',
@@ -519,7 +519,7 @@ function openRaiderCampRaid(){
           reserve: siegeReserveForMen(muster.total, 1), menPerSquad, site: camp,
           seed: (state.raidSeed*7 + 13) >>> 0, muster
         }, res => {
-          if (!res){ say('The raid broke off.'); return; }
+          if (!res){ say(t('The raid broke off.')); return; }
           const fallen = res.playerSquadsLost * (res.menPerSquad||14);
           // Partial recovery: every store wrecked in the raid returns its share
           // of the plunder; the rest is lost with the raiders' flight.
@@ -584,7 +584,7 @@ function startSiegeAssault(foe, withStaff, muster){
     site: state.foeCamp || CAMP, cityZone: !campRaid,
     seed: state.raidSeed * 3 + 101, bless: withStaff, muster
   }, res => {
-    if (!res){ say('The battle was called off.'); return; }
+    if (!res){ say(t('The battle was called off.')); return; }
     const fallen = res.playerSquadsLost * (res.menPerSquad||14);
     if (res.win){
       applyBattleVictory(foe, fallen);

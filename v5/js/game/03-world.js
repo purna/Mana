@@ -571,7 +571,7 @@ function recenterWindow(pg){
   translateWindowEntities(-dx*GSIZE, -dz*GSIZE);
   windowGX = nx; windowGZ = nz;
   rebuildWindowGround();
-  say('The camp looks upon new ground.');
+  say(t('The camp looks upon new ground.'));
   return true;
 }
 /* Re-materialise the shifted window from the seed (entities untouched). */

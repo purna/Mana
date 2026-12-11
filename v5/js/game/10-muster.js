@@ -663,7 +663,7 @@ function fellTree(i,j){
   playSfx('click', 0.2);
   haptic(10);
   markRebuild();
-  say('The palm comes down. +3 acacia wood; a stump remains.');
+  say(t('The palm comes down. +3 acacia wood; a stump remains.'));
   updateHud(true);
 }
 
@@ -715,7 +715,7 @@ function damagedDefenseAt(x,y){
 
 function repairCampDefense(x,y){
   const st = damagedDefenseAt(x,y);
-  if (!st){ say('Select a damaged sentry post or watchtower.'); return; }
+  if (!st){ say(t('Select a damaged sentry post or watchtower.')); return; }
   const wood = st.kind === 'tower' ? 1 : 0;
   if (state.stone < 1 || state.wood < wood){
     say(st.kind === 'tower' ? 'Repair needs 1 wood and 1 stone.' : 'Repair needs 1 stone.');
@@ -793,7 +793,7 @@ function selectDefenseTool(tool){
   if (tool === 'watch'){ openSetWatch(); return; }
   if (tool === 'protection'){
     showCampProtection = !showCampProtection;
-    if (showCampProtection) say('Protection ranges: blue for watchtowers, gold for sentry posts, orange for damaged defenses.');
+    if (showCampProtection) say(t('Protection ranges: blue for watchtowers, gold for sentry posts, orange for damaged defenses.'));
     else if (state.clickMode === 'pan' && !state.buildMode) state.clickMode = 'walk';
   }
   if (tool === 'repair'){
@@ -843,14 +843,14 @@ function placeStructure(x,y){
   if (kind === 'repair'){ repairCampDefense(x,y); return true; }
   if (kind === 'fell'){
     const i = Math.floor(x), j = Math.floor(y);
-    if (!inMap(i,j) || !palm[i][j] || felled.has(i+","+j)){ say('Click a standing palm to fell it.'); return true; }
+    if (!inMap(i,j) || !palm[i][j] || felled.has(i+","+j)){ say(t('Click a standing palm to fell it.')); return true; }
     fellTree(i, j);
     return true;
   }
   if (kind === 'rock'){
     const node = rockNodes.find(n => Math.hypot(n.x - x, n.y - y) < 0.9);
-    if (!node){ say('Click a boulder to collect stone.'); return true; }
-    if (node.stone <= 0){ say('That boulder is spent.'); return true; }
+    if (!node){ say(t('Click a boulder to collect stone.')); return true; }
+    if (node.stone <= 0){ say(t('That boulder is spent.')); return true; }
     gatherStone(node);
     return true;
   }
@@ -859,12 +859,12 @@ function placeStructure(x,y){
     cancelBuild();
     return true;
   }
-  if (Math.hypot(x-CAMP.x, y-CAMP.y) > CAMP_RADIUS){ say('Build closer to the camp.'); return true; }
-  if (Math.hypot(x-CAMP.x, y-CAMP.y) < TABERNACLE_RADIUS + 0.8){ say('The Tabernacle court is sacred ground — build no shelter there.'); return true; }
-  if (blocked(x,y)){ say('You cannot build on rock or water.'); return true; }
-  if (sinaiG[Math.floor(x)]?.[Math.floor(y)]){ say('The mountain of God is sacred ground — build no shelter there.'); return true; }
-  if (structures.some(s => Math.hypot(s.x-x, s.y-y) < 1.0)){ say('Something already stands there.'); return true; }
-  if (campTents.some(d => Math.hypot(d.x-x, d.y-y) < 0.9)){ say('A tent already stands there.'); return true; }
+  if (Math.hypot(x-CAMP.x, y-CAMP.y) > CAMP_RADIUS){ say(t('Build closer to the camp.')); return true; }
+  if (Math.hypot(x-CAMP.x, y-CAMP.y) < TABERNACLE_RADIUS + 0.8){ say(t('The Tabernacle court is sacred ground — build no shelter there.')); return true; }
+  if (blocked(x,y)){ say(t('You cannot build on rock or water.')); return true; }
+  if (sinaiG[Math.floor(x)]?.[Math.floor(y)]){ say(t('The mountain of God is sacred ground — build no shelter there.')); return true; }
+  if (structures.some(s => Math.hypot(s.x-x, s.y-y) < 1.0)){ say(t('Something already stands there.')); return true; }
+  if (campTents.some(d => Math.hypot(d.x-x, d.y-y) < 0.9)){ say(t('A tent already stands there.')); return true; }
 
   const fromStore = (state.defenseStore[kind]||0) > 0;
   if (!payFor(kind)) return true;
@@ -936,7 +936,7 @@ function openLayoutEditor(){
   state.buildMode = null; state.clickMode = 'walk';
   showLayoutBanner();
   updateHud(true);
-  say('Camp layout: click a structure to move it, or press Esc to finish. Moves snap to the half-tile grid.');
+  say(t('Camp layout: click a structure to move it, or press Esc to finish. Moves snap to the half-tile grid.'));
 }
 
 function closeLayoutEditor(){
@@ -968,45 +968,45 @@ function moveStructure(index,x,y){
 
 function undoLayoutMove(){
   const last = state.layoutUndo.pop();
-  if (!last){ say('No camp move to undo.'); return; }
+  if (!last){ say(t('No camp move to undo.')); return; }
   if (last.blueprint){
     state.layoutRedo.push({ blueprint:snapshotStructures() });
     structures = last.blueprint.map(s => ({ ...s }));
     markRebuild();
     playSfx('click', 0.2);
-    say('Camp blueprint restored to its previous layout.');
+    say(t('Camp blueprint restored to its previous layout.'));
     updateCampUI(); updateHud(true); saveGame();
     return;
   }
   const s = structures[last.index];
-  if (!s){ say('That structure is no longer there.'); return; }
+  if (!s){ say(t('That structure is no longer there.')); return; }
   state.layoutRedo.push({ index:last.index, x:s.x, y:s.y });
   s.x = last.x; s.y = last.y;
   markRebuild();
   playSfx('click', 0.2);
-  say('Camp move undone.');
+  say(t('Camp move undone.'));
   updateCampUI(); updateHud(true);
 }
 
 function redoLayoutMove(){
   const next = state.layoutRedo.pop();
-  if (!next){ say('Nothing to redo.'); return; }
+  if (!next){ say(t('Nothing to redo.')); return; }
   if (next.blueprint){
     state.layoutUndo.push({ blueprint:snapshotStructures() });
     structures = next.blueprint.map(s => ({ ...s }));
     markRebuild();
     playSfx('click', 0.2);
-    say('Blueprint layout reapplied.');
+    say(t('Blueprint layout reapplied.'));
     updateCampUI(); updateHud(true); saveGame();
     return;
   }
   const s = structures[next.index];
-  if (!s){ say('That structure is no longer there.'); return; }
+  if (!s){ say(t('That structure is no longer there.')); return; }
   state.layoutUndo.push({ index:next.index, x:s.x, y:s.y });
   s.x = next.x; s.y = next.y;
   markRebuild();
   playSfx('click', 0.2);
-  say('Camp move reapplied.');
+  say(t('Camp move reapplied.'));
   updateCampUI(); updateHud(true);
 }
 

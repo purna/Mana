@@ -52,7 +52,7 @@ function dawn(){
   if (sabbath){
     state.faith = clamp(state.faith + 7, 0, 100);
     state.health = clamp(state.health + 9, 0, 100);
-    say('The Sabbath. No manna falls; the people rest and remember.');
+    say(t('The Sabbath. No manna falls; the people rest and remember.'));
     openDailyRoles();
     return;
   }
@@ -84,8 +84,8 @@ function spawnManna(){
     manna.push({ x:p.x, y:p.y, seed:rnd()*6.28 });
     made++;
   }
-  if (state.day % 7 === 6) say('Double manna falls — prepare for the Sabbath.');
-  else say('Manna covers the ground around the camp and the pillar.');
+  if (state.day % 7 === 6) say(t('Double manna falls — prepare for the Sabbath.'));
+  else say(t('Manna covers the ground around the camp and the pillar.'));
 }
 
 function meltManna(){
@@ -146,7 +146,7 @@ function duskMeal(){
   }
   if (state.day % 7 === 0){
     state.faith = clamp(state.faith + 5, 0, 100);
-    say('Sabbath rest restores the people.');
+    say(t('Sabbath rest restores the people.'));
   }
   state.score += Math.round(state.faith);
 }
@@ -156,10 +156,10 @@ function nightFalls(){
   state.nightDone = true;
   if (state.faith < 25){
     state.faith = clamp(state.faith - 2, 0, 100);
-    say('Murmuring in the dark: “Was it because there were no graves in Egypt?”');
+    say(t('Murmuring in the dark: “Was it because there were no graves in Egypt?”'));
     state.calf = clamp(state.calf + 6, 0, 100);
   } else {
-    say('Night. The pillar becomes fire. Keep close to the campfire.');
+    say(t('Night. The pillar becomes fire. Keep close to the campfire.'));
   }
   if (Math.random() < 0.78) spawnRaid();
 }
@@ -189,7 +189,7 @@ function advanceTutorial(){
   state.tutorialStep++;
   if (state.tutorialStep >= TUTORIAL_STEPS.length){
     hideTutorial();
-    say('Guidance complete. Lead the people well.');
+    say(t('Guidance complete. Lead the people well.'));
     return;
   }
   renderTutorial();

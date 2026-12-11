@@ -364,7 +364,7 @@ function perfFrame(dt){
     if (perfMode === 'auto'){
       const low = perfFpsShown < 24;
       perfLowStreak = low ? perfLowStreak + 1 : 0;
-      if (!perfActive && perfLowStreak >= 2){ perfActive = true; applyPerfMode(); say('High performance on — keeping the frame rate smooth.'); }
+      if (!perfActive && perfLowStreak >= 2){ perfActive = true; applyPerfMode(); say(t('High performance on — keeping the frame rate smooth.')); }
       else if (perfActive && perfFpsShown > 34 && perfLowStreak === 0){ perfActive = false; applyPerfMode(); }
     }
   }

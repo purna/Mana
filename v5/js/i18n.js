@@ -1,0 +1,85 @@
+/* --------------------------------- i18n ---------------------------------
+   Minimal translation core for MANNA. The English string is the key:
+   each locale folder (locales/<lang>/*.json) maps "English text" to the
+   translated text, grouped by domain (muster, hud, siege …). Unknown
+   strings and missing locales fall back to the key itself, so English
+   shows even before a call site is added to the locale files.
+
+   t('Punished — order restored.')            plain string
+   t('{name} approaches from the {dir}!',      placeholders by name
+     { name: 'Amalek', dir: 'north' })
+
+   I18N.locale        current language code (persisted, default 'en')
+   I18N.setLocale(l)  switch language and re-apply [data-i18n] nodes
+   I18N.applyDOM()    translate static markup marked data-i18n              */
+const I18N = {
+  locale: 'en',
+  catalogs: { en: {} },   // lang -> merged domain map
+  available: {},          // lang -> { name, files }
+  ready: null             // promise resolved once the startup locale loads
+};
+
+const I18N_LANG_KEY = 'manna-locale';
+
+function t(text, vars){
+  let out = text;
+  const lang = I18N.catalogs[I18N.locale];
+  if (lang && lang[text] != null) out = lang[text];
+  else if (I18N.locale !== 'en' && lang) out = lang[text] != null ? lang[text] : text;
+  if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(v);
+  return out;
+}
+
+/* Apply translations to static markup: <el data-i18n="English text"> keeps
+   its key in the attribute and renders the translation as its content;
+   data-i18n-title / data-i18n-aria translate the matching attributes. */
+function i18nApplyDOM(root){
+  for (const el of (root || document).querySelectorAll('[data-i18n]')){
+    const key = el.getAttribute('data-i18n');
+    const translated = t(key);
+    if (translated !== el.textContent) el.textContent = translated;
+  }
+  for (const el of (root || document).querySelectorAll('[data-i18n-title],[data-i18n-aria]')){
+    const tk = el.getAttribute('data-i18n-title');
+    if (tk) el.setAttribute('title', t(tk));
+    const ak = el.getAttribute('data-i18n-aria');
+    if (ak) el.setAttribute('aria-label', t(ak));
+  }
+}
+
+async function i18nLoad(lang){
+  const meta = I18N.available[lang];
+  if (!meta) return;
+  const merged = {};
+  for (const file of meta.files || []){
+    try {
+      const res = await fetch(`locales/${lang}/${file}.json`);
+      if (res.ok) Object.assign(merged, await res.json());
+    } catch { /* offline/file:// — English falls back key-by-key */ }
+  }
+  I18N.catalogs[lang] = merged;
+}
+
+async function i18nSetLocale(lang){
+  if (!I18N.available[lang]) return;
+  if (!I18N.catalogs[lang]) await i18nLoad(lang);
+  I18N.locale = lang;
+  try { localStorage.setItem(I18N_LANG_KEY, lang); } catch {}
+  i18nApplyDOM();
+}
+
+/* Boot: read the manifest, restore the saved language, preload its strings. */
+(async function i18nBoot(){
+  try {
+    const res = await fetch('locales/locales.json');
+    if (res.ok) I18N.available = await res.json();
+  } catch {}
+  let saved = 'en';
+  try { saved = localStorage.getItem(I18N_LANG_KEY) || 'en'; } catch {}
+  if (I18N.available[saved]){
+    await i18nLoad(saved);
+    I18N.locale = saved;
+    i18nApplyDOM();
+  }
+  I18N.ready = Promise.resolve();
+})();

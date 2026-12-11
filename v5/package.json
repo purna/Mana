@@ -16,6 +16,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
     "vite": "^5.2.0"
   }
 }

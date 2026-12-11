@@ -366,7 +366,7 @@ async function importSaveFile(file){
   if (!data){ setSaveStatus('That file is not a valid MANNA journey.', 'bad'); return; }
   applySaveData(data);
   saveGame();
-  say('Imported journey restored.');
+  say(t('Imported journey restored.'));
 }
 
 function sharePayload(){
@@ -449,7 +449,7 @@ function applySharedToNewGame(p){
   beginMonthTracking(); beginYearTracking();
   camX = 0; camY = 0;
   revealAround(CAMP.x, CAMP.y, 6);
-  say('A shared wilderness opens. Same land, new journey.');
+  say(t('A shared wilderness opens. Same land, new journey.'));
   updateHud(true); updateCampUI();
   saveGame();
 }

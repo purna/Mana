@@ -1,0 +1,6 @@
+{
+  "en": {
+    "name": "English",
+    "files": ["boot", "encounters", "gameplay", "havens", "hud", "muster", "overlays", "save", "siege", "survival", "trials", "ui", "weekly", "world"]
+  }
+}

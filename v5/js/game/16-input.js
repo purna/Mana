@@ -99,7 +99,7 @@ function act(name){
     } else {
       state.clickMode = 'pan';
       state.player.tx = null; state.player.ty = null; state.player.moving = false;
-      say('Pan mode: drag the map to look around. Select Pan again or press Esc to leave.');
+      say(t('Pan mode: drag the map to look around. Select Pan again or press Esc to leave.'));
     }
     updateStageMenu();
   }
@@ -332,7 +332,7 @@ function endPointer(e){
       }
       return;
     }
-    say('Click one of your structures to pick it up.');
+    say(t('Click one of your structures to pick it up.'));
     return;
   }
   if (state.clickMode === 'build'){

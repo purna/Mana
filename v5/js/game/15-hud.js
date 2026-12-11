@@ -1109,7 +1109,7 @@ function marchHostTo(camp){
         state.player.tx = null; state.player.ty = null; state.player.moving = false;
         state.keys = {};
         camX = x - CAMP.x; camY = y - CAMP.y;
-        say('The host moves out and stands before the foe\u2019s tents.');
+        say(t('The host moves out and stands before the foe\u2019s tents.'));
         return;
       }
     }

@@ -17,7 +17,7 @@ function update(dt){
     }
     state.faith = clamp(state.faith + 3, 0, 100);
     state.score += 30;
-    say('Moses appoints rulers of thousands, hundreds, fifties and tens. The hard cases come to Moses; the rest are judged in the camps.');
+    say(t('Moses appoints rulers of thousands, hundreds, fifties and tens. The hard cases come to Moses; the rest are judged in the camps.'));
     saveGame();
     return;
   }
@@ -145,7 +145,7 @@ function updateManna(dt){
       playSfx('pickup', 0.35);
       if (!state.startHinted){
         state.startHinted = true;
-        say('Manna gathered. Eat with F; the camp eats at dusk.');
+        say(t('Manna gathered. Eat with F; the camp eats at dusk.'));
       }
     }
   }
@@ -527,7 +527,7 @@ function updatePeople(dt){
     if (p.trait === 'murmurer' && p.murmurCd <= 0 && Math.hypot(p.x-CAMP.x, p.y-CAMP.y) < 9){
       p.murmurCd = 32 + Math.random()*24;
       if (Math.random() < 0.3){
-        say('A murmurer stirs discontent around the tents.');
+        say(t('A murmurer stirs discontent around the tents.'));
         state.faith = clamp(state.faith - 0.35, 0, 100);
       }
     }
@@ -826,9 +826,9 @@ function attackRaider(r){
     state.score += 15;
     pops.push({ x:r.x, y:r.y, text:r.loot ? `+${r.loot} manna` : 'Raider defeated', color:'#ff8a6a', t:1.2, max:1.2 });
     raiders.splice(raiders.indexOf(r),1);
-    say('You strike down a raider and recover what was taken.');
+    say(t('You strike down a raider and recover what was taken.'));
   } else {
-    say('You strike the raider. They stagger back.');
+    say(t('You strike the raider. They stagger back.'));
   }
   updateHud(true);
 }
@@ -1077,7 +1077,7 @@ function resolveRaidDefense(action, tribeName){
     state.faith = clamp(state.faith - 0.5, 0, 100);
     finishRaid();
     closeRaidDefense();
-    say('You pay the raiders tribute. They withdraw without taking the camp.');
+    say(t('You pay the raiders tribute. They withdraw without taking the camp.'));
     updateHud(true);
     return;
   } else return;
@@ -1183,7 +1183,7 @@ function gatherStone(node){
 function counselCitizen(c){
   if (!c) return;
   if (c.trait === 'faithful'){ say(`${c.tribe} is already devout. Praise given.`); return; }
-  if (c.counselCd > 0){ say('They are still weighing your words. Give them time.'); return; }
+  if (c.counselCd > 0){ say(t('They are still weighing your words. Give them time.')); return; }
   c.counselCd = 28;
   if (state.trial) state.trial.counsels = (state.trial.counsels || 0) + 1;
   const success = Math.random() < (c.trait === 'murmurer' ? 0.5 : 0.62);

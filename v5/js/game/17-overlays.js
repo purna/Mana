@@ -350,19 +350,19 @@ $('endRestart').addEventListener('click', () => { $('endOverlay').classList.remo
 $('mSell').addEventListener('click', () => {
   if (state.manna < 5) return;
   state.manna -= 5; state.silver += 10; state.score += 5;
-  say('You sell five measures of manna at the market.');
+  say(t('You sell five measures of manna at the market.'));
   playSfx('coins', 0.3); updateMarket(); updateHud(true);
 });
 $('mWater').addEventListener('click', () => {
   if (state.silver < 8) return;
   state.silver -= 8; state.campWater = clamp(state.campWater + 30, 0, 100);
-  say('You buy water for the camp.');
+  say(t('You buy water for the camp.'));
   playSfx('water', 0.3); updateMarket(); updateHud(true);
 });
 $('mTithe').addEventListener('click', () => {
   if (state.silver < 10) return;
   state.silver -= 10; state.faith = clamp(state.faith + 8, 0, 100);
-  say('You tithe silver to the Lord. Faith strengthens.');
+  say(t('You tithe silver to the Lord. Faith strengthens.'));
   playSfx('coins', 0.3); updateMarket(); updateHud(true);
 });
 $('mClose').addEventListener('click', closeMarket);
