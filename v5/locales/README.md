@@ -12,6 +12,7 @@ The English string **is the translation key**. Every file maps
 |---|---|
 | `boot.json` | boot loader, start menu, tribe blessings, icons/labels |
 | `ui.json` | static text from `index.html` (menus, overlays, buttons, titles) |
+| `citygate.json` | the city-gate intro: codex, petitions, ranks |
 | `hud.json` | HUD labels, map cards, lore intros |
 | `muster.json` | daily roles, camp needs, tribe tables |
 | `trials.json` | cases before the elders, verdicts, complaints |
@@ -79,3 +80,10 @@ EOF
 
 The scripts never overwrite hand-edits of translated values in other
 languages — they only regenerate `en/` and `fragments/`.
+
+## Already-external text
+
+Lore prose, tribe blessings and scripture references live in their own data
+files — `js/lore/locations.json`, `js/lore/foes.json` and `js/tribes.json` —
+and are translated directly in those files (or duplicated per language with
+a locale switch, when needed).

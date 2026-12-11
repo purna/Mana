@@ -14,8 +14,8 @@ const DOMAIN = {
   '01-boot-core': 'boot', '02-engine': null, '03-world': 'world', '04-state': 'world',
   '05-havens': 'havens', '06-encounters': 'encounters', '07-time': 'world',
   '08-trials': 'trials', '09-gameplay': 'gameplay', '10-muster': 'muster',
-  '11-survival': 'survival', '12-save': 'save', '13-draw': null, '14-entities': 'world',
-  '15-hud': 'hud', '16-input': 'survival', '17-overlays': 'overlays', '18-loop': null,
+  '11-survival': 'survival', '12-save': 'save', '13-draw': 'world', '14-entities': 'world',
+  '15-hud': 'hud', '16-input': 'survival', '17-overlays': 'overlays', '18-loop': 'save',
   '19-muster': 'muster', 'js/siege.js': 'siege', 'js/weekly.js': 'weekly', 'js/iso-core.js': null
 };
 
@@ -38,6 +38,8 @@ function classify(text){
   if (/^[\s\d.,:%+\-–—·|/()]+$/.test(t)) return null;
   if (!/[a-zA-Z]{2}/.test(t)) return null;
   if (/^[a-z0-9_.-]+$/.test(t)) return null;
+  if (/^[A-Z0-9_]+$/.test(t)) return null;                       // SCREAMING_CASE constants
+  if (/^[a-z]+[A-Z][A-Za-z]*$/.test(t)) return null;             // camelCase identifiers
   if (/^(Arrow[A-Za-z]+|Escape|Tab|Backspace|Enter|Space|Shift|Control|Alt|Meta)$/.test(t)) return null;
   if (/^[A-Za-z]+(Overlay|Root|Deck|Panel|Bar|Wrap|Btn|List|Dock|Sheet|Body)$/.test(t)) return null;
   if (/^compass/i.test(t) && t.length < 20) return null;
