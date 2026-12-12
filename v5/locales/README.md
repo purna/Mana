@@ -46,6 +46,12 @@ t('{name} approaches from the {dir}!', { name: 'Amalek', dir: 'north' });
   marked `data-i18n="English text"` (and `data-i18n-title`/`data-i18n-aria`).
 - The chosen language is persisted in `localStorage` (`manna-locale`).
 
+## Languages
+
+- `en` — English (source).
+- `es` — Español (values translated; keys stay English). Select with
+  `localStorage.setItem('manna-locale', 'es')` or a Settings language picker.
+
 ## Adding a language
 
 1. Copy `locales/en/` to `locales/<lang>/`.
