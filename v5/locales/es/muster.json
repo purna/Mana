@@ -74,5 +74,10 @@
   "Tribe warning: heavy levies threaten growth for ": "Aviso tribal: las levas gruesas amenazan el crecimiento de ",
   "War council": "Consejo de guerra",
   "Wood gathered": "Leña recogida",
-  "You cannot build on rock or water.": "No se construye sobre roca ni agua."
+  "You cannot build on rock or water.": "No se construye sobre roca ni agua.",
+  "Year {y} · Month {m} · Day {d} · morning muster": "Año {y} · Mes {m} · Día {d} · censo matinal",
+  "Tribe": "Tribu",
+  "Crews": "Cuadrillas",
+  "Plan": "Plan",
+  "Camp needs ({n})": "Necesidades del campamento ({n})"
 }

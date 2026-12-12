@@ -74,5 +74,7 @@
   "Tribe warning: heavy levies threaten growth for ": "Tribe warning: heavy levies threaten growth for ",
   "War council": "War council",
   "Wood gathered": "Wood gathered",
-  "You cannot build on rock or water.": "You cannot build on rock or water."
+  "You cannot build on rock or water.": "You cannot build on rock or water.",
+  "Year {y} · Month {m} · Day {d} · morning muster": "Year {y} · Month {m} · Day {d} · morning muster",
+  "Camp needs ({n})": "Camp needs ({n})"
 }

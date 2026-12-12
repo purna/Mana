@@ -143,7 +143,7 @@ function renderRoleMuster(){
   const totalCap = TRIBES.reduce((sum, t) => sum + tribeCrewCap(t.name), 0);
   const assigned = LABOR_ROLES.reduce((sum, role) => sum + totals[role.id], 0);
   const needs = musterNeeds();
-  $('rolesKicker').textContent = `Year ${yearOfMonth()} · Month ${monthName()} · Day ${dayOfMonth()} · morning muster`;
+  $('rolesKicker').textContent = t('Year {y} · Month {m} · Day {d} · morning muster', { y: yearOfMonth(), m: monthName(), d: dayOfMonth() });
   $('musterBanner').hidden = !sabbath && !sixth && !musterCopyFrom;
   $('musterBanner').innerHTML = musterCopyFrom
     ? `<span>Copying <b>${musterCopyFrom}</b>'s plan — tap Paste on another tribe</span>` +
@@ -164,7 +164,7 @@ function renderRoleMuster(){
   $('musterOverviewNeeds').hidden = !overview || musterOverviewTab !== 'needs';
   $('musterOverviewStores').hidden = !overview || musterOverviewTab !== 'stores';
   const needsCount = needs.filter(need => !need.met).length;
-  $('musterOverviewTab-needs').textContent = needsCount ? `Camp needs (${needsCount})` : 'Camp needs';
+  $('musterOverviewTab-needs').textContent = needsCount ? t('Camp needs ({n})', { n: needsCount }) : t('Camp needs');
   document.querySelector('.roles-body')?.setAttribute('data-muster-view', overview ? 'overview' : 'tribe');
   for (const id of ['tribes','needs','stores']){
     const button = $('musterOverviewTab-' + id);
@@ -272,11 +272,11 @@ function renderRoleMuster(){
   /* ---- Detail panel ---- */
   if (view === 'overview'){
     const head = `<div class="ov-row ov-head">` +
-      `<div class="ov-who"><span class="head-tribe">Tribe</span></div>` +
-      `<div class="ov-crews"><span class="head-tribe">Crews</span></div>` +
+      `<div class="ov-who"><span class="head-tribe">${t('Tribe')}</span></div>` +
+      `<div class="ov-crews"><span class="head-tribe">${t('Crews')}</span></div>` +
       `<div class="ov-roles">${LABOR_ROLES.map(role =>
         `<span class="mini-head" data-role-head="${role.id}" title="${role.label} — ${role.hint}">${role.icon}<small>${role.short}</small></span>`).join('')}</div>` +
-      `<div class="ov-act"><span class="head-tribe">Plan</span></div>` +
+      `<div class="ov-act"><span class="head-tribe">${t('Plan')}</span></div>` +
     `</div>`;
     const rows = TRIBES.map(t => {
       const materials = tribeMaterialPlan(t.name);
